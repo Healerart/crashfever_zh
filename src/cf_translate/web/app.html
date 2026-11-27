@@ -3,60 +3,3769 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CrashFever 专项翻译 · 后端就绪</title>
+<meta name="color-scheme" content="dark">
+<title>CrashFever 翻译工作台 · 统一管理台</title>
 <style>
-  :root{color-scheme:dark;--bg:#0d1119;--panel:#151b28;--line:#263043;--text:#e6edf7;--muted:#94a3b8;--ok:#34d399;--accent:#818cf8}
-  *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(60% 60% at 50% 0%,#1a2335 0%,var(--bg) 70%);color:var(--text);font:15px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
-  main{width:min(680px,92vw);padding:32px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#171f2e,#121826);box-shadow:0 24px 60px -30px #000}
-  h1{margin:0 0 6px;font-size:22px;letter-spacing:.02em}
-  p{margin:0;color:var(--muted)}
-  .pill{display:inline-flex;align-items:center;gap:8px;margin-bottom:18px;padding:4px 12px;border-radius:999px;border:1px solid #2b4a3e;background:#122521;color:var(--ok);font-size:12px;letter-spacing:.08em}
-  .pill i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.15)}
-  dl{display:grid;grid-template-columns:110px 1fr;gap:10px 16px;margin:22px 0 0;padding:18px;border:1px solid var(--line);border-radius:12px;background:#101521}
-  dt{color:var(--muted)}
-  dd{margin:0;color:var(--text);word-break:break-all}
-  code{color:var(--accent);font-family:ui-monospace,Consolas,monospace}
-  .apis{margin-top:18px;font-size:13px;color:var(--muted)}
-  .apis span{display:inline-block;margin:4px 6px 0 0;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:#0f1522;color:#b9c6da;font-family:ui-monospace,Consolas,monospace}
-  footer{margin-top:22px;color:#64748b;font-size:12px}
+:root{
+  color-scheme:dark;
+  --bg:#0d1119;
+  --panel:#151b28;
+  --panel-2:#101521;
+  --panel-3:#0b0f18;
+  --line:rgba(148,163,184,.14);
+  --line-2:rgba(148,163,184,.22);
+  --text:#dbe3f2;
+  --muted:#8d9bb3;
+  --faint:#6b7890;
+  --indigo:#818cf8;
+  --green:#34d399;
+  --amber:#fbbf24;
+  --coral:#f87171;
+  --cyan:#22d3ee;
+  --blue:#60a5fa;
+  --violet:#a78bfa;
+  --radius:12px;
+  --radius-s:8px;
+  --mono:"Cascadia Code",Consolas,"SFMono-Regular",ui-monospace,monospace;
+  --sans:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;color:var(--text);font:13.5px/1.55 var(--sans);
+  background:
+    radial-gradient(900px 460px at 10% -12%,rgba(129,140,248,.11),transparent 62%),
+    radial-gradient(760px 420px at 96% -4%,rgba(52,211,153,.07),transparent 58%),
+    var(--bg);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:rgba(129,140,248,.32);color:#fff}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(148,163,184,.22);border-radius:99px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.34)}
+a{color:var(--indigo);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font-family:inherit}
+:focus-visible{outline:2px solid rgba(129,140,248,.7);outline-offset:2px}
+h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:.2px}
+p{margin:0}
+code,.mono{font-family:var(--mono)}
+[hidden]{display:none!important}
+.muted{color:var(--muted)}
+.faint{color:var(--faint)}
+.tiny{font-size:11px}
+.nowrap{white-space:nowrap}
+.grow{flex:1;min-width:0}
+
+/* ---------- shell ---------- */
+.app{min-height:100vh;display:flex;flex-direction:column}
+.topbar{
+  position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:20px;
+  padding:11px 24px;background:rgba(13,17,25,.9);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:196px}
+.brand-mark{
+  width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+  font:700 16px/1 var(--mono);color:#0b1020;
+  background:linear-gradient(135deg,#a5b4fc,#34d399);
+  box-shadow:0 6px 20px rgba(129,140,248,.3);
+}
+.brand-name{font-size:14.5px;font-weight:650;letter-spacing:.3px}
+.brand-sub{font-size:10.5px;color:var(--faint);letter-spacing:.4px;margin-top:1px}
+.tabs{
+  display:flex;gap:4px;flex:1;max-width:820px;padding:4px;overflow-x:auto;
+  background:rgba(255,255,255,.022);border:1px solid var(--line);border-radius:12px;
+}
+.tab{
+  appearance:none;border:0;background:transparent;color:var(--muted);
+  font-size:12.5px;padding:8px 15px;border-radius:9px;cursor:pointer;
+  white-space:nowrap;transition:color .16s,background .16s,box-shadow .16s;
+}
+.tab:hover{color:var(--text);background:rgba(255,255,255,.045)}
+.tab.on{
+  color:#eef1ff;background:linear-gradient(180deg,rgba(129,140,248,.24),rgba(129,140,248,.1));
+  box-shadow:inset 0 0 0 1px rgba(129,140,248,.4);
+}
+.conn{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 8px 6px 11px;
+  border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.025);
+  font-size:11px;color:var(--muted);white-space:nowrap;
+}
+.conn .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(52,211,153,.14);animation:pulse 2.4s ease-in-out infinite}
+.conn.off .dot{background:var(--coral);box-shadow:0 0 0 3px rgba(248,113,113,.14);animation:none}
+.conn .rev{font-family:var(--mono);font-size:10.5px;color:#c3cde0;letter-spacing:.2px}
+.conn .icon-btn{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;border:1px solid transparent;background:rgba(255,255,255,.04);color:var(--muted);cursor:pointer;font-size:12px}
+.conn .icon-btn:hover{color:var(--text);border-color:var(--line-2);background:rgba(255,255,255,.08)}
+.conn .icon-btn.spin{animation:rotate .9s linear infinite}
+.wrap{width:100%;max-width:1660px;margin:0 auto;padding:22px 24px 64px;flex:1}
+.view{display:none;animation:fadeUp .22s ease-out}
+.view.on{display:block}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:16px}
+.section-head h2{font-size:20px;letter-spacing:.4px}
+.lede{color:var(--muted);font-size:12.5px;margin-top:4px;max-width:760px}
+.head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* ---------- primitives ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.card.flat{background:var(--panel-2);box-shadow:none}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:7px 12px;border-radius:9px;border:1px solid var(--line-2);
+  background:rgba(255,255,255,.035);color:var(--text);font-size:12px;cursor:pointer;
+  transition:background .16s,border-color .16s,color .16s,transform .12s;white-space:nowrap;
+}
+.btn:hover{background:rgba(255,255,255,.07);border-color:rgba(148,163,184,.32)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(180deg,rgba(129,140,248,.34),rgba(129,140,248,.16));border-color:rgba(129,140,248,.5);color:#dde3ff}
+.btn.primary:hover{background:linear-gradient(180deg,rgba(129,140,248,.44),rgba(129,140,248,.22))}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.btn.danger{color:#fca5a5;border-color:rgba(248,113,113,.32);background:rgba(248,113,113,.07)}
+.btn.danger:hover{background:rgba(248,113,113,.14)}
+.btn.sm{padding:5px 9px;font-size:11px;border-radius:8px}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.on{background:rgba(129,140,248,.18);border-color:rgba(129,140,248,.45);color:#cdd5ff}
+.sel,.inp,.textarea{
+  width:100%;background:var(--panel-3);border:1px solid rgba(148,163,184,.16);
+  border-radius:9px;color:var(--text);font:inherit;font-size:12.5px;padding:7px 10px;
+  transition:border-color .16s,box-shadow .16s;
+}
+.sel{appearance:none;padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.sel:hover,.inp:hover,.textarea:hover{border-color:rgba(148,163,184,.28)}
+.sel:focus,.inp:focus,.textarea:focus{outline:none;border-color:rgba(129,140,248,.6);box-shadow:0 0 0 3px rgba(129,140,248,.12)}
+.textarea{resize:vertical;line-height:1.6;min-height:64px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field>span{font-size:10.5px;color:var(--muted);letter-spacing:.3px}
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.form-grid .wide{grid-column:1/-1}
+.form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.toolbar{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;
+  background:rgba(21,27,40,.72);border:1px solid var(--line);border-radius:12px;margin-bottom:14px;
+}
+.toolbar .grow{flex:1}
+.toolbar .search{min-width:190px;max-width:300px}
+.toggle{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted);cursor:pointer;user-select:none}
+.toggle input{appearance:none;width:30px;height:17px;border-radius:99px;background:rgba(148,163,184,.25);position:relative;cursor:pointer;transition:background .18s;margin:0}
+.toggle input::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#cbd5e1;transition:transform .18s}
+.toggle input:checked{background:rgba(129,140,248,.65)}
+.toggle input:checked::after{transform:translateX(13px);background:#fff}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.035);font-size:10.5px;color:var(--muted)}
+.badge{padding:2px 7px;border-radius:6px;font-size:10px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.03);white-space:nowrap}
+.empty{padding:26px;text-align:center;color:var(--faint);font-size:12px;border:1px dashed rgba(148,163,184,.2);border-radius:var(--radius);background:rgba(255,255,255,.012)}
+.empty.compact{padding:16px}
+.skeleton{position:relative;overflow:hidden;background:rgba(255,255,255,.045);border-radius:6px;color:transparent!important;min-height:12px}
+.skeleton::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);animation:shimmer 1.5s infinite}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+/* ---------- banner / toast ---------- */
+.banner{
+  display:none;align-items:center;gap:12px;padding:9px 13px;margin-bottom:14px;
+  border:1px solid rgba(251,191,36,.34);border-left:3px solid var(--amber);
+  border-radius:10px;background:rgba(251,191,36,.08);color:#fde68a;font-size:12px;
+}
+.banner.show{display:flex}
+.banner .grow{color:#fcd34d}
+.toast-wrap{position:fixed;right:20px;bottom:20px;z-index:120;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{
+  pointer-events:auto;max-width:min(420px,80vw);padding:10px 14px;border-radius:10px;
+  background:#1a2233;border:1px solid rgba(129,140,248,.35);color:#e6ecff;
+  box-shadow:0 14px 40px rgba(0,0,0,.45);font-size:12px;animation:toastIn .2s ease-out;
+}
+.toast.ok{border-color:rgba(52,211,153,.4)}
+.toast.err{border-color:rgba(248,113,113,.45);color:#fecaca}
+.toast.leaving{opacity:0;transform:translateY(6px);transition:.25s}
+
+/* ---------- progress ---------- */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:linear-gradient(180deg,rgba(26,32,45,.95),rgba(21,27,40,.95));border:1px solid var(--line);border-radius:var(--radius);padding:14px;min-height:104px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,var(--indigo),transparent)}
+.kpi.k-green::before{background:linear-gradient(90deg,var(--green),transparent)}
+.kpi.k-amber::before{background:linear-gradient(90deg,var(--amber),transparent)}
+.kpi.k-cyan::before{background:linear-gradient(90deg,var(--cyan),transparent)}
+.kpi-label{font-size:11px;color:var(--muted);letter-spacing:.3px;display:flex;align-items:center;gap:6px}
+.kpi-value{font-size:23px;font-weight:650;letter-spacing:.4px;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi-value small{font-size:12px;color:var(--muted);font-weight:400;margin-left:4px}
+.kpi-sub{font-size:11px;color:var(--faint);display:flex;gap:10px;flex-wrap:wrap;margin-top:auto}
+.kpi-sub b{color:var(--text);font-weight:600}
+.kpi-wide{grid-column:span 2}
+.kpi-wide .ratio-bar{margin-top:8px}
+.ratio-bar{display:flex;height:7px;border-radius:99px;overflow:hidden;background:rgba(0,0,0,.35);border:1px solid rgba(148,163,184,.1)}
+.ratio-bar span{height:100%;transition:width .35s ease}
+.seg-ok{background:linear-gradient(90deg,rgba(52,211,153,.85),rgba(16,185,129,.75))}
+.seg-pending{background:linear-gradient(90deg,rgba(251,191,36,.8),rgba(245,158,11,.7))}
+.seg-warn{background:linear-gradient(90deg,rgba(248,113,113,.85),rgba(239,68,68,.75))}
+.seg-empty{background:rgba(148,163,184,.18)}
+.ratio-legend{display:flex;gap:14px;font-size:10.5px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ratio-legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px;vertical-align:1px}
+.queue{margin-top:6px;margin-bottom:18px}
+.queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px 9px}
+.queue-head h3{font-size:13.5px;letter-spacing:.4px;color:#e8edf8}
+.queue-head .muted{margin-left:8px}
+.queue-count{font-family:var(--mono);font-size:10.5px;color:var(--muted);padding:2px 8px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.task-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.task-card{background:rgba(21,27,40,.8);border:1px solid var(--line);border-radius:var(--radius);padding:13px;display:flex;flex-direction:column;gap:10px;transition:border-color .18s,transform .18s}
+.task-card:hover{border-color:rgba(129,140,248,.3);transform:translateY(-1px)}
+.task-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.task-title{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:7px;min-width:0}
+.task-title .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.task-id{font-family:var(--mono);font-size:10.5px;color:var(--faint);display:flex;align-items:center;gap:5px;margin-top:2px}
+.copy-btn{border:0;background:transparent;color:var(--faint);cursor:pointer;font-size:11px;padding:0 2px}
+.copy-btn:hover{color:var(--indigo)}
+.phase-badge{font-size:10px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.phase-badge.active{color:#a5b4fc;background:rgba(129,140,248,.12);border-color:rgba(129,140,248,.3)}
+.phase-badge.done{color:#6ee7b7;background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.28)}
+.phase-badge.warn{color:#fcd34d;background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.28)}
+.phase-badge.plain{color:var(--muted)}
+.task-meta{font-size:11px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px}
+.task-meta b{color:#c9d4e6;font-weight:500}
+.progress-line{display:flex;align-items:center;gap:9px}
+.progress-bar{flex:1;height:6px;border-radius:99px;background:rgba(0,0,0,.32);overflow:hidden;border:1px solid rgba(148,163,184,.08)}
+.progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#6366f1,#818cf8);transition:width .4s ease}
+.task-card[data-status="completed"] .progress-fill{background:linear-gradient(90deg,#059669,#34d399)}
+.pct{font-family:var(--mono);font-size:10.5px;color:#c7d2fe;min-width:34px;text-align:right}
+.sq-matrix{display:flex;flex-wrap:wrap;gap:4px;padding:7px;background:rgba(0,0,0,.18);border:1px solid rgba(148,163,184,.08);border-radius:8px;min-height:34px;align-items:center}
+.sq{width:13px;height:13px;border-radius:3px;display:inline-block;transition:transform .12s;cursor:default}
+.sq:hover{transform:scale(1.25)}
+.sq.g{background:rgba(52,211,153,.6);box-shadow:inset 0 0 0 1px rgba(52,211,153,.35)}
+.sq.b{background:rgba(96,165,250,.55);box-shadow:inset 0 0 0 1px rgba(96,165,250,.4);animation:pulseSq 1.8s ease-in-out infinite}
+.sq.p{background:rgba(148,163,184,.16);box-shadow:inset 0 0 0 1px rgba(148,163,184,.12)}
+.sq.o{background:rgba(251,146,60,.62);box-shadow:inset 0 0 0 1px rgba(251,146,60,.45)}
+.sq-more{font-size:10px;color:var(--faint);margin-left:4px}
+.task-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.task-actions .btn{font-size:10.5px;padding:4px 8px}
+.danger-armed{color:#fecaca!important;border-color:rgba(248,113,113,.6)!important;background:rgba(248,113,113,.16)!important}
+
+/* ---------- terms ---------- */
+.term-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;background:rgba(21,27,40,.72);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+.term-toolbar .grow{flex:1}
+.term-count{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.batch-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;margin-bottom:10px;border:1px solid rgba(129,140,248,.24);background:rgba(129,140,248,.06);border-radius:10px;font-size:11.5px;color:#c3cdf0}
+.batch-bar .grow{flex:1}
+.publish-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin-bottom:14px;border:1px solid rgba(251,191,36,.22);background:rgba(251,191,36,.05);border-radius:12px}
+.publish-bar .title{font-size:12px;color:#fde68a;display:flex;align-items:center;gap:6px;margin-right:4px}
+.publish-bar .grow{flex:1}
+.publish-bar .sel{max-width:190px}
+.term-board{display:block}
+.term-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.term-group{margin-bottom:22px}
+.group-head{display:flex;align-items:center;gap:9px;margin:0 2px 10px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.group-head .g-name{font-size:12.5px;font-weight:600;color:#e2e9f7}
+.group-head .g-count{font-family:var(--mono);font-size:10px;color:var(--faint)}
+.term-card{
+  display:flex;flex-direction:column;gap:10px;padding:12px;position:relative;
+  background:linear-gradient(180deg,rgba(26,32,45,.92),rgba(21,27,40,.96));
+  border:1px solid var(--line);border-radius:12px;
+  transition:border-color .18s,transform .18s,box-shadow .18s;
+}
+.term-card:hover{border-color:rgba(148,163,184,.3);transform:translateY(-1px);box-shadow:0 10px 26px rgba(0,0,0,.22)}
+.term-card[data-dirty="1"]{border-color:rgba(129,140,248,.42);box-shadow:0 0 0 1px rgba(129,140,248,.12)}
+.term-card.is-amb{border-left:2px solid rgba(251,191,36,.6)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid rgba(148,163,184,.1);flex-wrap:wrap}
+.card-head-left{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.sel-box{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.sel-box input{appearance:none;width:15px;height:15px;border-radius:4px;border:1px solid rgba(148,163,184,.35);background:rgba(0,0,0,.25);cursor:pointer;margin:0;position:relative}
+.sel-box input:checked{background:rgba(129,140,248,.85);border-color:rgba(129,140,248,.9)}
+.sel-box input:checked::after{content:"✓";position:absolute;inset:-1px 0 0 2px;font-size:11px;line-height:15px;color:#fff}
+.status-pill{font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid;white-space:nowrap;letter-spacing:.2px}
+.status-pill.approved{color:#6ee7b7;background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.3)}
+.status-pill.pending{color:#fcd34d;background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.28)}
+.status-pill.ignored{color:#94a3b8;background:rgba(148,163,184,.08);border-color:rgba(148,163,184,.2)}
+.cat-badge{font-size:10px;padding:2px 7px;border-radius:6px;border:1px solid;white-space:nowrap}
+.cat-badge.role{color:#d8ccff;background:rgba(167,139,250,.14);border-color:rgba(167,139,250,.3)}
+.cat-badge.mech{color:#a5f3fc;background:rgba(34,211,238,.1);border-color:rgba(34,211,238,.26)}
+.cat-badge.name{color:#bfdbfe;background:rgba(96,165,250,.1);border-color:rgba(96,165,250,.26)}
+.amb-badge{font-size:10px;padding:2px 7px;border-radius:999px;color:#fcd34d;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.32);white-space:nowrap}
+.card-key{font-family:var(--mono);font-size:9.5px;color:rgba(148,163,184,.5);margin-left:auto}
+.src-box{position:relative;background:var(--panel-3);border:1px solid rgba(148,163,184,.12);border-radius:9px;padding:9px 11px 10px}
+.term-src{font-size:19px;font-weight:650;letter-spacing:.3px;line-height:1.3;word-break:break-word;padding-right:42px;color:#eef2ff}
+.src-edit{position:absolute;top:6px;right:6px;font-size:10px;color:var(--faint);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:6px;padding:2px 6px;cursor:pointer}
+.src-edit:hover{color:#c7d2fe;border-color:rgba(129,140,248,.4)}
+.src-input{font-size:16px;font-weight:600;padding:6px 8px;width:100%}
+.f-label{display:block;font-size:10px;color:var(--faint);letter-spacing:.4px;margin-bottom:4px}
+.name-input{font-size:14px;font-weight:600;padding:8px 10px;background:var(--panel-3);border:1px solid rgba(148,163,184,.16);border-radius:8px;width:100%;color:#f1f5ff}
+.name-input:focus{outline:none;border-color:rgba(129,140,248,.6);box-shadow:0 0 0 3px rgba(129,140,248,.12)}
+.name-row{display:flex;align-items:flex-start;gap:7px}
+.name-row .grow{flex:1}
+.save-btn{
+  padding:6px 9px;font-size:10.5px;border-radius:8px;white-space:nowrap;
+  border:1px solid rgba(129,140,248,.35);background:rgba(129,140,248,.12);color:#c7d2fe;
+  opacity:.5;cursor:pointer;transition:.16s;margin-top:16px;
+}
+.save-btn.on{opacity:1;box-shadow:0 4px 14px rgba(99,102,241,.18)}
+.save-btn:hover{background:rgba(129,140,248,.22)}
+.alias-row,.rel-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.alias-chip,.rel-chip{
+  display:inline-flex;align-items:center;gap:4px;max-width:100%;
+  font-size:10.5px;padding:3px 8px;border-radius:999px;
+  background:rgba(167,139,250,.11);border:1px solid rgba(167,139,250,.25);color:#d9d0fb;
+}
+.alias-chip .am{font-family:var(--mono);font-size:10px}
+.alias-chip .ak{color:#a78bfa;font-size:9.5px;padding-left:2px}
+.alias-chip .x{border:0;background:transparent;color:rgba(216,204,255,.6);cursor:pointer;font-size:11px;padding:0 0 0 2px;line-height:1}
+.alias-chip .x:hover{color:#fca5a5}
+.alias-chip.add{background:transparent;border-style:dashed;color:var(--muted);cursor:pointer}
+.alias-chip.add:hover{color:#c7d2fe;border-color:rgba(129,140,248,.45)}
+.rel-chip{background:rgba(96,165,250,.08);border-color:rgba(96,165,250,.22);color:#bfdbfe}
+.rel-chip button{border:0;background:transparent;color:rgba(191,219,254,.55);cursor:pointer;font-size:10px;padding:0 0 0 2px}
+.alias-tray{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px dashed rgba(167,139,250,.3);border-radius:8px;background:rgba(167,139,250,.04)}
+.alias-tray-row{display:flex;gap:5px;align-items:center}
+.alias-tray-row .inp{flex:1;min-width:0}
+.alias-tray-row .sel{width:74px;flex:0 0 auto}
+.tray-actions{display:flex;gap:6px;justify-content:flex-end}
+.note-hidden{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px dashed rgba(148,163,184,.22);border-radius:8px;color:var(--faint);font-size:10.5px;cursor:pointer;background:transparent;width:100%;text-align:left}
+.note-hidden:hover{color:var(--muted);border-color:rgba(148,163,184,.36)}
+.note-textarea{font-size:11.5px;min-height:58px}
+.ctx-toggle{display:flex;align-items:center;gap:6px;width:100%;padding:4px 2px;border:0;background:transparent;color:var(--faint);font-size:10.5px;cursor:pointer;text-align:left}
+.ctx-toggle:hover{color:#c7d2fe}
+.ctx-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.ctx-item{border-left:2px solid rgba(129,140,248,.35);padding:4px 8px;background:rgba(129,140,248,.04);border-radius:0 6px 6px 0}
+.ctx-quote{font-size:11px;line-height:1.65;color:#c3cee2;white-space:pre-wrap;word-break:break-word}
+.ctx-meta{font-size:9.5px;color:var(--faint);margin-top:3px;font-family:var(--mono)}
+.amb-box{border-left:2px solid rgba(251,191,36,.55);background:rgba(251,191,36,.045);border-radius:0 8px 8px 0;padding:7px 9px}
+.amb-box .f-label{color:#d9b64a;margin-bottom:5px}
+.amb-reason{font-size:11.5px;min-height:46px}
+.term-foot{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding-top:8px;border-top:1px solid rgba(148,163,184,.1);margin-top:2px}
+.cat-switch{display:inline-flex;padding:2px;gap:2px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px}
+.cat-btn{font-size:10.5px;padding:3px 7px;border-radius:6px;border:0;background:transparent;color:var(--faint);cursor:pointer}
+.cat-btn:hover:not(:disabled){color:var(--text);background:rgba(255,255,255,.05)}
+.cat-btn.on{background:rgba(255,255,255,.09);color:var(--text)}
+.cat-btn:disabled{opacity:.3;cursor:not-allowed}
+.foot-btn{font-size:10.5px;padding:3px 7px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--faint);cursor:pointer}
+.foot-btn:hover{color:var(--text);background:rgba(255,255,255,.05);border-color:var(--line)}
+.foot-btn.amb{color:#d9b64a}
+.foot-btn.amb:hover{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.3)}
+.foot-btn.del{margin-left:auto;color:rgba(248,113,113,.6)}
+.foot-btn.del:hover{color:#fca5a5;background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.3)}
+.merge-row{display:flex;gap:6px;align-items:center;padding:7px;border:1px dashed rgba(129,140,248,.3);border-radius:8px;background:rgba(129,140,248,.04);flex-wrap:wrap}
+.merge-row .inp{flex:1;min-width:110px}
+.merge-row .sel{width:90px;flex:0 0 auto}
+.merge-row .muted{font-size:10.5px}
+.add-panel{margin-bottom:14px;border-color:rgba(129,140,248,.25);background:linear-gradient(180deg,rgba(26,32,45,.98),rgba(21,27,40,.98))}
+.add-title{font-size:12px;font-weight:600;margin-bottom:10px;color:#dbe3ff}
+.pager{display:flex;align-items:center;justify-content:center;gap:10px;margin:20px 0 6px}
+.pager-info{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.pager .btn{min-width:64px}
+.seg-switch{display:inline-flex;padding:3px;gap:3px;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:10px}
+.seg-btn{border:0;background:transparent;color:var(--muted);font-size:11.5px;padding:6px 12px;border-radius:7px;cursor:pointer}
+.seg-btn:hover{color:var(--text)}
+.seg-btn.on{background:rgba(255,255,255,.07);color:#e8edfb;box-shadow:inset 0 0 0 1px rgba(148,163,184,.16)}
+.term-empty{padding:34px;text-align:center;color:var(--faint);font-size:12px;border:1px dashed rgba(148,163,184,.18);border-radius:14px;background:rgba(255,255,255,.012)}
+
+/* ---------- translations ---------- */
+.trans-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+.doc-pane{background:rgba(21,27,40,.72);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;position:sticky;top:74px}
+.doc-pane-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;border-bottom:1px solid var(--line)}
+.doc-pane-head h3{font-size:12px;letter-spacing:.4px}
+.doc-list{max-height:calc(100vh - 210px);overflow:auto;padding:6px}
+.doc-item{display:flex;flex-direction:column;gap:5px;padding:9px 10px;border-radius:9px;border:1px solid transparent;cursor:pointer;transition:.15s}
+.doc-item:hover{background:rgba(255,255,255,.035)}
+.doc-item.on{border-color:rgba(129,140,248,.35);background:rgba(129,140,248,.07)}
+.doc-name{font-size:12px;font-weight:600;color:#e4eaf7;display:flex;align-items:center;gap:6px}
+.doc-name .k{font-size:9px;color:var(--faint);font-family:var(--mono)}
+.doc-meta{font-size:10px;color:var(--faint);display:flex;gap:7px;flex-wrap:wrap}
+.doc-bar{height:5px;border-radius:99px;background:rgba(0,0,0,.3);overflow:hidden;display:flex}
+.doc-bar span{height:100%}
+.trans-main{min-width:0;display:flex;flex-direction:column;gap:12px}
+.trans-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:3px 2px}
+.trans-head h2{font-size:16px}
+.panel-switch{display:inline-flex;padding:3px;gap:3px;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:10px}
+.panel-btn{border:0;background:transparent;color:var(--muted);font-size:11.5px;padding:6px 11px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.panel-btn.on{background:rgba(129,140,248,.16);color:#dfe5ff;box-shadow:inset 0 0 0 1px rgba(129,140,248,.3)}
+.trans-panel{background:rgba(21,27,40,.72);border:1px solid var(--line);border-radius:var(--radius);padding:13px}
+.audit-summary{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.audit-stats{display:flex;gap:10px;flex-wrap:wrap;flex:1}
+.stat{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:9px;padding:6px 10px;min-width:92px}
+.stat .n{font-family:var(--mono);font-size:15px;color:#e8edfb}
+.stat .l{font-size:9.5px;color:var(--faint)}
+.warn-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.warn-item{display:flex;gap:8px;align-items:flex-start;padding:6px 9px;border-radius:8px;font-size:11.5px;border:1px solid rgba(248,113,113,.22);background:rgba(248,113,113,.06)}
+.warn-item.soft{border-color:rgba(251,191,36,.24);background:rgba(251,191,36,.05);color:#fde68a}
+.warn-item .code{font-family:var(--mono);font-size:9.5px;color:#fca5a5;white-space:nowrap;padding-top:1px}
+.term-tally{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.tally-row{display:flex;align-items:center;gap:8px;font-size:11px;padding:3px 0;border-bottom:1px dashed rgba(148,163,184,.08)}
+.tally-row .src{font-weight:600;color:#dbe3f2;min-width:110px}
+.tally-row .arrow{color:var(--faint)}
+.tally-row .tgt{color:#a5b4fc}
+.tally-row .n{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.unlisted{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.unlisted-item{font-size:10.5px;padding:3px 8px;border-radius:99px;border:1px solid rgba(251,191,36,.28);background:rgba(251,191,36,.07);color:#fde68a;cursor:default}
+.audit-groups{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.ag-group{border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.14);padding:9px 10px}
+.ag-head{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);margin-bottom:6px}
+.ag-head b{color:#dbe3f2}
+.ag-unit{font-size:11px;line-height:1.7;color:#c6d1e4;padding:5px 0;border-top:1px dashed rgba(148,163,184,.08);white-space:pre-wrap;word-break:break-word}
+.match-chip{display:inline-block;font-size:9.5px;padding:0 4px;margin:0 1px;border-radius:4px;background:rgba(129,140,248,.14);border:1px solid rgba(129,140,248,.26);color:#c7d2fe;white-space:nowrap}
+.match-chip.amb{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.3);color:#fde68a}
+.trans-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:rgba(21,27,40,.72);border:1px solid var(--line);border-radius:10px}
+.trans-toolbar .grow{flex:1}
+.export-links{display:flex;gap:6px;flex-wrap:wrap}
+.export-links a{font-size:10.5px;padding:4px 8px;border-radius:7px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.03)}
+.export-links a:hover{color:#c7d2fe;border-color:rgba(129,140,248,.35);text-decoration:none}
+.unit-list{display:flex;flex-direction:column;gap:8px}
+.group-head-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 2px 6px;padding-bottom:6px;border-bottom:1px solid rgba(148,163,184,.1)}
+.group-head-row .g-title{font-size:11.5px;color:#c3cee2;font-weight:600}
+.group-head-row .g-sub{font-size:10px;color:var(--faint);font-family:var(--mono)}
+.group-head-row .grow{flex:1}
+.unit-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;background:rgba(21,27,40,.6);border:1px solid var(--line);border-radius:10px;padding:10px}
+.unit-row.warn{border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.035)}
+.unit-row.confirmed{border-color:rgba(52,211,153,.22)}
+.unit-row.filtered{display:none}
+.unit-col{display:flex;flex-direction:column;gap:6px;min-width:0}
+.unit-no{font-family:var(--mono);font-size:9.5px;color:var(--faint);display:flex;gap:7px;align-items:center}
+.u-status{font-size:9px;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.u-status.confirmed{color:#6ee7b7;border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.08)}
+.u-status.warning{color:#fcd34d;border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.08)}
+.src-text{font-size:12.5px;line-height:1.8;color:#cfd9ea;white-space:pre-wrap;word-break:break-word}
+.hit{background:rgba(129,140,248,.16);border-bottom:1px solid rgba(129,140,248,.5);border-radius:2px;padding:0 1px;cursor:help}
+.hit.amb{background:rgba(251,191,36,.14);border-bottom-color:rgba(251,191,36,.6)}
+.tgt-input{font-size:12.5px;line-height:1.7;min-height:70px;background:var(--panel-3)}
+.qa-chip{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;padding:1px 6px;border-radius:99px;border:1px solid rgba(251,191,36,.3);background:rgba(251,191,36,.08);color:#fde68a}
+.term-chip{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;padding:1px 6px;border-radius:99px;border:1px solid rgba(129,140,248,.28);background:rgba(129,140,248,.08);color:#c7d2fe}
+.term-chip.amb{border-color:rgba(251,191,36,.32);background:rgba(251,191,36,.08);color:#fde68a}
+.unit-foot{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.unit-foot .btn{font-size:10px;padding:3px 7px}
+.doc-confirm-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;border:1px solid rgba(52,211,153,.2);background:rgba(52,211,153,.04);border-radius:10px}
+.doc-confirm-bar .grow{flex:1}
+.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.profile-card{background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:10px;padding:11px}
+.profile-card h4{font-size:11.5px;color:#c7d2fe;margin-bottom:7px;letter-spacing:.3px}
+.profile-theme{font-size:12px;line-height:1.8;color:#cfd9ea;white-space:pre-wrap}
+.char-list,.rel-list{display:flex;flex-direction:column;gap:6px}
+.char-row{display:flex;gap:8px;font-size:11px;line-height:1.6;padding:5px 0;border-bottom:1px dashed rgba(148,163,184,.08)}
+.char-row .cname{font-weight:600;color:#e2e9f7;min-width:96px}
+.char-row .crole{color:var(--muted);flex:1}
+.rel-row{font-size:11px;color:#c6d1e4;display:flex;gap:6px;align-items:center;padding:4px 0}
+.rel-row .from,.rel-row .to{color:#a5b4fc}
+.rel-row .rel{color:var(--faint);font-size:10px}
+
+/* ---------- prompts ---------- */
+.flow-canvas{background:linear-gradient(180deg,rgba(16,21,33,.95),rgba(13,17,25,.95));border:1px solid var(--line);border-radius:14px;padding:6px;margin-bottom:12px;position:relative;overflow:hidden}
+.flow-svg{display:block;width:100%;height:auto;min-width:640px}
+.lane{fill:rgba(255,255,255,.016);stroke:rgba(148,163,184,.13);stroke-width:1;stroke-dasharray:5 7}
+.lane-label{fill:#7f8ca4;font-size:10.5px;letter-spacing:.7px;font-family:var(--mono)}
+.flow-node{cursor:pointer;transition:opacity .2s}
+.flow-node rect{fill:#141b29;stroke:rgba(148,163,184,.26);stroke-width:1;transition:fill .2s,stroke .2s,stroke-width .2s}
+.flow-node.source rect{fill:#101a27;stroke:rgba(52,211,153,.34)}
+.flow-node:hover rect{stroke:rgba(129,140,248,.6)}
+.flow-node.hl rect{fill:rgba(129,140,248,.16);stroke:#818cf8;stroke-width:1.7}
+.flow-node.dim{opacity:.3}
+.fn-title{fill:#dbe3f5;font-size:12px;font-weight:600;pointer-events:none;font-family:var(--sans)}
+.fn-sub{fill:#79879e;font-size:9px;pointer-events:none;font-family:var(--mono)}
+.flow-edge{fill:none;stroke:rgba(129,140,248,.28);stroke-width:1.3;stroke-dasharray:5 7;animation:flow 11s linear infinite;transition:stroke .2s,opacity .2s}
+.flow-edge.hl{stroke:#818cf8;stroke-width:1.9;stroke-dasharray:9 6;opacity:1}
+.flow-edge.dim{opacity:.12}
+.flow-hint{fill:#66748c;font-size:9.5px;font-family:var(--mono)}
+.node-detail{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border:1px solid rgba(129,140,248,.25);background:rgba(129,140,248,.05);border-radius:10px}
+.node-detail .nd-title{font-size:12px;font-weight:600;color:#dfe5ff;display:flex;align-items:center;gap:7px}
+.node-detail .nd-body{font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:4px;max-width:880px}
+.node-detail .nd-actions{display:flex;gap:6px;flex-wrap:wrap}
+.quick-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.quick-btn{font-size:10.5px;padding:4px 9px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);cursor:pointer}
+.quick-btn:hover{color:#c7d2fe;border-color:rgba(129,140,248,.35)}
+.quick-btn.on{color:#dfe5ff;background:rgba(129,140,248,.16);border-color:rgba(129,140,248,.4)}
+.rules-strip{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.code-badge{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:#a5b4fc;white-space:nowrap}
+.code-badge .k{color:var(--faint)}
+.contract-card{background:rgba(21,27,40,.72);border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.contract-head{display:flex;align-items:center;gap:8px;padding:9px 11px;cursor:pointer;user-select:none}
+.contract-head h4{font-size:11.5px;letter-spacing:.3px;color:#dbe3f2}
+.contract-head .badge{margin-left:auto}
+.contract-head .caret{color:var(--faint);font-size:10px}
+.contract-body{padding:0 11px 10px;display:none}
+.contract-card.open .contract-body{display:block}
+.contract-table{width:100%;border-collapse:collapse;font-size:11px}
+.contract-table th,.contract-table td{text-align:left;padding:4px 7px;border-bottom:1px solid rgba(148,163,184,.08);vertical-align:top}
+.contract-table th{color:var(--faint);font-weight:500;font-size:10px}
+.contract-table td{color:#c6d1e4;font-family:var(--mono);font-size:10.5px;word-break:break-word}
+.contract-note{font-size:10.5px;color:var(--faint);margin-top:7px;line-height:1.65}
+.prompt-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:14px;align-items:start}
+.prompt-col{min-width:0;display:flex;flex-direction:column;gap:10px}
+.prompt-col-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px}
+.prompt-col-head h3{font-size:12.5px;color:#e2e9f7}
+.prompt-col-head .muted{font-size:10.5px}
+.inj-card{background:rgba(21,27,40,.72);border:1px solid var(--line);border-radius:10px;padding:10px}
+.inj-card .ph-name{font-family:var(--mono);font-size:11px;color:#c7d2fe}
+.inj-card .ph-desc{font-size:11px;color:var(--muted);line-height:1.7;margin-top:4px}
+.inj-card .ph-when{font-size:10px;color:var(--faint);margin-top:5px;display:flex;gap:5px;align-items:flex-start}
+.inj-card .ph-when b{color:#93c5fd;font-weight:500}
+.inj-preview{font-family:var(--mono);font-size:10px;line-height:1.6;color:#93a3bd;background:rgba(0,0,0,.28);border:1px solid rgba(148,163,184,.1);border-radius:7px;padding:7px;margin-top:7px;max-height:150px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.inj-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:9.5px;color:var(--faint);margin-top:6px;font-family:var(--mono)}
+.sg-editor{border:1px solid rgba(167,139,250,.3);background:rgba(167,139,250,.05);border-radius:10px;padding:10px}
+.sg-editor h4{font-size:11px;color:#ddd2ff;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.sg-textarea{min-height:120px;font-size:11px;font-family:var(--mono)}
+.prompt-editor-card{background:rgba(21,27,40,.85);border:1px solid var(--line);border-radius:11px;padding:11px;display:flex;flex-direction:column;gap:8px;position:sticky;top:74px}
+.editor-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.editor-head .t{font-size:12px;font-weight:600;color:#e8edfb}
+.editor-meta{display:flex;gap:6px;flex-wrap:wrap}
+.prompt-editor{width:100%;min-height:390px;font-family:var(--mono);font-size:11.5px;line-height:1.65;background:#080c14;border:1px solid rgba(148,163,184,.16);border-radius:9px;padding:10px;color:#d6e0f2;resize:vertical}
+.prompt-editor:focus{outline:none;border-color:rgba(129,140,248,.55);box-shadow:0 0 0 3px rgba(129,140,248,.1)}
+.editor-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.editor-actions .grow{flex:1}
+.validate-box{font-size:10.5px;line-height:1.7;max-height:120px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:rgba(0,0,0,.2);color:var(--muted)}
+.validate-box .v-line.err{color:#fca5a5}
+.validate-box .v-line.warn{color:#fde68a}
+.validate-box .v-line.ok{color:#6ee7b7}
+.rule-card{background:rgba(21,27,40,.85);border:1px solid rgba(251,191,36,.22);border-left:2px solid rgba(251,191,36,.5);border-radius:10px;padding:11px}
+.rule-card h4{font-size:11.5px;color:#fde68a;margin-bottom:6px}
+.rule-card .rule-body{font-size:11px;color:var(--muted);line-height:1.75}
+.rule-list{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.rule-list li{font-size:10.5px;color:#b9c5da;line-height:1.6;margin-left:14px}
+
+/* ---------- modals ---------- */
+.modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(5,8,14,.72);backdrop-filter:blur(7px)}
+.modal.open{display:flex}
+.modal-panel{width:min(760px,96vw);max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#171e2c,#121824);border:1px solid rgba(148,163,184,.2);border-radius:15px;box-shadow:0 30px 90px rgba(0,0,0,.55);animation:modalIn .2s ease-out}
+.modal-panel.wide{width:min(980px,96vw)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.modal-title{font-size:13.5px;font-weight:650;display:flex;align-items:center;gap:8px}
+.modal-close{border:0;background:transparent;color:var(--faint);font-size:16px;cursor:pointer;line-height:1;padding:4px}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.modal-foot{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.modal-foot .grow{flex:1}
+.dz{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:20px 14px;border:1.5px dashed rgba(148,163,184,.28);border-radius:11px;background:rgba(255,255,255,.016);cursor:pointer;transition:.16s;text-align:center}
+.dz:hover,.dz.drag{border-color:rgba(129,140,248,.6);background:rgba(129,140,248,.06)}
+.dz .dz-icon{font-size:19px;opacity:.8}
+.dz .dz-main{font-size:12px;color:#cdd7e8}
+.dz .dz-sub{font-size:10.5px;color:var(--faint)}
+.file-chips{display:flex;flex-wrap:wrap;gap:5px}
+.file-chip{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:2px 7px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted)}
+.file-chip button{border:0;background:transparent;color:var(--faint);cursor:pointer;font-size:10px}
+.drop-list{display:flex;flex-direction:column;gap:6px}
+.drop-row{display:flex;align-items:center;gap:8px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.15);font-size:11px}
+.drop-row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d5deee}
+.drop-row .s{font-family:var(--mono);font-size:9.5px;color:var(--faint)}
+.form-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.opt-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hint{font-size:10.5px;color:var(--faint);line-height:1.65}
+.prev-summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px;border:1px solid rgba(52,211,153,.22);background:rgba(52,211,153,.05);border-radius:9px;font-size:11.5px;color:#a7f3d0}
+.prev-chips{display:flex;gap:5px;flex-wrap:wrap}
+.mini-chip{font-size:10px;padding:2px 7px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted)}
+.table-wrap{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:9px}
+.table{width:100%;border-collapse:collapse;font-size:10.5px}
+.table th{position:sticky;top:0;background:#182030;color:var(--faint);font-weight:500;text-align:left;padding:5px 7px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+.table td{padding:5px 7px;border-bottom:1px solid rgba(148,163,184,.06);color:#c3cee2;vertical-align:top;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.table tr:hover td{background:rgba(255,255,255,.02)}
+.act-added{color:#6ee7b7}.act-updated{color:#93c5fd}.act-skipped{color:#94a3b8}.act-merged{color:#fcd34d}
+.inbox-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.inbox-col{border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.14);padding:8px 9px;display:flex;flex-direction:column;gap:6px;min-height:86px}
+.inbox-col h5{margin:0;font-size:11px;color:#dbe3f2;display:flex;justify-content:space-between;gap:8px}
+.inbox-col h5 .n{font-family:var(--mono);font-size:9.5px;color:var(--faint)}
+.inbox-files{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}
+.inbox-file{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--muted);padding:2px 0;border-bottom:1px dashed rgba(148,163,184,.06)}
+.inbox-file .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inbox-file .sz{font-family:var(--mono);font-size:9px;color:var(--faint);white-space:nowrap}
+.prev-table-wrap{display:none}
+
+/* ---------- animations / responsive ---------- */
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes modalIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-60% 0}}
+@keyframes flow{to{stroke-dashoffset:-120}}
+@keyframes pulse{0%,100%{opacity:.65}50%{opacity:1}}
+@keyframes pulseSq{0%,100%{opacity:.55}50%{opacity:.95}}
+@keyframes rotate{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+@media (max-width:1500px){
+  .term-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .prompt-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+}
+@media (max-width:1180px){
+  .trans-layout{grid-template-columns:250px minmax(0,1fr)}
+  .kpi-wide{grid-column:span 1}
+}
+@media (max-width:980px){
+  .trans-layout{grid-template-columns:minmax(0,1fr)}
+  .doc-pane{position:static}
+  .doc-list{max-height:240px}
+  .prompt-workspace{grid-template-columns:minmax(0,1fr)}
+  .prompt-editor-card{position:static}
+  .form-grid,.form-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .profile-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:920px){
+  .term-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:820px){
+  .topbar{flex-wrap:wrap;gap:10px;padding:10px 14px}
+  .brand{min-width:0}
+  .tabs{order:3;width:100%;max-width:none;flex-basis:100%}
+  .conn{margin-left:auto}
+  .wrap{padding:16px 14px 48px}
+  .unit-row{grid-template-columns:minmax(0,1fr)}
+  .form-grid,.form-row,.inbox-cols{grid-template-columns:minmax(0,1fr)}
+  .task-list{grid-template-columns:minmax(0,1fr)}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .section-head{align-items:flex-start}
+}
+@media (max-width:520px){
+  .kpi-grid{grid-template-columns:minmax(0,1fr)}
+  .head-actions{width:100%}
+  .head-actions .btn,.head-actions .sel{flex:1}
+}
 </style>
 </head>
 <body>
-<main>
-  <div class="pill"><i></i>PHASE 1 · 纯 MCP 后端</div>
-  <h1>CrashFever 专项翻译 · 后端已就绪</h1>
-  <p>当前为阶段 1 的轻量占位页：完整的高颜值管理台将在阶段 2 落地。所有能力均已通过本地 JSON API 提供。</p>
-  <dl>
-    <dt>服务状态</dt><dd id="status">正在连接…</dd>
-    <dt>数据根目录</dt><dd id="root">—</dd>
-    <dt>当前 revision</dt><dd><code id="revision">—</code></dd>
-    <dt>端口</dt><dd id="port">—</dd>
-  </dl>
-  <div class="apis">
-    <span>/api/health</span><span>/api/staging</span><span>/api/release/summary</span>
-    <span>/api/tasks</span><span>/api/translations</span><span>/api/prompts</span>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">CF</div>
+      <div>
+        <div class="brand-name">CrashFever 翻译工作台</div>
+        <div class="brand-sub">术语 · 正文 · 发布 · 一致性</div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="工作台主导航">
+      <button class="tab on" type="button" data-tab="progress" role="tab" aria-selected="true">进度管理</button>
+      <button class="tab" type="button" data-tab="staging" role="tab" aria-selected="false">提炼审定</button>
+      <button class="tab" type="button" data-tab="release" role="tab" aria-selected="false">权威词库</button>
+      <button class="tab" type="button" data-tab="translations" role="tab" aria-selected="false">翻译对照</button>
+      <button class="tab" type="button" data-tab="prompts" role="tab" aria-selected="false">流程与提示词</button>
+    </nav>
+    <div class="conn" id="connPill" title="每 2.5 秒轮询 /api/revision">
+      <span class="dot" id="connDot" aria-hidden="true"></span>
+      <span class="rev" id="connText">rev —</span>
+      <button class="icon-btn" type="button" id="connRefresh" data-act="manual-refresh" title="手动刷新当前视图" aria-label="手动刷新当前视图">⟳</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="banner" id="staleBanner" role="status">
+      <span aria-hidden="true">✦</span>
+      <span class="grow" id="staleText">检测到新追加的数据</span>
+      <span class="banner-actions">
+        <button class="btn sm primary" type="button" data-act="banner-refresh">立即刷新</button>
+        <button class="btn sm ghost" type="button" data-act="banner-dismiss">稍后</button>
+      </span>
+    </div>
+
+    <section id="view-progress" class="view on" role="tabpanel" aria-label="进度管理">
+      <div class="section-head">
+        <div>
+          <h2>进度管理</h2>
+          <p class="lede">术语提炼与正文翻译双线并行：任务阶段、逐块状态矩阵、翻译产物质量分布与权威词库规模，一屏掌握。</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn" type="button" data-act="open-inbox" data-target="to_extract">📥 导入原稿</button>
+          <select class="sel" id="taskFilter" aria-label="任务状态筛选">
+            <option value="all">全部任务</option>
+            <option value="active">进行中</option>
+            <option value="done">已完成</option>
+          </select>
+        </div>
+      </div>
+      <div class="kpi-grid" id="kpiGrid" aria-live="polite"></div>
+      <div class="queue">
+        <div class="queue-head">
+          <div><h3>术语提炼任务队列</h3><span class="muted tiny" id="extractQueueMeta">加载中…</span></div>
+          <span class="queue-count" id="extractQueueCount">—</span>
+        </div>
+        <div class="task-list" id="extractQueue"></div>
+      </div>
+      <div class="queue">
+        <div class="queue-head">
+          <div><h3>正文翻译任务队列</h3><span class="muted tiny" id="translateQueueMeta">加载中…</span></div>
+          <span class="queue-count" id="translateQueueCount">—</span>
+        </div>
+        <div class="task-list" id="translateQueue"></div>
+      </div>
+    </section>
+
+    <section id="view-staging" class="view" role="tabpanel" aria-label="提炼审定">
+      <div class="section-head">
+        <div>
+          <h2>提炼审定</h2>
+          <p class="lede">程序自动抓取语境、模型只提交 5 字段；人工在这里补译名、别称、归并自指角色，批准后一键发布进权威词库。</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn" type="button" data-act="st-add">＋ 手动新增</button>
+          <button class="btn" type="button" data-act="open-term-import" data-store="staging">📥 手动导入词库</button>
+          <button class="btn ghost" type="button" data-act="st-refresh">刷新</button>
+        </div>
+      </div>
+      <div class="term-toolbar">
+        <select class="sel" id="stStatus" aria-label="状态筛选">
+          <option value="all">全部状态</option>
+          <option value="pending">待确认</option>
+          <option value="approved">已确认</option>
+          <option value="ignored">已忽略</option>
+        </select>
+        <select class="sel" id="stCategory" aria-label="分类筛选">
+          <option value="all">全部分类</option>
+          <option value="角色">角色</option>
+          <option value="机制">机制</option>
+          <option value="专名">专名</option>
+        </select>
+        <input class="inp search" id="stSearch" type="search" placeholder="搜索原词 / 译名 / 备注 / 关联角色…" aria-label="搜索草稿">
+        <label class="toggle" title="按关联角色 / 术语类别聚合展示"><input type="checkbox" id="stGroup">按关联角色分组</label>
+        <span class="grow"></span>
+        <span class="term-count" id="stCount">—</span>
+      </div>
+      <div class="add-panel card" id="stAddPanel" hidden>
+        <div class="add-title">手动新增草稿</div>
+        <div class="form-grid">
+          <label class="field"><span>分类</span>
+            <select class="sel" id="stAddCategory">
+              <option value="角色">角色</option>
+              <option value="机制">机制</option>
+              <option value="专名" selected>专名</option>
+            </select>
+          </label>
+          <label class="field"><span>日文原词 / 原文</span><input class="inp" id="stAddSrc" placeholder="例：ボム"></label>
+          <label class="field"><span>中文译名</span><input class="inp" id="stAddTarget" placeholder="可留空，审定后补"></label>
+          <label class="field wide"><span>备注（可选）</span><input class="inp" id="stAddNote" placeholder="译名依据、语气、禁用译法…"></label>
+        </div>
+        <div class="form-actions">
+          <button class="btn ghost" type="button" data-act="close-add">取消</button>
+          <button class="btn primary" type="button" data-act="st-add-submit">添加到待确认草稿</button>
+        </div>
+      </div>
+      <div class="batch-bar" id="stBatchBar">
+        <label class="sel-box"><input type="checkbox" id="stSelAll" aria-label="全选当前页"><span>全选当前页</span></label>
+        <span id="stSelText">未选择词条</span>
+        <span class="grow"></span>
+        <button class="btn sm" type="button" data-act="st-approve-selected">✓ 批量批准</button>
+        <button class="btn sm ghost" type="button" data-act="st-ignore-selected">✕ 批量忽略</button>
+        <button class="btn sm ghost" type="button" data-act="st-clear-selected">清空选择</button>
+      </div>
+      <div class="publish-bar">
+        <span class="title">🚀 发布到权威词库</span>
+        <span class="muted tiny">只发布「已确认」草稿；发布后草稿目录会清空已发布项。</span>
+        <span class="grow"></span>
+        <select class="sel" id="publishBump" aria-label="发布版本级别">
+          <option value="patch">小修订 (+0.0.1)</option>
+          <option value="minor">活动更新 (+0.1.0)</option>
+          <option value="major">大改版 (+1.0.0)</option>
+        </select>
+        <button class="btn primary" type="button" data-act="publish" id="publishBtn">一键发布</button>
+        <span class="muted tiny" id="publishHint"></span>
+      </div>
+      <div class="term-board" id="stagingBoard">
+        <div class="term-empty">正在载入审定草稿…</div>
+      </div>
+    </section>
+
+    <section id="view-release" class="view" role="tabpanel" aria-label="权威词库">
+      <div class="section-head">
+        <div>
+          <h2>权威词库</h2>
+          <p class="lede">1,787+ 角色、182+ 机制与专名，是翻译一致性的唯一事实来源。支持别称、多义消歧与人工审校的完整增删改。</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn" type="button" data-act="rel-add-character">＋ 新增角色</button>
+          <button class="btn" type="button" data-act="rel-add-term">＋ 新增机制/专名</button>
+          <button class="btn" type="button" data-act="open-term-import" data-store="release">📥 手动导入词库</button>
+        </div>
+      </div>
+      <div class="term-toolbar">
+        <div class="seg-switch" role="group" aria-label="词库分类">
+          <button class="seg-btn on" type="button" data-rel-cat="角色">角色库</button>
+          <button class="seg-btn" type="button" data-rel-cat="机制">机制库</button>
+          <button class="seg-btn" type="button" data-rel-cat="专名">专名库</button>
+        </div>
+        <input class="inp search" id="relSearch" type="search" placeholder="搜索原词 / 中文译名 / 别称…" aria-label="搜索权威词库">
+        <span class="grow"></span>
+        <span class="term-count" id="relSummary">—</span>
+        <button class="btn ghost" type="button" data-act="rel-export">导出本页 JSON</button>
+      </div>
+      <div class="add-panel card" id="relAddPanel" hidden>
+        <div class="add-title" id="relAddTitle">新增角色</div>
+        <div class="form-grid" id="relAddFields"></div>
+        <div class="form-actions">
+          <button class="btn ghost" type="button" data-act="close-add">取消</button>
+          <button class="btn primary" type="button" data-act="rel-add-submit">保存到权威词库</button>
+        </div>
+      </div>
+      <div class="term-board" id="releaseBoard">
+        <div class="term-empty">正在载入权威词库…</div>
+      </div>
+      <div class="pager">
+        <button class="btn sm" type="button" id="relPrev" data-act="rel-page" data-dir="-1">‹ 上一页</button>
+        <span class="pager-info" id="relPageInfo">—</span>
+        <button class="btn sm" type="button" id="relNext" data-act="rel-page" data-dir="1">下一页 ›</button>
+        <select class="sel" id="relPageSize" aria-label="每页条数" style="max-width:110px">
+          <option value="18">18 / 页</option>
+          <option value="24" selected>24 / 页</option>
+          <option value="48">48 / 页</option>
+          <option value="96">96 / 页</option>
+        </select>
+      </div>
+    </section>
+
+    <section id="view-translations" class="view" role="tabpanel" aria-label="翻译对照">
+      <div class="section-head">
+        <div>
+          <h2>翻译对照</h2>
+          <p class="lede">原文与译文逐句并排，命中术语与 QA 告警就地高亮；先看初始化命中体检单定位风险，再确认归档。</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn" type="button" data-act="open-inbox" data-target="to_translate">📥 导入原稿</button>
+          <button class="btn ghost" type="button" data-act="trans-refresh">刷新文档</button>
+        </div>
+      </div>
+      <div class="trans-layout">
+        <aside class="doc-pane">
+          <div class="doc-pane-head"><h3>任务与翻译文档</h3><span class="badge" id="docTotal">0</span></div>
+          <div class="doc-list" id="docList"><div class="empty compact">正在载入文档…</div></div>
+        </aside>
+        <div class="trans-main">
+          <div class="empty" id="transEmpty">从左侧选择一份翻译文档，开始逐句对照与确认。</div>
+          <div id="transDoc" hidden>
+            <div class="trans-head">
+              <div>
+                <h2 id="docTitle">—</h2>
+                <div class="muted tiny" id="docSub"></div>
+              </div>
+              <div class="export-links" id="docExports" aria-label="导出翻译产物"></div>
+            </div>
+            <div class="panel-switch" role="group" aria-label="文档透视面板">
+              <button class="panel-btn on" type="button" data-panel="audit">初始化命中可视化体检单</button>
+              <button class="panel-btn" type="button" data-panel="profile">全局剧情与角色档案</button>
+            </div>
+            <div class="trans-panel" id="panelAudit"></div>
+            <div class="trans-panel" id="panelProfile" hidden></div>
+            <div class="trans-toolbar">
+              <label class="toggle"><input type="checkbox" id="onlyWarn">仅看告警句子</label>
+              <span class="muted tiny" id="readonlyHint"></span>
+              <span class="grow"></span>
+              <button class="btn sm" type="button" data-act="doc-confirm">✓ 整篇标为已确认</button>
+              <button class="btn sm ghost" type="button" data-act="doc-reload">↻ 重新载入</button>
+            </div>
+            <div class="doc-confirm-bar">
+              <span class="muted tiny">修改即直存（写入翻译文档，自动重算 QA）；单句确认会将其标记为「已确认」。</span>
+              <span class="grow"></span>
+              <span class="chip" id="docProgressChip">—</span>
+            </div>
+            <div class="unit-list" id="unitList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-prompts" class="view" role="tabpanel" aria-label="流程与提示词">
+      <div class="section-head">
+        <div>
+          <h2>流程与提示词</h2>
+          <p class="lede">两条业务线共享同一份风格指南与权威词库。点选泳道节点，查看上下游数据流、注入时机与真实提示词文件。</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn ghost" type="button" data-act="flow-reset">清除节点高亮</button>
+        </div>
+      </div>
+      <div class="flow-canvas">
+        <svg class="flow-svg" viewBox="0 0 1180 500" role="group" aria-label="术语提炼与正文翻译泳道流程图">
+          <defs>
+            <marker id="arrowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="rgba(129,140,248,.6)"></path>
+            </marker>
+          </defs>
+          <rect class="lane" x="18" y="52" width="256" height="352" rx="13"></rect>
+          <rect class="lane" x="300" y="52" width="862" height="150" rx="13"></rect>
+          <rect class="lane" x="300" y="262" width="862" height="150" rx="13"></rect>
+          <text class="lane-label" x="34" y="74">共享数据源</text>
+          <text class="lane-label" x="316" y="74">线 1 · 术语提炼与发布</text>
+          <text class="lane-label" x="316" y="284">线 2 · 正文翻译与归档</text>
+
+          <g class="flow-node source" data-node="guide" tabindex="0" role="button" aria-label="风格指南节点">
+            <rect x="36" y="110" width="220" height="64" rx="11"></rect>
+            <text class="fn-title" x="146" y="136" text-anchor="middle">风格指南</text>
+            <text class="fn-sub" x="146" y="155" text-anchor="middle">rules/style_guide.md</text>
+          </g>
+          <g class="flow-node source" data-node="release" tabindex="0" role="button" aria-label="权威词库节点">
+            <rect x="36" y="280" width="220" height="64" rx="11"></rect>
+            <text class="fn-title" x="146" y="306" text-anchor="middle">权威词库</text>
+            <text class="fn-sub" x="146" y="325" text-anchor="middle">data/release · 角色 / 术语</text>
+          </g>
+
+          <g class="flow-node" data-node="extract_inbox" tabindex="0" role="button" aria-label="待提炼原稿节点">
+            <rect x="326" y="100" width="120" height="52" rx="9"></rect>
+            <text class="fn-title" x="386" y="122" text-anchor="middle">待提炼原稿</text>
+            <text class="fn-sub" x="386" y="139" text-anchor="middle">to_extract</text>
+          </g>
+          <g class="flow-node" data-node="chunk" tabindex="0" role="button" aria-label="切分与保护节点">
+            <rect x="480" y="100" width="120" height="52" rx="9"></rect>
+            <text class="fn-title" x="540" y="122" text-anchor="middle">切分与保护</text>
+            <text class="fn-sub" x="540" y="139" text-anchor="middle">split · chunk</text>
+          </g>
+          <g class="flow-node" data-node="extract_ai" tabindex="0" role="button" aria-label="术语提炼提示词节点">
+            <rect x="634" y="100" width="120" height="52" rx="9"></rect>
+            <text class="fn-title" x="694" y="122" text-anchor="middle">术语提炼</text>
+            <text class="fn-sub" x="694" y="139" text-anchor="middle">term_extraction</text>
+          </g>
+          <g class="flow-node" data-node="review" tabindex="0" role="button" aria-label="人工审定节点">
+            <rect x="788" y="100" width="120" height="52" rx="9"></rect>
+            <text class="fn-title" x="848" y="122" text-anchor="middle">人工审定</text>
+            <text class="fn-sub" x="848" y="139" text-anchor="middle">staging</text>
+          </g>
+          <g class="flow-node" data-node="publish" tabindex="0" role="button" aria-label="发布版本节点">
+            <rect x="942" y="100" width="120" height="52" rx="9"></rect>
+            <text class="fn-title" x="1002" y="122" text-anchor="middle">发布版本</text>
+            <text class="fn-sub" x="1002" y="139" text-anchor="middle">manifest</text>
+          </g>
+
+          <g class="flow-node" data-node="translate_inbox" tabindex="0" role="button" aria-label="待翻译原稿节点">
+            <rect x="326" y="310" width="116" height="52" rx="9"></rect>
+            <text class="fn-title" x="384" y="332" text-anchor="middle">待翻译原稿</text>
+            <text class="fn-sub" x="384" y="349" text-anchor="middle">to_translate</text>
+          </g>
+          <g class="flow-node" data-node="group" tabindex="0" role="button" aria-label="切分与分组节点">
+            <rect x="466" y="310" width="116" height="52" rx="9"></rect>
+            <text class="fn-title" x="524" y="332" text-anchor="middle">切分与分组</text>
+            <text class="fn-sub" x="524" y="349" text-anchor="middle">groups</text>
+          </g>
+          <g class="flow-node" data-node="profile" tabindex="0" role="button" aria-label="剧情档案提示词节点">
+            <rect x="606" y="310" width="116" height="52" rx="9"></rect>
+            <text class="fn-title" x="664" y="332" text-anchor="middle">剧情档案</text>
+            <text class="fn-sub" x="664" y="349" text-anchor="middle">document_profile</text>
+          </g>
+          <g class="flow-node" data-node="translate_ai" tabindex="0" role="button" aria-label="正文翻译提示词节点">
+            <rect x="746" y="310" width="116" height="52" rx="9"></rect>
+            <text class="fn-title" x="804" y="332" text-anchor="middle">正文翻译</text>
+            <text class="fn-sub" x="804" y="349" text-anchor="middle">translation</text>
+          </g>
+          <g class="flow-node" data-node="qa" tabindex="0" role="button" aria-label="确定性 QA 节点">
+            <rect x="886" y="310" width="116" height="52" rx="9"></rect>
+            <text class="fn-title" x="944" y="332" text-anchor="middle">确定性 QA</text>
+            <text class="fn-sub" x="944" y="349" text-anchor="middle">qa.check</text>
+          </g>
+          <g class="flow-node" data-node="archive" tabindex="0" role="button" aria-label="归档输出节点">
+            <rect x="1026" y="310" width="116" height="52" rx="9"></rect>
+            <text class="fn-title" x="1084" y="332" text-anchor="middle">归档输出</text>
+            <text class="fn-sub" x="1084" y="349" text-anchor="middle">txt/md/json/html</text>
+          </g>
+
+          <path class="flow-edge" data-edge="extract_inbox>chunk" d="M446 126 H480" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="chunk>extract_ai" d="M600 126 H634" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="extract_ai>review" d="M754 126 H788" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="review>publish" d="M908 126 H942" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="translate_inbox>group" d="M442 336 H466" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="group>profile" d="M582 336 H606" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="profile>translate_ai" d="M722 336 H746" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="translate_ai>qa" d="M862 336 H886" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="qa>archive" d="M1002 336 H1026" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="guide>extract_ai" d="M256 142 C420 142 500 126 634 126" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="guide>translate_ai" d="M256 142 C480 142 610 336 746 336" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="guide>qa" d="M256 166 C520 166 700 336 886 336" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="release>extract_ai" d="M256 312 C420 312 500 126 634 126" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="release>review" d="M256 296 C460 296 660 126 788 126" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="release>translate_ai" d="M256 330 C460 330 620 336 746 336" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="release>qa" d="M256 344 C500 344 720 336 886 336" marker-end="url(#arrowHead)"></path>
+          <path class="flow-edge" data-edge="publish>release" d="M1002 152 V226 H246 V280" marker-end="url(#arrowHead)"></path>
+          <text class="flow-hint" x="1146" y="488" text-anchor="end">点击节点高亮上下游 · 再次点击取消高亮</text>
+        </svg>
+      </div>
+      <div class="node-detail" id="nodeDetail"></div>
+      <div class="quick-bar" id="promptQuickBar" aria-label="提示词快捷编辑"></div>
+      <div class="rules-strip" id="rulesStrip"></div>
+      <div class="contract-card" id="contractCard">
+        <div class="contract-head" data-act="toggle-contract" role="button" tabindex="0" aria-expanded="false">
+          <span aria-hidden="true">📜</span>
+          <h4>期望输出契约（Output Contract）</h4>
+          <span class="badge" id="contractBadge">array</span>
+          <span class="caret" aria-hidden="true">▾</span>
+        </div>
+        <div class="contract-body" id="contractBody"></div>
+      </div>
+      <div class="prompt-workspace">
+        <div class="prompt-col">
+          <div class="prompt-col-head">
+            <h3>占位符与注入样本</h3>
+            <span class="muted">来自 /api/prompts 的 last_injections</span>
+          </div>
+          <div id="phList"></div>
+          <div id="styleGuideSlot"></div>
+        </div>
+        <div class="prompt-col">
+          <div class="prompt-editor-card" id="promptEditorCard">
+            <div class="editor-head">
+              <span class="t" id="editorTitle">提示词模板</span>
+              <div class="editor-meta" id="editorMeta"></div>
+            </div>
+            <textarea class="prompt-editor" id="promptTemplate" spellcheck="false" aria-label="提示词模板编辑器"></textarea>
+            <div class="validate-box" id="promptValidate">选择上方快捷按钮载入提示词。</div>
+            <div class="editor-actions">
+              <button class="btn primary" type="button" data-act="prompt-save" id="promptSaveBtn">💾 保存到 rules/</button>
+              <button class="btn" type="button" data-act="prompt-validate">✓ 重新校验</button>
+              <button class="btn ghost" type="button" data-act="prompt-reset">↺ 还原编辑</button>
+              <span class="grow"></span>
+              <span class="muted tiny" id="promptChars">0 字符</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="termImportModal" role="dialog" aria-modal="true" aria-labelledby="termImportTitle">
+  <div class="modal-panel wide">
+    <div class="modal-head">
+      <div class="modal-title" id="termImportTitle">📥 手动导入词库</div>
+      <button class="modal-close" type="button" data-act="close-modal" data-modal="termImportModal" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="hint">支持拖拽 / 选择 <b>.json</b>、<b>.csv</b>、<b>.tsv</b>、<b>.txt</b>（Excel 直接复制为制表符文本亦可），或直接粘贴多行文本。导入会按分类合并、缺失补空，冲突策略由下方选择决定。</div>
+      <div class="dz" id="termDrop" tabindex="0" role="button" aria-label="选择或拖入词库文件">
+        <span class="dz-icon" aria-hidden="true">⬆</span>
+        <span class="dz-main">拖拽词库文件到这里，或点击选择</span>
+        <span class="dz-sub">JSON / CSV / TSV / TXT · 支持多文件</span>
+        <input type="file" id="termFileInput" accept=".json,.csv,.tsv,.txt" multiple hidden>
+      </div>
+      <div class="file-chips" id="termFiles"></div>
+      <label class="field">
+        <span>或粘贴多行 Excel / CSV 文本（每行：原文 [Tab/逗号] 译名 [Tab] 分类 [Tab] 备注）</span>
+        <textarea class="textarea" id="termPaste" placeholder="カラーゲイン	色珠恢复	机制&#10;クロックダウン	Count 减少	机制"></textarea>
+      </label>
+      <div class="form-row">
+        <label class="field"><span>目标库</span>
+          <select class="sel" id="termStore">
+            <option value="staging">待确认草稿（staging）</option>
+            <option value="release">权威词库（release）</option>
+          </select>
+        </label>
+        <label class="field"><span>冲突策略</span>
+          <select class="sel" id="termConflict">
+            <option value="skip">跳过同名（skip）</option>
+            <option value="merge">合并补空（merge）</option>
+            <option value="overwrite">覆盖（overwrite）</option>
+          </select>
+        </label>
+        <label class="field"><span>默认分类</span>
+          <select class="sel" id="termCategory">
+            <option value="角色">角色</option>
+            <option value="机制">机制</option>
+            <option value="专名" selected>专名</option>
+          </select>
+        </label>
+      </div>
+      <div id="termPreview" class="termPreviewArea"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="hint" id="termImportHint">先「解析预览」，确认统计无误后再落盘。</span>
+      <span class="grow"></span>
+      <button class="btn ghost" type="button" data-act="close-modal" data-modal="termImportModal">取消</button>
+      <button class="btn" type="button" data-act="term-parse" id="termPreviewBtn">解析预览</button>
+      <button class="btn primary" type="button" data-act="term-commit" id="termCommitBtn" disabled>确认导入</button>
+    </div>
   </div>
-  <footer>提示：前端入口仅用于确认服务与路由可用；业务操作请通过 MCP 工具完成。</footer>
-</main>
+</div>
+
+<div class="modal" id="inboxModal" role="dialog" aria-modal="true" aria-labelledby="inboxTitle">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <div class="modal-title" id="inboxTitle">📥 导入原稿</div>
+      <button class="modal-close" type="button" data-act="close-modal" data-modal="inboxModal" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="hint">把原文文件放进收件箱，再由 MCP 工具初始化提炼 / 翻译任务。支持 <b>.json</b>、<b>.md</b>、<b>.txt</b>，可多选或拖拽。</div>
+      <div class="dz" id="inboxDrop" tabindex="0" role="button" aria-label="选择或拖入原稿文件">
+        <span class="dz-icon" aria-hidden="true">⬆</span>
+        <span class="dz-main">拖拽原稿到这里，或点击选择</span>
+        <span class="dz-sub">JSON / Markdown / TXT · 支持多文件</span>
+        <input type="file" id="inboxFileInput" accept=".json,.md,.txt" multiple hidden>
+      </div>
+      <div class="file-chips" id="inboxFiles"></div>
+      <div class="form-row">
+        <label class="field"><span>上传目标</span>
+          <select class="sel" id="inboxTarget">
+            <option value="to_extract">待提炼（to_extract）</option>
+            <option value="to_translate">待翻译（to_translate）</option>
+          </select>
+        </label>
+        <label class="field"><span>同名文件</span>
+          <label class="toggle" style="margin-top:6px"><input type="checkbox" id="inboxOverwrite">覆盖同名文件</label>
+        </label>
+      </div>
+      <div class="inbox-cols">
+        <div class="inbox-col">
+          <h5><span>待提炼</span><span class="n" id="inboxExtractCount">0</span></h5>
+          <div class="inbox-files" id="inboxExtractFiles"></div>
+        </div>
+        <div class="inbox-col">
+          <h5><span>待翻译</span><span class="n" id="inboxTranslateCount">0</span></h5>
+          <div class="inbox-files" id="inboxTranslateFiles"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="hint" id="inboxHint">收件箱路径：input/to_extract/ · input/to_translate/</span>
+      <span class="grow"></span>
+      <button class="btn ghost" type="button" data-act="close-modal" data-modal="inboxModal">关闭</button>
+      <button class="btn" type="button" data-act="inbox-refresh">刷新清单</button>
+      <button class="btn primary" type="button" data-act="inbox-upload" id="inboxUploadBtn" disabled>上传</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="false"></div>
 <script>
-async function load(){
-  const status = document.getElementById('status');
-  try{
-    const health = await (await fetch('/api/health', {cache:'no-store'})).json();
-    const revision = await (await fetch('/api/revision', {cache:'no-store'})).json();
-    status.textContent = '正常 · ' + (health.service || 'cf-translate-ui');
-    status.style.color = '#34d399';
-    document.getElementById('root').textContent = health.root || '—';
-    document.getElementById('port').textContent = String(health.port ?? '—');
-    document.getElementById('revision').textContent = String(revision.revision ?? health.revision ?? '—');
-  }catch(error){
-    status.textContent = '连接失败：' + error.message;
-    status.style.color = '#f87171';
+(function(){
+'use strict';
+
+/* ------------------------------------------------------------------ *
+ * CrashFever 翻译工作台 · 前端运行时
+ * 纯原生 JS：所有数据来自本地 cf-ui 的 JSON API，零外部依赖。
+ * ------------------------------------------------------------------ */
+
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+const enc = encodeURIComponent;
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+const clone = (o) => JSON.parse(JSON.stringify(o == null ? null : o));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const TABS = ['progress', 'staging', 'release', 'translations', 'prompts'];
+const TAB_LABEL = {
+  progress: '进度管理', staging: '提炼审定', release: '权威词库',
+  translations: '翻译对照', prompts: '流程与提示词'
+};
+const CATS = ['角色', '机制', '专名'];
+const CAT_CLASS = { '角色': 'role', '机制': 'mech', '专名': 'name' };
+const STATUS_UI = {
+  approved: { cls: 'approved', label: '● 已确认·参与正文' },
+  pending: { cls: 'pending', label: '⏳ 待确认·不参与正文' },
+  ignored: { cls: 'ignored', label: '已忽略' }
+};
+const ALIAS_KINDS = ['简称', '爱称', '外号', '组合'];
+
+const S = {
+  tab: 'progress',
+  tabLoaded: {},
+  revision: null,
+  dataRev: '',
+  counts: null,
+  tasks: null,
+  taskDetails: new Map(),
+  taskFilter: 'all',
+  staging: null,
+  stFilter: { status: 'all', category: 'all', keyword: '', group: false },
+  stBusy: false,
+  seeds: new Map(),
+  cards: new Map(),
+  dirty: new Set(),
+  selected: new Set(),
+  release: { category: '角色', keyword: '', page: 1, pageSize: 24, data: null },
+  trans: { docs: null, doc: null, docName: '', panel: 'audit', onlyWarn: false, loading: false },
+  prompts: null,
+  promptKey: '',
+  promptNode: '',
+  promptEdits: new Map(),
+  promptTimer: null,
+  inbox: null,
+  termFiles: [],
+  inboxFiles: [],
+  termDryByFile: [],
+  termPreviewData: null,
+  transBusy: false
+};
+
+/* ------------------------------- utils ------------------------------- */
+
+function fmt(n) {
+  const v = Number(n);
+  if (!isFinite(v)) return '0';
+  return new Intl.NumberFormat('zh-CN').format(v);
+}
+function pct(n) {
+  const v = Number(n);
+  if (!isFinite(v)) return 0;
+  return Math.max(0, Math.min(100, Math.round(v)));
+}
+function bytes(n) {
+  const v = Number(n) || 0;
+  if (v < 1024) return v + ' B';
+  if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KB';
+  return (v / 1024 / 1024).toFixed(1) + ' MB';
+}
+function relTime(iso) {
+  if (!iso) return '—';
+  const t = Date.parse(iso);
+  if (!isFinite(t)) return String(iso).slice(0, 16);
+  const diff = Date.now() - t;
+  if (diff < 60000) return '刚刚';
+  if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前';
+  if (diff < 86400000 * 7) return Math.floor(diff / 86400000) + ' 天前';
+  return new Date(t).toLocaleDateString('zh-CN');
+}
+function countSentences(text) {
+  const s = String(text == null ? '' : text).trim();
+  if (!s) return 0;
+  const n = (s.match(/[。！？!?…\n]+/g) || []).length;
+  return n || 1;
+}
+function basename(p) {
+  const s = String(p || '').replace(/\\/g, '/');
+  return s.slice(s.lastIndexOf('/') + 1);
+}
+function statusInfo(row) {
+  const st = row.status || '';
+  if (st === 'completed') return { cls: 'done', label: '已完成' };
+  if (!st || st === 'pending') return { cls: 'plain', label: '待启动' };
+  if (row.kind === 'extract') return { cls: 'active', label: '提炼中' };
+  const map = { profiling: '档案提炼中', translating: '正文翻译中', auditing: '全文审校中' };
+  return { cls: 'active', label: map[st] || st };
+}
+function taskTitle(row) {
+  if (row.kind === 'extract') {
+    const f = (row.source_files || [])[0];
+    return f ? basename(f) : '未命名原稿';
+  }
+  return row.document_name || (row.source_files || [])[0] || '未命名文档';
+}
+
+function toast(msg, kind) {
+  const wrap = $('#toastWrap');
+  if (!wrap) return;
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  el.textContent = String(msg);
+  wrap.appendChild(el);
+  while (wrap.children.length > 4) wrap.firstElementChild.remove();
+  setTimeout(() => {
+    el.classList.add('leaving');
+    setTimeout(() => el.remove(), 280);
+  }, 4200);
+}
+
+async function api(path, opts) {
+  const o = Object.assign({ headers: {} }, opts || {});
+  if (o.body != null && typeof o.body !== 'string') {
+    o.body = JSON.stringify(o.body);
+    o.headers['Content-Type'] = 'application/json';
+  }
+  let res;
+  try {
+    res = await fetch(path, o);
+  } catch (e) {
+    throw new Error('无法连接本地服务：' + e.message);
+  }
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  if (!res.ok || (data && data.ok === false)) {
+    const msg = (data && (data.error || data.message)) || ('HTTP ' + res.status);
+    throw new Error(msg);
+  }
+  return data;
+}
+function post(path, body) {
+  return api(path, { method: 'POST', body: body == null ? {} : body });
+}
+
+function debounce(fn, ms) {
+  let t = null;
+  return function () {
+    const args = arguments, self = this;
+    clearTimeout(t);
+    t = setTimeout(() => fn.apply(self, args), ms);
+  };
+}
+
+/* --------------------------- connection / poll --------------------------- */
+
+function setConn(ok, rev) {
+  const pill = $('#connPill');
+  if (!pill) return;
+  pill.classList.toggle('off', !ok);
+  $('#connText').textContent = ok ? ('rev ' + (rev == null ? '—' : rev)) : 'rev 离线';
+  pill.title = ok
+    ? '已连接本地 cf-ui · 服务修订 ' + rev + ' · 每 2.5 秒轮询 /api/revision'
+    : '本地服务连接中断，稍后自动重试';
+}
+
+async function syncRevision() {
+  try {
+    const d = await api('/api/revision');
+    S.dataRev = d.data_revision || S.dataRev;
+    S.revision = d.revision;
+    setConn(true, d.revision);
+    return d;
+  } catch (e) {
+    setConn(false);
+    return null;
   }
 }
-load();
-setInterval(load, 5000);
+
+function showBanner(text) {
+  const b = $('#staleBanner');
+  if (!b) return;
+  if (text) $('#staleText').textContent = text;
+  b.classList.add('show');
+}
+function hideBanner() {
+  const b = $('#staleBanner');
+  if (b) b.classList.remove('show');
+}
+
+function prefixFor(tab) {
+  if (tab === 'staging') return 'draft:';
+  if (tab === 'release') return 'rel:';
+  if (tab === 'translations') return 'tr:';
+  if (tab === 'prompts') return 'prompt:';
+  return '';
+}
+function dirtyForTab(tab) {
+  const p = prefixFor(tab);
+  if (!p) return [];
+  return Array.from(S.dirty).filter((k) => k.indexOf(p) === 0);
+}
+function markDirty(key, on) {
+  if (on) S.dirty.add(key); else S.dirty.delete(key);
+  $$('[data-card]').forEach((card) => {
+    if (card.dataset.card !== key) return;
+    card.dataset.dirty = on ? '1' : '0';
+    const b = card.querySelector('.save-btn');
+    if (b) b.classList.toggle('on', !!on);
+  });
+}
+function discardDirty(tab) {
+  const keys = dirtyForTab(tab);
+  keys.forEach((k) => {
+    S.dirty.delete(k);
+    if (tab === 'staging' || tab === 'release') S.cards.delete(k);
+    if (tab === 'prompts') S.promptEdits.delete(k.slice(7));
+  });
+  if (tab === 'translations') S.trans.doc = null;
+}
+
+async function pollRevision(force) {
+  const btn = $('#connRefresh');
+  if (force && btn) btn.classList.add('spin');
+  try {
+    const d = await api('/api/revision');
+    setConn(true, d.revision);
+    const first = !S.dataRev;
+    const changed = !first && d.data_revision && d.data_revision !== S.dataRev;
+    S.dataRev = d.data_revision || S.dataRev;
+    S.revision = d.revision;
+    if (first) {
+      if (!S.tabLoaded[S.tab]) await loadTab(S.tab);
+    } else if (changed) {
+      if (dirtyForTab(S.tab).length) {
+        showBanner('检测到新追加的数据：当前页有未保存编辑，已保留输入；可稍后手动刷新。');
+      } else {
+        await loadTab(S.tab, { silent: true });
+        toast('检测到新数据，已静默刷新当前视图', 'ok');
+      }
+    } else if (!S.tabLoaded[S.tab]) {
+      await loadTab(S.tab);
+    }
+  } catch (e) {
+    setConn(false);
+  } finally {
+    if (force && btn) setTimeout(() => btn.classList.remove('spin'), 420);
+  }
+}
+
+async function manualRefresh() {
+  await syncRevision();
+  if (dirtyForTab(S.tab).length) {
+    showBanner('当前页有未保存编辑：为避免覆盖，请先保存或点击「立即刷新」放弃本地改动。');
+    return;
+  }
+  S.tabLoaded[S.tab] = false;
+  await loadTab(S.tab);
+  toast('已刷新当前视图', 'ok');
+}
+async function bannerRefresh() {
+  discardDirty(S.tab);
+  hideBanner();
+  S.tabLoaded[S.tab] = false;
+  await loadTab(S.tab);
+  toast('已载入最新数据', 'ok');
+}
+
+/* ------------------------------- routing ------------------------------- */
+
+async function switchTab(tab) {
+  if (TABS.indexOf(tab) < 0) return;
+  if (S.tab === tab && S.tabLoaded[tab]) return;
+  S.tab = tab;
+  $$('.tab').forEach((b) => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  $$('.view').forEach((v) => v.classList.toggle('on', v.id === 'view-' + tab));
+  hideBanner();
+  if (!S.tabLoaded[tab]) await loadTab(tab);
+}
+
+async function loadTab(tab, opts) {
+  const silent = !!(opts && opts.silent);
+  try {
+    if (tab === 'progress') await loadProgress();
+    else if (tab === 'staging') await loadStaging();
+    else if (tab === 'release') await loadRelease();
+    else if (tab === 'translations') await loadTranslations();
+    else if (tab === 'prompts') await loadPrompts();
+    S.tabLoaded[tab] = true;
+  } catch (e) {
+    console.error(e);
+    if (!silent) toast(TAB_LABEL[tab] + '载入失败：' + e.message, 'err');
+    const view = document.getElementById('view-' + tab);
+    if (view && !silent) {
+      const box = view.querySelector('.term-board, .kpi-grid, .trans-main');
+      if (box && !box.children.length) {
+        box.innerHTML = '<div class="empty">载入失败：' + esc(e.message) + '</div>';
+      }
+    }
+  }
+}
+
+/* ------------------------------- progress ------------------------------- */
+
+function kpiCard(opts) {
+  return '<div class="kpi ' + (opts.tone || '') + (opts.wide ? ' kpi-wide' : '') + '">' +
+    '<div class="kpi-label">' + opts.label + '</div>' +
+    '<div class="kpi-value">' + opts.value + (opts.unit ? '<small>' + opts.unit + '</small>' : '') + '</div>' +
+    (opts.body || '') +
+    (opts.sub ? '<div class="kpi-sub">' + opts.sub + '</div>' : '') +
+    '</div>';
+}
+
+function renderProgress() {
+  const c = S.counts || {};
+  const rel = c.release || {};
+  const tr = c.translations || {};
+  const st = c.staging || {};
+  const ib = c.inbox || {};
+  const rows = (S.tasks && S.tasks.tasks) || [];
+  const ex = rows.filter((r) => r.kind === 'extract');
+  const tl = rows.filter((r) => r.kind === 'translate');
+  const exActive = ex.filter((r) => r.status !== 'completed').length;
+  const tlActive = tl.filter((r) => r.status !== 'completed').length;
+  const total = Number(tr.unit_count) || 0;
+  const conf = Number(tr.confirmed_count) || 0;
+  const pend = Number(tr.pending_count) || 0;
+  const warn = Number(tr.warning_count) || 0;
+  const pConf = total ? Math.round(conf / total * 100) : 0;
+  const pPend = total ? Math.round(pend / total * 100) : 0;
+  const pWarn = total ? Math.max(0, 100 - pConf - pPend) : 0;
+
+  const ratio = '<div class="ratio-bar" role="img" aria-label="翻译产物状态占比">' +
+    (total
+      ? '<span class="seg-ok" style="width:' + pConf + '%"></span>' +
+        '<span class="seg-pending" style="width:' + pPend + '%"></span>' +
+        '<span class="seg-warn" style="width:' + pWarn + '%"></span>'
+      : '<span class="seg-empty" style="width:100%"></span>') +
+    '</div>' +
+    '<div class="ratio-legend">' +
+      '<span><i style="background:#34d399"></i>已确认 ' + fmt(conf) + ' · ' + pConf + '%</span>' +
+      '<span><i style="background:#fbbf24"></i>待确认 ' + fmt(pend) + ' · ' + pPend + '%</span>' +
+      '<span><i style="background:#f87171"></i>有告警 ' + fmt(warn) + ' · ' + pWarn + '%</span>' +
+      '<span><i style="background:rgba(148,163,184,.4)"></i>共 ' + fmt(total) + ' 句</span>' +
+    '</div>';
+
+  $('#kpiGrid').innerHTML = [
+    kpiCard({
+      label: '术语提炼任务', tone: 'k-cyan',
+      value: fmt(exActive), unit: '进行中',
+      sub: '<span>已完成 <b>' + fmt(ex.length - exActive) + '</b></span><span>总计 <b>' + fmt(ex.length) + '</b></span>'
+    }),
+    kpiCard({
+      label: '正文翻译任务', tone: 'k-green',
+      value: fmt(tlActive), unit: '进行中',
+      sub: '<span>已完成 <b>' + fmt(tl.length - tlActive) + '</b></span><span>总计 <b>' + fmt(tl.length) + '</b></span>'
+    }),
+    kpiCard({
+      label: '翻译产物 · 状态分布', tone: 'k-green', wide: true,
+      value: fmt(total), unit: '句',
+      body: ratio,
+      sub: '<span>QA 通过率 <b>' + (tr.qa_pass_rate == null ? '—' : tr.qa_pass_rate + '%') + '</b></span>' +
+           '<span>文档 <b>' + fmt(tr.document_count) + '</b></span>'
+    }),
+    kpiCard({
+      label: '权威词库 · 规模', tone: '',
+      value: fmt(rel.character_count), unit: '角色',
+      sub: '<span>机制 <b>' + fmt(rel.mechanism_count) + '</b></span><span>专名 <b>' + fmt(rel.proper_noun_count) + '</b></span><span>别名 <b>' + fmt(rel.alias_count) + '</b></span>'
+    }),
+    kpiCard({
+      label: '待审定草稿', tone: 'k-amber',
+      value: fmt(st.pending), unit: '待确认',
+      sub: '<span>已确认 <b>' + fmt(st.approved) + '</b></span><span>已忽略 <b>' + fmt(st.ignored) + '</b></span><span>共 <b>' + fmt(st.total) + '</b></span>'
+    }),
+    kpiCard({
+      label: '收件箱 · 待处理原稿', tone: 'k-cyan',
+      value: fmt((Number(ib.to_extract) || 0) + (Number(ib.to_translate) || 0)), unit: '份',
+      sub: '<span>待提炼 <b>' + fmt(ib.to_extract) + '</b></span><span>待翻译 <b>' + fmt(ib.to_translate) + '</b></span><span>词库版本 <b>v' + esc(rel.version || '—') + '</b></span>'
+    })
+  ].join('');
+
+  const keep = (r) => S.taskFilter === 'all' ||
+    (S.taskFilter === 'done' ? r.status === 'completed' : r.status !== 'completed');
+  renderQueue('extract', ex, keep);
+  renderQueue('translate', tl, keep);
+}
+
+function renderQueue(kind, rows, keep) {
+  const list = kind === 'extract' ? $('#extractQueue') : $('#translateQueue');
+  const meta = kind === 'extract' ? $('#extractQueueMeta') : $('#translateQueueMeta');
+  const cnt = kind === 'extract' ? $('#extractQueueCount') : $('#translateQueueCount');
+  if (!list) return;
+  const shown = rows.filter(keep);
+  cnt.textContent = String(shown.length);
+  meta.textContent = '共 ' + rows.length + ' 个任务 · 进行中 ' + rows.filter((r) => r.status !== 'completed').length;
+  if (!shown.length) {
+    list.innerHTML = '<div class="empty compact">' +
+      (S.taskFilter === 'all'
+        ? '暂无任务。先在「导入原稿」把原文放进收件箱，再由 MCP 工具初始化提炼 / 翻译任务。'
+        : '当前筛选下没有任务。') + '</div>';
+    return;
+  }
+  list.innerHTML = shown.map(taskCardHtml).join('');
+}
+
+function taskCardHtml(row) {
+  const det = S.taskDetails.get(row.task_id);
+  const p = row.progress || {};
+  const percent = pct(p.percent);
+  const si = statusInfo(row);
+  const id = esc(row.task_id);
+  let meta = '';
+  if (row.kind === 'extract') {
+    meta = '<span>原稿 <b>' + fmt((row.source_files || []).length) + '</b> 份</span>' +
+      '<span>分块 <b>' + fmt(row.total_chunks) + '</b></span>' +
+      '<span>候选 <b>' + fmt(row.candidate_total) + '</b> 条</span>' +
+      '<span>完成 <b>' + fmt(p.done) + '</b> / ' + fmt(p.total) + '</span>';
+  } else {
+    meta = '<span>场景 <b>' + esc(row.scene || '—') + '</b></span>' +
+      '<span>分组 <b>' + fmt(row.group_count) + '</b></span>' +
+      '<span>句数 <b>' + fmt(row.unit_count) + '</b></span>' +
+      '<span>已译 <b>' + fmt(p.translated_count) + '</b> · 已确认 <b>' + fmt(p.confirmed_count) + '</b></span>';
+  }
+  return '<article class="task-card" data-status="' + esc(row.status) + '">' +
+    '<div class="task-top">' +
+      '<div style="min-width:0">' +
+        '<div class="task-title"><span class="name" title="' + esc(taskTitle(row)) + '">' + esc(taskTitle(row)) + '</span>' +
+          '<span class="phase-badge ' + si.cls + '">' + si.label + '</span></div>' +
+        '<div class="task-id"><span>' + id + '</span>' +
+          '<button class="copy-btn" type="button" data-act="copy" data-copy="' + id + '" title="复制 task_id">⧉ 复制</button></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="task-meta">' + meta + '</div>' +
+    '<div class="progress-line"><div class="progress-bar"><i class="progress-fill" style="width:' + percent + '%"></i></div>' +
+      '<span class="pct">' + percent + '%</span></div>' +
+    matrixHtml(row, det) +
+    '<div class="task-actions">' +
+      '<button class="btn sm" type="button" data-act="task-checkup" data-id="' + id + '">🔎 查看命中体检单</button>' +
+      '<button class="btn sm" type="button" data-act="task-trans" data-id="' + id + '">📖 打开翻译对照</button>' +
+      '<button class="btn sm danger" type="button" data-act="task-del" data-id="' + id + '">🗑️ 删除任务记录</button>' +
+    '</div>' +
+  '</article>';
+}
+
+function matrixHtml(row, det) {
+  if (!det) {
+    const n = Math.min(12, Number(row.total_chunks || row.group_count) || 8);
+    return '<div class="sq-matrix" title="正在读取任务明细…">' +
+      new Array(n).fill('<span class="sq p skeleton"></span>').join('') +
+      '<span class="sq-more">读取中…</span></div>';
+  }
+  const cells = row.kind === 'extract' ? extractCells(det) : translateCells(det);
+  if (!cells.length) return '<div class="sq-matrix"><span class="sq-more">暂无分块 / 分组数据</span></div>';
+  const shown = cells.slice(0, 240);
+  return '<div class="sq-matrix" aria-label="逐块状态矩阵">' + shown.join('') +
+    (cells.length > shown.length ? '<span class="sq-more">+' + (cells.length - shown.length) + ' 块</span>' : '') +
+    '</div>';
+}
+
+function extractCells(det) {
+  const chunks = det.chunks || [];
+  const step = Number((det.progress || {}).step_index) || 0;
+  return chunks.map((ch, i) => {
+    let cls = 'p', label = '待处理';
+    if (ch.status === 'submitted') { cls = 'g'; label = '已完成'; }
+    else if (Number(ch.rejected) > 0) { cls = 'o'; label = '有告警'; }
+    else if (i === step) { cls = 'b'; label = '进行中'; }
+    const tip = [ch.chunk_id, countSentences(ch.text) + ' 句', fmt(ch.char_count) + ' 字', label,
+      Number(ch.rejected) ? ('退回 ' + ch.rejected) : ''].filter(Boolean).join(' · ');
+    return '<span class="sq ' + cls + '" title="' + esc(tip) + '"></span>';
+  });
+}
+
+function translateCells(det) {
+  const groups = det.groups || [];
+  const p = det.progress || {};
+  return groups.map((g) => {
+    let cls = 'p', label = '待处理';
+    if (g.translate_done) { cls = 'g'; label = '已翻译'; }
+    else if (g.status === 'qa_rejected') { cls = 'o'; label = 'QA 退回'; }
+    else if (g.status === 'profile_submitted') { cls = 'b'; label = '档案已交'; }
+    else if (det.status === 'translating' && g.index === p.translate_index) { cls = 'b'; label = '进行中'; }
+    else if (det.status === 'profiling' && g.index === p.profile_index) { cls = 'b'; label = '进行中'; }
+    const tip = '第 ' + (Number(g.index) + 1) + ' 组 · ' + (g.unit_count || 0) + ' 句 · ' +
+      fmt(g.char_count || 0) + ' 字 · ' + label;
+    return '<span class="sq ' + cls + '" title="' + esc(tip) + '"></span>';
+  });
+}
+
+async function hydrateTaskDetails(rows) {
+  const list = (rows || []).slice(0, 80);
+  await Promise.all(list.map(async (row) => {
+    if (!row.task_id) return;
+    const cached = S.taskDetails.get(row.task_id);
+    if (cached && cached.updated_at === row.updated_at && cached.kind === row.kind) return;
+    try {
+      const d = await api('/api/tasks/' + enc(row.task_id));
+      d.kind = row.kind;
+      S.taskDetails.set(row.task_id, d);
+    } catch (e) { /* 单个任务明细失败不阻塞整页 */ }
+  }));
+}
+
+async function loadProgress() {
+  if (!S.counts) {
+    $('#kpiGrid').innerHTML = '<div class="kpi skeleton" style="height:104px"></div>'.repeat(4);
+    $('#extractQueue').innerHTML = '<div class="task-card skeleton" style="height:170px"></div>';
+    $('#translateQueue').innerHTML = '<div class="task-card skeleton" style="height:170px"></div>';
+  }
+  const res = await Promise.all([api('/api/counts'), api('/api/tasks')]);
+  S.counts = res[0];
+  S.tasks = res[1];
+  renderProgress();
+  await hydrateTaskDetails(res[1].tasks || []);
+  renderProgress();
+}
+
+/* --------------------------- task interactions --------------------------- */
+
+async function jumpToCheckup(taskId) {
+  await switchTab('translations');
+  await loadTranslations();
+  const items = (S.trans.docs && S.trans.docs.items) || [];
+  const hit = items.filter((d) => d.task_id === taskId);
+  if (!hit.length) { toast('该任务还没有对应的翻译文档', 'err'); return; }
+  await openDoc(hit[0].doc_name, 'audit');
+}
+async function jumpToTranslationDoc(taskId) {
+  await switchTab('translations');
+  await loadTranslations();
+  const items = (S.trans.docs && S.trans.docs.items) || [];
+  const hit = items.filter((d) => d.task_id === taskId);
+  if (!hit.length) { toast('该任务还没有对应的翻译文档', 'err'); return; }
+  await openDoc(hit[0].doc_name, 'audit');
+}
+
+async function deleteTask(taskId, btn) {
+  if (!btn.dataset.armed) {
+    btn.dataset.armed = '1';
+    btn.textContent = '确认删除？';
+    btn.classList.add('danger-armed');
+    setTimeout(() => {
+      if (btn.dataset.armed) {
+        delete btn.dataset.armed;
+        btn.textContent = '🗑️ 删除任务记录';
+        btn.classList.remove('danger-armed');
+      }
+    }, 4200);
+    return;
+  }
+  delete btn.dataset.armed;
+  try {
+    await post('/api/tasks/' + enc(taskId) + '/delete', {});
+    toast('任务记录已删除：' + taskId, 'ok');
+    await syncRevision();
+    S.tabLoaded.progress = false;
+    if (S.tab === 'progress') await loadProgress();
+  } catch (e) {
+    toast('删除失败：' + e.message, 'err');
+  }
+}
+
+/* `openDoc` / `loadTranslations` 等在第 3 段实现（函数声明提升）。 */
+window.__CF_APP__ = { S: S, api: api, toast: toast };
+/* ------------------------------ term cards ------------------------------ */
+
+/* UI 草稿态（展开/编辑开关）与数据草稿态分开保存，避免把界面状态写进 rules。 */
+S.ui = S.ui || new Map();
+
+function uiFor(key) {
+  let u = S.ui.get(key);
+  if (!u) {
+    u = { editSrc: false, ctxOpen: false, noteOpen: false, aliasTray: false, aliasEdit: -1, mergeOpen: false };
+    S.ui.set(key, u);
+  }
+  return u;
+}
+function cardKey(seed, mode) {
+  return mode === 'draft' ? 'draft:' + seed.id : 'rel:' + seed.row_id;
+}
+function workFor(key, seed) {
+  let w = S.cards.get(key);
+  if (!w) {
+    w = clone(seed);
+    if (!Array.isArray(w.aliases)) w.aliases = [];
+    if (!Array.isArray(w.related)) w.related = [];
+    if (!Array.isArray(w.contexts)) w.contexts = [];
+    w.newAlias = { src: '', target: '', kind: '简称' };
+    S.cards.set(key, w);
+  }
+  return w;
+}
+function shortKey(seed, mode) {
+  if (mode === 'draft') return '#' + String(seed.id || '').slice(-8);
+  const row = String(seed.row_id || '');
+  const tail = row.split('::').pop() || row;
+  return tail.length > 16 ? tail.slice(0, 15) + '…' : tail;
+}
+function statusPill(status) {
+  const ui = STATUS_UI[status] || STATUS_UI.pending;
+  return '<span class="status-pill ' + ui.cls + '">' + ui.label + '</span>';
+}
+function catBadge(cat) {
+  return '<span class="cat-badge ' + (CAT_CLASS[cat] || 'name') + '">' + esc(cat) + '</span>';
+}
+function catSwitchHtml(cat, mode) {
+  return '<span class="cat-switch" role="group" aria-label="切换分类">' + CATS.map((c) => {
+    const active = c === cat;
+    const disabled = mode === 'release' && !active && ((c === '角色') !== (cat === '角色'));
+    const tip = disabled
+      ? '权威词库中角色与术语结构不同：请新增目标条目，再删除本条目'
+      : '切换分类';
+    return '<button type="button" class="cat-btn' + (active ? ' on' : '') + '" data-act="set-cat" data-cat="' +
+      c + '"' + (disabled ? ' disabled' : '') + ' title="' + esc(tip) + '">' + c + '</button>';
+  }).join('') + '</span>';
+}
+
+function renderTermCard(seed, mode) {
+  const key = cardKey(seed, mode);
+  S.seeds.set(key, seed);
+  const w = S.cards.get(key) || seed;
+  const u = S.ui.get(key) || {};
+  const cat = w.category || seed.category || '专名';
+  const status = seed.status || w.status || 'pending';
+  const isDraft = mode === 'draft';
+  const amb = !!w.ambiguous;
+  const contexts = Array.isArray(w.contexts) ? w.contexts : [];
+  const aliases = Array.isArray(w.aliases) ? w.aliases : [];
+  const related = Array.isArray(w.related) ? w.related : [];
+  const dirty = S.dirty.has(key);
+
+  let head = '<div class="card-head"><div class="card-head-left">';
+  if (isDraft) {
+    head += '<label class="sel-box" title="选择此草稿"><input type="checkbox" data-act="sel" data-id="' +
+      esc(seed.id) + '"' + (S.selected.has(seed.id) ? ' checked' : '') + ' aria-label="选择草稿 ' + esc(seed.src) + '"></label>';
+  }
+  head += statusPill(status) + catBadge(cat);
+  if (amb) head += '<span class="amb-badge">⚖️ 多义</span>';
+  head += '</div><span class="card-key" title="' + esc(seed.row_id || seed.id || '') + '">' + esc(shortKey(seed, mode)) + '</span></div>';
+
+  let srcBox = '<div class="src-box">';
+  if (u.editSrc) {
+    srcBox += '<input class="inp src-input" data-field="src" value="' + esc(w.src) + '" aria-label="编辑日文原词">' +
+      '<button class="src-edit" type="button" data-act="edit-src">✓ 完成</button>';
+  } else {
+    srcBox += '<div class="term-src">' + esc(w.src || '—') + '</div>' +
+      '<button class="src-edit" type="button" data-act="edit-src" title="编辑日文原词">✏️ 编辑</button>';
+  }
+  srcBox += '</div>';
+
+  let relZone = '';
+  if (isDraft && related.length) {
+    relZone += '<div class="field"><span class="f-label">关联角色 / 自指</span><div class="rel-row">' +
+      related.map((r, i) =>
+        '<span class="rel-chip">' + esc(r) + (r === w.src ? ' · 自指' : '') +
+        '<button type="button" data-act="rel-del" data-idx="' + i + '" title="移除关联">×</button></span>'
+      ).join('') + '</div></div>';
+  }
+  if (isDraft && w.alias_kind) {
+    relZone += '<div class="field"><span class="f-label">别称类型</span><div class="alias-row"><span class="alias-chip"><span class="am">' +
+      esc(w.alias_kind) + '</span></span></div></div>';
+  }
+
+  let aliasZone = '';
+  if (mode === 'release' && cat === '角色') {
+    aliasZone += '<div class="field"><span class="f-label">别称 / 关联名</span><div class="alias-row">' +
+      (aliases.length
+        ? aliases.map((a, i) =>
+            '<span class="alias-chip" title="点击编辑别称">' +
+            '<button type="button" class="am" data-act="alias-edit" data-idx="' + i +
+            '" style="border:0;background:transparent;color:inherit;cursor:pointer;padding:0">' +
+            esc(a.src) + ' → ' + esc(a.target || '') + '</button>' +
+            '<span class="ak">' + esc(a.kind || '简称') + '</span>' +
+            '<button class="x" type="button" data-act="alias-del" data-idx="' + i + '" title="删除别称">×</button></span>'
+          ).join('')
+        : '<span class="muted tiny">暂无别称</span>') +
+      '<button type="button" class="alias-chip add" data-act="alias-tray">＋ 别称</button>' +
+      '</div></div>';
+    if (u.aliasTray) {
+      const idx = Number(u.aliasEdit);
+      const edit = idx >= 0 && aliases[idx];
+      const cur = edit ? aliases[idx] : { src: '', target: '', kind: '简称' };
+      aliasZone += '<div class="alias-tray" data-alias-tray>' +
+        '<div class="alias-tray-row">' +
+          '<input class="inp" data-alias="src" placeholder="日文别称" value="' + esc(cur.src) + '">' +
+          '<input class="inp" data-alias="target" placeholder="中文译名（留空随本名）" value="' + esc(cur.target) + '">' +
+          '<select class="sel" data-alias="kind">' + ALIAS_KINDS.map((k) =>
+            '<option' + (k === (cur.kind || '简称') ? ' selected' : '') + '>' + k + '</option>').join('') +
+          '</select>' +
+        '</div>' +
+        '<div class="tray-actions">' +
+          '<button class="btn sm ghost" type="button" data-act="alias-cancel">取消</button>' +
+          '<button class="btn sm primary" type="button" data-act="alias-confirm">' + (edit ? '保存别称' : '添加别称') + '</button>' +
+        '</div>' +
+      '</div>';
+    }
+  }
+
+  let ctxZone = '';
+  if (isDraft && contexts.length) {
+    ctxZone += '<div class="ctx-drawer"><button class="ctx-toggle" type="button" data-act="toggle-ctx">' +
+      (u.ctxOpen ? '▼' : '▶') + ' 查看真实语境 (' + contexts.length + ')' +
+      '</button>';
+    if (u.ctxOpen) {
+      ctxZone += '<div class="ctx-list">' + contexts.slice(0, 8).map((c, i) =>
+        '<div class="ctx-item"><div class="ctx-quote">' + esc(c) + '</div>' +
+        '<div class="ctx-meta">' + esc(seed.source_doc || '原文摘录') + ' · #' + (i + 1) + '</div></div>'
+      ).join('') + '</div>';
+    }
+    ctxZone += '</div>';
+  }
+
+  const note = w.note == null ? '' : String(w.note);
+  let noteZone;
+  if (note || u.noteOpen) {
+    noteZone = '<div class="field"><span class="f-label">备注</span>' +
+      '<textarea class="textarea note-textarea" data-field="note" placeholder="补充译名依据、语气、禁用译法…">' +
+      esc(note) + '</textarea></div>';
+  } else {
+    noteZone = '<button class="note-hidden" type="button" data-act="open-note">📝 备注 <span class="faint">+ 添加备注说明…</span></button>';
+  }
+
+  let ambZone = '';
+  if (amb) {
+    ambZone = '<div class="amb-box"><span class="f-label">⚖️ 多义消歧</span>' +
+      '<textarea class="textarea amb-reason" data-field="ambiguous_reason" placeholder="说明不同语境下的含义与取舍，例：技能场景=嘲讽；UI 字段=洞察">' +
+      esc(w.ambiguous_reason || '') + '</textarea></div>';
+  }
+
+  let foot = '<div class="term-foot">' + catSwitchHtml(cat, mode) +
+    '<button class="foot-btn amb" type="button" data-act="toggle-amb">' +
+    (amb ? '↩ 取消多义' : '⚖️ 设为多义') + '</button>';
+  if (mode === 'release' && cat === '角色') {
+    foot += '<button class="foot-btn" type="button" data-act="alias-tray">＋ 别称</button>';
+  }
+  if (isDraft && cat === '角色') {
+    foot += '<button class="foot-btn" type="button" data-act="merge">🔗 归并</button>';
+  }
+  foot += '<button class="foot-btn del" type="button" data-act="del-card">🗑️ 删除</button></div>';
+
+  let mergeZone = '';
+  if (isDraft && u.mergeOpen) {
+    const guess = related[0] || '';
+    mergeZone = '<div class="merge-row"><span class="muted">归并为</span>' +
+      '<input class="inp" data-merge="character" placeholder="关联角色 canonical" value="' + esc(guess) + '">' +
+      '<select class="sel" data-merge="kind">' + ALIAS_KINDS.map((k) => '<option>' + k + '</option>').join('') + '</select>' +
+      '<button class="btn sm primary" type="button" data-act="merge-confirm">确认归并</button>' +
+      '<button class="btn sm ghost" type="button" data-act="merge-cancel">取消</button></div>';
+  }
+
+  return '<article class="term-card' + (amb ? ' is-amb' : '') + '" data-card="' + esc(key) +
+    '" data-dirty="' + (dirty ? '1' : '0') + '">' +
+    head + srcBox +
+    '<div class="field"><span class="f-label">中文译名</span><div class="name-row">' +
+      '<input class="name-input grow" data-field="target" value="' + esc(w.target || '') +
+        '" placeholder="填写中文译名…" aria-label="中文译名">' +
+      '<button class="save-btn' + (dirty ? ' on' : '') + '" type="button" data-act="save-card" title="保存本条改动">💾 保存</button>' +
+    '</div></div>' +
+    relZone + aliasZone + ctxZone + noteZone + ambZone + mergeZone + foot +
+  '</article>';
+}
+
+function renderCardsInto(container, items, mode) {
+  container.innerHTML = '<div class="term-grid">' +
+    items.map((seed) => renderTermCard(seed, mode)).join('') + '</div>';
+}
+
+/* ------------------------------- staging ------------------------------- */
+
+async function loadStaging() {
+  const f = S.stFilter;
+  const qs = new URLSearchParams();
+  if (f.status !== 'all') qs.set('status', f.status);
+  if (f.category !== 'all') qs.set('category', f.category);
+  if (f.keyword) qs.set('keyword', f.keyword);
+  if (S.stBusy) return;
+  S.stBusy = true;
+  try {
+    const data = await api('/api/staging' + (qs.toString() ? '?' + qs.toString() : ''));
+    S.staging = data;
+    renderStaging();
+  } finally {
+    S.stBusy = false;
+  }
+}
+
+function stagingItems() {
+  return (S.staging && S.staging.items) || [];
+}
+function visibleSelectedIds() {
+  const ids = new Set(stagingItems().map((it) => it.id));
+  return Array.from(S.selected).filter((id) => ids.has(id));
+}
+
+function renderStaging() {
+  const d = S.staging;
+  const board = $('#stagingBoard');
+  if (!d) { board.innerHTML = '<div class="term-empty">尚未载入。</div>'; return; }
+  const items = d.items || [];
+  const counts = d.counts || {};
+  if (S.stFilter.group && d.groups && d.groups.length) {
+    board.innerHTML = d.groups.map((g) =>
+      '<div class="term-group"><div class="group-head">' +
+        '<span class="g-name">' + esc(g.label) + '</span>' +
+        catBadge(g.category) +
+        '<span class="g-count">' + fmt(g.count) + ' 条 · 待确认 ' + fmt(g.pending_count) + '</span>' +
+      '</div><div class="term-grid">' +
+      (g.items || []).map((it) => renderTermCard(it, 'draft')).join('') +
+      '</div></div>'
+    ).join('') || '<div class="term-empty">当前筛选下没有草稿。</div>';
+  } else if (items.length) {
+    renderCardsInto(board, items, 'draft');
+  } else {
+    board.innerHTML = '<div class="term-empty">当前筛选下没有草稿。可点「手动新增」，或用「手动导入词库」批量导入。</div>';
+  }
+  $('#stCount').textContent = fmt(d.filtered == null ? items.length : d.filtered) + ' / ' + fmt(d.total) +
+    ' 条 · 待确认 ' + fmt(counts.pending) + ' · 已确认 ' + fmt(counts.approved);
+  $('#publishHint').textContent = '当前可发布：' + fmt(counts.approved) + ' 条已确认草稿';
+  const visible = visibleSelectedIds();
+  const allBox = $('#stSelAll');
+  if (allBox) {
+    const allChecked = items.length > 0 && visible.length === items.length;
+    allBox.checked = allChecked;
+    allBox.indeterminate = visible.length > 0 && !allChecked;
+  }
+  $('#stSelText').textContent = visible.length ? ('已选择 ' + visible.length + ' 条') : '未选择词条';
+}
+
+async function saveDraftCard(key) {
+  const seed = S.seeds.get(key);
+  const w = S.cards.get(key);
+  if (!seed || !w) return;
+  const payload = {
+    id: seed.id,
+    category: w.category,
+    src: w.src,
+    target: w.target,
+    note: w.note || '',
+    ambiguous: !!w.ambiguous,
+    ambiguous_reason: w.ambiguous ? String(w.ambiguous_reason || '') : '',
+    status: seed.status || w.status || 'pending',
+    related: Array.isArray(w.related) ? w.related : [],
+    alias_kind: w.alias_kind || ''
+  };
+  const res = await post('/api/staging/save', { updates: [payload] });
+  if (res.errors && res.errors.length) throw new Error(res.errors.join('；'));
+  markDirty(key, false);
+  S.cards.delete(key);
+  S.ui.delete(key);
+  toast('草稿已保存：' + (w.src || seed.src), 'ok');
+  await syncRevision();
+  S.tabLoaded.staging = true;
+  await loadStaging();
+}
+
+async function saveReleaseCard(key) {
+  const seed = S.seeds.get(key);
+  const w = S.cards.get(key);
+  if (!seed || !w) return;
+  let item;
+  if ((w.category || seed.category) === '角色') {
+    item = {
+      category: '角色',
+      canonical: w.src,
+      old_canonical: seed.src,
+      target: w.target || '',
+      aliases: Array.isArray(w.aliases) ? w.aliases : [],
+      ambiguous: !!w.ambiguous,
+      ambiguous_reason: w.ambiguous ? String(w.ambiguous_reason || '') : '',
+      note: w.note || ''
+    };
+  } else {
+    item = {
+      category: w.category || seed.category,
+      src: w.src,
+      old_src: seed.src,
+      target: w.target || '',
+      ambiguous: !!w.ambiguous,
+      ambiguous_reason: w.ambiguous ? String(w.ambiguous_reason || '') : '',
+      note: w.note || ''
+    };
+  }
+  await post('/api/release/save', { item });
+  markDirty(key, false);
+  S.cards.delete(key);
+  S.ui.delete(key);
+  toast('权威词库已更新：' + (w.src || seed.src), 'ok');
+  await syncRevision();
+  await loadRelease();
+}
+
+async function performSave(key) {
+  const isDraft = key.indexOf('draft:') === 0;
+  const btn = $('[data-card="' + key + '"] .save-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+  try {
+    if (isDraft) await saveDraftCard(key);
+    else await saveReleaseCard(key);
+  } catch (e) {
+    toast('保存失败：' + e.message, 'err');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '💾 保存'; }
+  }
+}
+
+async function performDelete(key) {
+  const seed = S.seeds.get(key);
+  if (!seed) return;
+  const isDraft = key.indexOf('draft:') === 0;
+  try {
+    if (isDraft) {
+      await post('/api/staging/delete', { ids: [seed.id] });
+      S.selected.delete(seed.id);
+    } else {
+      await post('/api/release/delete', {
+        kind: seed.category,
+        src: seed.src,
+        canonical: seed.category === '角色' ? (seed.canonical || seed.src) : ''
+      });
+    }
+    markDirty(key, false);
+    S.cards.delete(key);
+    S.ui.delete(key);
+    toast('已删除：' + (seed.src || seed.id || seed.row_id), 'ok');
+    await syncRevision();
+    if (isDraft) await loadStaging();
+    else await loadRelease();
+  } catch (e) {
+    toast('删除失败：' + e.message, 'err');
+  }
+  if (isDraft) await loadStaging();
+}
+
+async function mergeDraft(key) {
+  const seed = S.seeds.get(key);
+  const w = S.cards.get(key) || seed;
+  if (!seed) return;
+  const card = $('[data-card="' + key + '"]');
+  const relInput = card && card.querySelector('[data-merge="character"]');
+  const kindSel = card && card.querySelector('[data-merge="kind"]');
+  const related = relInput ? relInput.value.trim() : '';
+  if (!related) { toast('请填写要归并到的角色 canonical', 'err'); return; }
+  try {
+    const res = await post('/api/staging/merge_alias', {
+      alias_src: String(w.src || seed.src),
+      related_character: related,
+      target: String(w.target || seed.target || ''),
+      alias_kind: kindSel ? kindSel.value : '简称',
+      candidate_id: seed.id
+    });
+    toast('已归并为「' + res.canonical + '」的别称' + (res.removed_candidate ? '，草稿已移除' : ''), 'ok');
+    S.selected.delete(seed.id);
+    markDirty(key, false);
+    S.cards.delete(key);
+    S.ui.delete(key);
+    await syncRevision();
+    await loadStaging();
+  } catch (e) {
+    toast('归并失败：' + e.message, 'err');
+  }
+}
+
+async function batchSetStatus(status) {
+  const ids = visibleSelectedIds();
+  if (!ids.length) { toast('请先勾选要处理的词条', 'err'); return; }
+  try {
+    const res = await post('/api/staging/save', { updates: ids.map((id) => ({ id: id, status: status })) });
+    if (res.errors && res.errors.length) throw new Error(res.errors.join('；'));
+    toast((status === 'approved' ? '已批准 ' : '已忽略 ') + ids.length + ' 条草稿', 'ok');
+    ids.forEach((id) => S.selected.delete(id));
+    await syncRevision();
+    await loadStaging();
+  } catch (e) {
+    toast('批量操作失败：' + e.message, 'err');
+  }
+}
+
+async function addStagingCandidate() {
+  const category = $('#stAddCategory').value;
+  const src = $('#stAddSrc').value.trim();
+  const target = $('#stAddTarget').value.trim();
+  const note = $('#stAddNote').value.trim();
+  if (!src) { toast('请填写日文原词', 'err'); $('#stAddSrc').focus(); return; }
+  try {
+    const res = await post('/api/staging/add', { category: category, src: src, target: target, note: note, status: 'pending' });
+    const added = res.candidate || res;
+    toast('已新增待确认草稿：' + (added.src || src), 'ok');
+    $('#stAddSrc').value = '';
+    $('#stAddTarget').value = '';
+    $('#stAddNote').value = '';
+    $('#stAddPanel').hidden = true;
+    await syncRevision();
+    await loadStaging();
+  } catch (e) {
+    toast('新增失败：' + e.message, 'err');
+  }
+}
+
+async function publishStaging() {
+  const d = S.staging;
+  const approved = d && d.counts ? Number(d.counts.approved) : 0;
+  if (!approved) { toast('没有「已确认」的草稿可发布：请先批量批准', 'err'); return; }
+  const btn = $('#publishBtn');
+  const bump = $('#publishBump').value;
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = '发布中…';
+  try {
+    const res = await post('/api/staging/publish', { bump: bump });
+    toast('已发布 v' + res.version + '：角色 +' + res.added_characters + ' / 别名 +' +
+      res.added_aliases + ' / 术语 +' + res.added_terms, 'ok');
+    if (res.skipped && res.skipped.length) {
+      toast('跳过 ' + res.skipped.length + ' 条：' + res.skipped.slice(0, 3).map((s) => s.src + '（' + s.reason + '）').join('；'), 'err');
+    }
+    S.selected.clear();
+    await syncRevision();
+    await loadStaging();
+  } catch (e) {
+    toast('发布失败：' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+/* ------------------------------- release ------------------------------- */
+
+async function loadRelease() {
+  const r = S.release;
+  const qs = new URLSearchParams({
+    category: r.category, page: String(r.page), page_size: String(r.pageSize)
+  });
+  if (r.keyword) qs.set('keyword', r.keyword);
+  const data = await api('/api/release/items?' + qs.toString());
+  S.release.data = data;
+  renderRelease();
+}
+
+function renderRelease() {
+  const d = S.release.data;
+  const board = $('#releaseBoard');
+  if (!d) return;
+  const items = d.items || [];
+  if (items.length) renderCardsInto(board, items, 'release');
+  else board.innerHTML = '<div class="term-empty">没有匹配的条目。可调整搜索词，或新增 / 导入词条。</div>';
+  const c = d.counts || {};
+  $('#relSummary').textContent = '角色 ' + fmt(c['角色']) + ' · 机制 ' + fmt(c['机制']) +
+    ' · 专名 ' + fmt(c['专名']) + ' · 共 ' + fmt(d.total) + ' 条';
+  $('#relPageInfo').textContent = d.page + ' / ' + d.page_count + ' 页 · 每页 ' + d.page_size;
+  $('#relPrev').disabled = d.page <= 1;
+  $('#relNext').disabled = d.page >= d.page_count;
+}
+
+function releaseAddPanelIsOpen() {
+  const p = $('#relAddPanel');
+  return p && !p.hidden;
+}
+
+function openRelAdd(kind) {
+  const panel = $('#relAddPanel');
+  const fields = $('#relAddFields');
+  panel.hidden = false;
+  if (kind === '角色') {
+    $('#relAddTitle').textContent = '新增角色';
+    fields.innerHTML =
+      '<label class="field"><span>角色本名（canonical）</span><input class="inp" id="relAddSrc" placeholder="例：ケーター"></label>' +
+      '<label class="field"><span>中文译名</span><input class="inp" id="relAddTarget" placeholder="例：凯特"></label>' +
+      '<label class="field"><span>备注（可选）</span><input class="inp" id="relAddNote" placeholder="口吻、设定依据…"></label>';
+  } else {
+    const cat = S.release.category === '角色' ? '专名' : S.release.category;
+    $('#relAddTitle').textContent = '新增机制 / 专名';
+    fields.innerHTML =
+      '<label class="field"><span>分类</span><select class="sel" id="relAddCat">' +
+        '<option' + (cat === '机制' ? ' selected' : '') + '>机制</option>' +
+        '<option' + (cat === '专名' ? ' selected' : '') + '>专名</option>' +
+      '</select></label>' +
+      '<label class="field"><span>日文原文</span><input class="inp" id="relAddSrc" placeholder="例：カラーゲイン"></label>' +
+      '<label class="field"><span>中文译名</span><input class="inp" id="relAddTarget" placeholder="例：色珠恢复"></label>' +
+      '<label class="field wide"><span>备注（可选）</span><input class="inp" id="relAddNote" placeholder="触发条件、禁用译法…"></label>';
+  }
+  const first = fields.querySelector('input');
+  if (first) setTimeout(() => first.focus(), 40);
+}
+
+async function submitRelAdd() {
+  const kind = $('#relAddTitle').textContent.indexOf('角色') >= 0 ? '角色' : 'term';
+  const src = ($('#relAddSrc') && $('#relAddSrc').value || '').trim();
+  const target = ($('#relAddTarget') && $('#relAddTarget').value || '').trim();
+  const note = ($('#relAddNote') && $('#relAddNote').value || '').trim();
+  if (!src) { toast('请填写原文 / 本名', 'err'); return; }
+  try {
+    if (kind === '角色') {
+      await post('/api/release/save', { item: { category: '角色', canonical: src, target: target, note: note } });
+      toast('已新增角色：' + src, 'ok');
+    } else {
+      const cat = $('#relAddCat') ? $('#relAddCat').value : '专名';
+      await post('/api/release/save', { item: { category: cat, src: src, target: target, note: note } });
+      toast('已新增 ' + cat + '：' + src, 'ok');
+      if (S.release.category !== cat) { S.release.category = cat; S.release.page = 1; }
+    }
+    $('#relAddPanel').hidden = true;
+    await syncRevision();
+    await loadRelease();
+  } catch (e) {
+    toast('新增失败：' + e.message, 'err');
+  }
+}
+
+function exportReleasePage() {
+  const d = S.release.data;
+  if (!d || !d.items || !d.items.length) { toast('当前页没有可导出的条目', 'err'); return; }
+  const payload = {
+    category: S.release.category,
+    page: d.page,
+    page_size: d.page_size,
+    total: d.total,
+    exported_at: new Date().toISOString(),
+    items: d.items
+  };
+  downloadBlob('release-' + S.release.category + '-p' + d.page + '.json',
+    JSON.stringify(payload, null, 2), 'application/json');
+  toast('已导出本页 ' + d.items.length + ' 条 JSON', 'ok');
+}
+
+function downloadBlob(name, text, mime) {
+  const blob = new Blob([text], { type: mime || 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+/* ----------------------------- translations ----------------------------- */
+
+S.unitTimers = new Map();
+S.reloadTimer = null;
+
+function sceneLabel(scene) {
+  return ({ story: '剧情', skill: '技能', ui: '界面' })[scene] || scene || '剧情';
+}
+function unitById(id) {
+  const doc = S.trans.doc;
+  if (!doc) return null;
+  return (doc.units || []).filter((u) => String(u.unit_id) === String(id))[0] || null;
+}
+function unitTextarea(id) {
+  return $$('#unitList [data-unit-input]').filter((el) => el.dataset.unitInput === String(id))[0] || null;
+}
+function setSaveState(id, text, kind) {
+  const row = $$('#unitList .unit-row').filter((r) => r.dataset.unit === String(id))[0];
+  if (!row) return;
+  const el = row.querySelector('[data-save-state]');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'save-state ' + (kind || '');
+}
+
+function highlightMatches(text, matches) {
+  const raw = String(text == null ? '' : text);
+  const items = (matches || [])
+    .map((m) => ({ m: m, s: Number(m.start), e: Number(m.end) }))
+    .filter((it) => isFinite(it.s) && isFinite(it.e) && it.e > it.s && it.s >= 0)
+    .sort((a, b) => a.s - b.s);
+  let out = '', pos = 0;
+  items.forEach((it) => {
+    const s = Math.max(pos, Math.min(it.s, raw.length));
+    const e = Math.min(raw.length, Math.max(s, it.e));
+    if (s >= raw.length || e <= s) return;
+    out += esc(raw.slice(pos, s));
+    const m = it.m;
+    const label = (m.src || m.surface || '') + (m.target ? ' → ' + m.target : '') +
+      ' · ' + (m.method_label || m.method || '命中');
+    out += '<span class="hit' + (m.ambiguous ? ' amb' : '') + '" title="' + esc(label) + '">' +
+      esc(raw.slice(s, e)) + '</span>';
+    pos = e;
+  });
+  out += esc(raw.slice(pos));
+  return out;
+}
+
+function docGroups(doc) {
+  const units = (doc && doc.units) || [];
+  const groups = [];
+  if (Array.isArray(doc.groups) && doc.groups.length) {
+    doc.groups.forEach((g, gi) => {
+      const ids = Array.isArray(g.unit_ids) ? g.unit_ids.map(String) : null;
+      const list = ids
+        ? units.filter((u) => ids.indexOf(String(u.unit_id)) >= 0)
+        : units.filter((u) => Number(u.group_index) === Number(g.index == null ? gi : g.index));
+      groups.push({
+        group_id: g.group_id || 'g' + gi,
+        index: g.index == null ? gi : g.index,
+        scene: g.scene || doc.scene,
+        units: list,
+        char_count: g.char_count || list.reduce((a, u) => a + String(u.source || '').length, 0)
+      });
+    });
+  } else {
+    const map = new Map();
+    units.forEach((u) => {
+      const k = Number(u.group_index) || 0;
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(u);
+    });
+    Array.from(map.keys()).sort((a, b) => a - b).forEach((k) => {
+      const list = map.get(k);
+      groups.push({
+        group_id: 'idx-' + k, index: k, scene: doc.scene, units: list,
+        char_count: list.reduce((a, u) => a + String(u.source || '').length, 0)
+      });
+    });
+  }
+  return groups.filter((g) => g.units.length);
+}
+
+async function loadTranslations() {
+  const data = await api('/api/translations');
+  S.trans.docs = data;
+  renderDocList();
+  const items = data.items || [];
+  if (!items.length) {
+    S.trans.doc = null;
+    S.trans.docName = '';
+    $('#transDoc').hidden = true;
+    $('#transEmpty').hidden = false;
+    $('#transEmpty').textContent = '还没有翻译文档：先点「📥 导入原稿」把原文放进 to_translate 收件箱，再由 MCP 初始化正文翻译任务。';
+    return;
+  }
+  const names = items.map((it) => it.doc_name);
+  if (!S.trans.docName || names.indexOf(S.trans.docName) < 0) {
+    await openDoc(names[0], S.trans.panel);
+  } else {
+    await openDoc(S.trans.docName, S.trans.panel, { soft: true });
+  }
+}
+
+function renderDocList() {
+  const list = $('#docList');
+  const items = (S.trans.docs && S.trans.docs.items) || [];
+  $('#docTotal').textContent = String(items.length);
+  if (!items.length) {
+    list.innerHTML = '<div class="empty compact">暂无翻译文档。<br>先导入原稿并初始化翻译任务。</div>';
+    return;
+  }
+  list.innerHTML = items.map((it) => {
+    const total = Math.max(1, Number(it.unit_count) || 0);
+    const c = Number(it.confirmed_count) || 0;
+    const w = Number(it.warning_count) || 0;
+    const p = Number(it.pending_count) || 0;
+    const active = it.doc_name === S.trans.docName ? ' on' : '';
+    return '<div class="doc-item' + active + '" data-act="doc-open" data-doc="' + esc(it.doc_name) +
+      '" role="button" tabindex="0">' +
+      '<div class="doc-name"><span>' + esc(it.doc_name) + '</span>' +
+        '<span class="k">' + esc(it.task_id ? it.task_id.slice(-8) : '无任务') + '</span></div>' +
+      '<div class="doc-meta"><span>' + fmt(it.unit_count) + ' 句</span>' +
+        '<span>' + fmt(it.group_count) + ' 组</span><span>' + sceneLabel(it.scene) + '</span>' +
+        '<span>' + relTime(it.updated_at) + '</span></div>' +
+      '<div class="doc-bar" title="已确认 ' + c + ' / 待确认 ' + p + ' / 有告警 ' + w + '">' +
+        '<span class="seg-ok" style="width:' + (c / total * 100) + '%"></span>' +
+        '<span class="seg-pending" style="width:' + (p / total * 100) + '%"></span>' +
+        '<span class="seg-warn" style="width:' + (w / total * 100) + '%"></span>' +
+      '</div></div>';
+  }).join('');
+}
+
+async function openDoc(name, panel, opts) {
+  if (!name) return;
+  const soft = !!(opts && opts.soft);
+  const scroll = window.scrollY;
+  S.trans.loading = true;
+  try {
+    const doc = await api('/api/translations/' + enc(name));
+    S.trans.doc = doc;
+    S.trans.docName = name;
+    S.trans.taskDetail = null;
+    if (panel) S.trans.panel = panel;
+    $('#transEmpty').hidden = true;
+    $('#transDoc').hidden = false;
+    renderDoc();
+    renderDocList();
+    if (soft) window.scrollTo(0, scroll);
+    const detail = await ensureTransTaskDetail();
+    if (detail && S.trans.docName === name) {
+      renderAudit();
+      renderProfile();
+    }
+  } catch (e) {
+    toast('载入翻译文档失败：' + e.message, 'err');
+  } finally {
+    S.trans.loading = false;
+  }
+}
+
+async function ensureTransTaskDetail() {
+  const doc = S.trans.doc;
+  if (!doc || !doc.task_id) return null;
+  if (S.trans.taskDetail) return S.trans.taskDetail;
+  const cached = S.taskDetails.get(doc.task_id);
+  if (cached && cached.kind === 'translate') {
+    S.trans.taskDetail = cached;
+    return cached;
+  }
+  try {
+    const d = await api('/api/tasks/' + enc(doc.task_id));
+    d.kind = 'translate';
+    S.taskDetails.set(doc.task_id, d);
+    S.trans.taskDetail = d;
+    return d;
+  } catch (e) {
+    return null;
+  }
+}
+
+function docChipText(doc) {
+  const u = (doc && doc.units) || [];
+  const c = u.filter((x) => x.status === 'confirmed').length;
+  const w = u.filter((x) => x.status === 'warning').length;
+  const p = u.length - c - w;
+  return '已确认 ' + c + ' · 待确认 ' + p + ' · 有告警 ' + w;
+}
+
+function renderDoc() {
+  const doc = S.trans.doc;
+  if (!doc) return;
+  const units = doc.units || [];
+  const groups = docGroups(doc);
+  $('#docTitle').textContent = doc.doc_name;
+  $('#docSub').textContent = (doc.source_file ? basename(doc.source_file) : '—') + ' · ' +
+    sceneLabel(doc.scene) + ' · ' + units.length + ' 句 / ' + groups.length + ' 组 · ' +
+    '更新于 ' + relTime(doc.updated_at) + (doc.task_id ? ' · 任务 ' + doc.task_id : '');
+  $('#docExports').innerHTML = [['txt', 'TXT'], ['md', 'Markdown'], ['json', 'JSON'], ['html', 'HTML']]
+    .map((p) => '<a href="/api/translations/' + enc(doc.doc_name) + '/export?format=' + p[0] +
+      '" download title="导出 ' + p[1] + '">⬇ ' + p[1] + '</a>').join('');
+  $$('#transPanels .panel-btn').forEach((b) => {
+    b.classList.toggle('on', b.dataset.panel === S.trans.panel);
+  });
+  $('#panelAudit').hidden = S.trans.panel !== 'audit';
+  $('#panelProfile').hidden = S.trans.panel !== 'profile';
+  $('#onlyWarn').checked = !!S.trans.onlyWarn;
+  $('#readonlyHint').textContent = doc.task_id ? '' : '本文件无 task_id：体检单将由逐句命中合成，未收录词预警不可用';
+  $('#docProgressChip').textContent = docChipText(doc);
+  renderUnits();
+  renderAudit();
+  renderProfile();
+}
+
+function renderUnits() {
+  const doc = S.trans.doc;
+  const box = $('#unitList');
+  if (!doc) { box.innerHTML = ''; return; }
+  const onlyWarn = !!S.trans.onlyWarn;
+  const html = docGroups(doc).map((g) => {
+    const list = g.units.filter((u) => !onlyWarn || u.status === 'warning' ||
+      Number((u.qa || {}).warning_count) > 0);
+    if (!list.length) return '';
+    const head = '<div class="group-head-row">' +
+      '<span class="g-title">第 ' + (Number(g.index) + 1) + ' 组 · ' + sceneLabel(g.scene) + '</span>' +
+      '<span class="g-sub">' + list.length + ' 句 · ' + fmt(g.char_count) + ' 字</span>' +
+      '<span class="grow"></span>' +
+      (g.group_id ? '<button class="btn sm ghost" type="button" data-act="group-confirm" data-group="' +
+        esc(g.group_id) + '">✓ 整组标为已确认</button>' : '') +
+    '</div>';
+    return head + '<div class="group-units">' + list.map(unitHtml).join('') + '</div>';
+  }).join('');
+  box.innerHTML = html || '<div class="empty compact">' +
+    (onlyWarn ? '没有告警句子。' : '文档里还没有句子。') + '</div>';
+}
+
+function unitHtml(unit) {
+  const status = unit.status || 'pending';
+  const qa = unit.qa || {};
+  const warns = (qa.warnings || []).slice(0, 3);
+  const terms = [];
+  const seen = new Set();
+  (unit.matched_terms || []).forEach((m) => {
+    if (!m || seen.has(m.src)) return;
+    seen.add(m.src);
+    terms.push(m);
+  });
+  const statusLabel = ({ confirmed: '已确认', warning: '有告警', pending: '待确认' })[status] || status;
+  return '<article class="unit-row ' + status + '" data-unit="' + esc(unit.unit_id) + '" data-status="' + status + '">' +
+    '<div class="unit-col">' +
+      '<div class="unit-no"><span>#' + esc(unit.unit_id) + '</span>' +
+        '<span class="u-status ' + status + '">' + statusLabel + '</span>' +
+        terms.slice(0, 4).map((m) =>
+          '<span class="term-chip' + (m.ambiguous ? ' amb' : '') + '" title="' +
+          esc((m.method_label || m.method || '') + (m.ambiguous_reason ? ' · ' + m.ambiguous_reason : '')) + '">' +
+          esc(m.src) + ' → ' + esc(m.target || '') + '</span>').join('') +
+        (terms.length > 4 ? '<span class="muted tiny">+' + (terms.length - 4) + '</span>' : '') +
+      '</div>' +
+      '<div class="src-text">' + highlightMatches(unit.source, unit.matched_terms) + '</div>' +
+      (warns.length ? '<div class="unit-foot">' + warns.map((w) =>
+        '<span class="qa-chip" title="' + esc(w.message || '') + '">⚠ ' + esc(w.code || '') + '</span>').join('') +
+        '</div>' : '') +
+    '</div>' +
+    '<div class="unit-col">' +
+      '<div class="unit-no"><span class="faint">译文 · 修改即直存</span><span class="grow"></span>' +
+        '<span class="save-state" data-save-state></span></div>' +
+      '<textarea class="textarea tgt-input" data-unit-input="' + esc(unit.unit_id) +
+        '" aria-label="译文" placeholder="填写译文…">' + esc(unit.translation || '') + '</textarea>' +
+      '<div class="unit-foot">' +
+        '<button class="btn sm" type="button" data-act="unit-confirm" data-id="' + esc(unit.unit_id) + '">✓ 单句确认</button>' +
+        '<button class="btn sm ghost" type="button" data-act="unit-save" data-id="' + esc(unit.unit_id) + '">💾 直存</button>' +
+        (qa.passed === false ? '<span class="qa-chip">QA 未通过</span>' : '') +
+      '</div>' +
+    '</div>' +
+  '</article>';
+}
+
+function applySummary(summary) {
+  if (!summary) return;
+  if (S.trans.doc) {
+    S.trans.doc.summary = summary;
+    $('#docProgressChip').textContent = '已确认 ' + fmt(summary.confirmed_count) +
+      ' · 待确认 ' + fmt(summary.pending_count) + ' · 有告警 ' + fmt(summary.warning_count);
+  }
+  const item = ((S.trans.docs && S.trans.docs.items) || [])
+    .filter((it) => it.doc_name === S.trans.docName)[0];
+  if (item) {
+    item.confirmed_count = summary.confirmed_count;
+    item.pending_count = summary.pending_count;
+    item.warning_count = summary.warning_count;
+    item.unit_count = summary.unit_count;
+  }
+}
+
+function hasUnsavedInputs() {
+  const doc = S.trans.doc;
+  if (!doc) return false;
+  return $$('#unitList [data-unit-input]').some((ta) => {
+    const unit = unitById(ta.dataset.unitInput);
+    return unit && String(ta.value) !== String(unit.translation || '');
+  });
+}
+
+async function saveUnit(id, confirm) {
+  const doc = S.trans.doc;
+  const unit = unitById(id);
+  if (!doc || !unit) return;
+  const ta = unitTextarea(id);
+  const text = ta ? ta.value : String(unit.translation || '');
+  if (!confirm && String(text) === String(unit.translation || '')) {
+    setSaveState(id, '');
+    return;
+  }
+  setSaveState(id, '保存中…');
+  try {
+    if (confirm) {
+      const res = await post('/api/translations/' + enc(doc.doc_name) + '/save', {
+        updates: [{ unit_id: id, translation: text }],
+        confirm_scope: 'unit',
+        confirm_unit_ids: [id]
+      });
+      unit.status = 'confirmed';
+      const edits = res.edits || res;
+      applySummary(edits.summary);
+    } else {
+      const res = await post('/api/translation/save', {
+        doc_name: doc.doc_name,
+        units: [{ unit_id: id, source: unit.source, translation: text }],
+        mode: 'append',
+        scene: doc.scene,
+        source_file: doc.source_file || '',
+        task_id: doc.task_id || ''
+      });
+      const save = res.save || res;
+      applySummary(save.summary);
+      unit.status = text.trim()
+        ? (((unit.qa || {}).passed === false) ? 'warning' : 'pending')
+        : 'pending';
+    }
+    unit.translation = text;
+    unit.updated_at = new Date().toISOString();
+    const row = ta ? ta.closest('.unit-row') : null;
+    if (row) {
+      row.dataset.status = unit.status;
+      row.className = 'unit-row ' + unit.status;
+      const chip = row.querySelector('.u-status');
+      if (chip) {
+        chip.className = 'u-status ' + unit.status;
+        chip.textContent = ({ confirmed: '已确认', warning: '有告警', pending: '待确认' })[unit.status] || unit.status;
+      }
+    }
+    setSaveState(id, '已保存', 'ok');
+    if (!hasUnsavedInputs()) markDirty('tr:' + doc.doc_name, false);
+    await syncRevision();
+    if (confirm) {
+      toast('已确认该句', 'ok');
+      await refreshDocListOnly();
+      scheduleSoftReload();
+    }
+  } catch (e) {
+    setSaveState(id, '保存失败', 'err');
+    toast('保存译文失败：' + e.message, 'err');
+  }
+}
+
+async function refreshDocListOnly() {
+  try {
+    const d = await api('/api/translations');
+    S.trans.docs = d;
+    renderDocList();
+  } catch (e) { /* 忽略侧栏刷新失败 */ }
+}
+
+function scheduleSoftReload() {
+  clearTimeout(S.reloadTimer);
+  S.reloadTimer = setTimeout(() => {
+    const ae = document.activeElement;
+    if (ae && ae.closest && ae.closest('#unitList')) {
+      scheduleSoftReload();
+      return;
+    }
+    if (S.tab === 'translations' && S.trans.docName) {
+      openDoc(S.trans.docName, S.trans.panel, { soft: true });
+    }
+  }, 1800);
+}
+
+async function confirmGroup(groupId) {
+  if (!groupId) { toast('该分组缺少 group_id，无法整组确认', 'err'); return; }
+  const doc = S.trans.doc;
+  if (!doc) return;
+  try {
+    const res = await post('/api/translations/' + enc(doc.doc_name) + '/save', {
+      confirm_scope: 'group', group_id: groupId
+    });
+    const edits = res.edits || res;
+    toast('整组已标为已确认（' + fmt(edits.confirmed) + ' 句）', 'ok');
+    await syncRevision();
+    await openDoc(doc.doc_name, S.trans.panel, { soft: true });
+    await refreshDocListOnly();
+  } catch (e) {
+    toast('整组确认失败：' + e.message, 'err');
+  }
+}
+
+async function confirmAll() {
+  const doc = S.trans.doc;
+  if (!doc) return;
+  try {
+    const res = await post('/api/translations/' + enc(doc.doc_name) + '/save', { confirm_scope: 'all' });
+    const edits = res.edits || res;
+    toast('整篇已标为已确认（' + fmt(edits.confirmed) + ' 句）', 'ok');
+    await syncRevision();
+    await openDoc(doc.doc_name, S.trans.panel, { soft: true });
+    await refreshDocListOnly();
+  } catch (e) {
+    toast('整篇确认失败：' + e.message, 'err');
+  }
+}
+
+function collectAuditData() {
+  const doc = S.trans.doc;
+  const detail = S.trans.taskDetail;
+  const snap = detail && detail.snapshot;
+  const units = (doc && doc.units) || [];
+  const tally = new Map();
+  const addMatch = (m) => {
+    if (!m || !m.src) return;
+    const key = m.src;
+    const row = tally.get(key) || {
+      src: m.src, target: m.target || '', kind: m.kind || 'term',
+      category: m.category || '', count: 0, methods: new Set(), ambiguous: false
+    };
+    row.count += 1;
+    row.methods.add(m.method_label || m.method || '命中');
+    if (m.ambiguous) row.ambiguous = true;
+    if (!row.target && m.target) row.target = m.target;
+    tally.set(key, row);
+  };
+  if (snap && Array.isArray(snap.terms) && snap.terms.length) {
+    snap.terms.forEach((t) => {
+      tally.set(t.src, {
+        src: t.src, target: t.target || '', kind: t.kind || 'term',
+        category: t.category || '', count: Number(t.count) || 0,
+        methods: new Set(t.methods || []), ambiguous: !!t.ambiguous
+      });
+    });
+  } else {
+    units.forEach((u) => (u.matched_terms || []).forEach(addMatch));
+  }
+  const terms = Array.from(tally.values()).sort((a, b) => b.count - a.count);
+  const amb = snap && Array.isArray(snap.ambiguous) && snap.ambiguous.length
+    ? snap.ambiguous
+    : terms.filter((t) => t.ambiguous).map((t) => ({ src: t.src, target: t.target, reason: '' }));
+  const unlisted = (snap && Array.isArray(snap.unlisted)) ? snap.unlisted : [];
+  const warnings = [];
+  units.forEach((u) => {
+    ((u.qa || {}).warnings || []).forEach((w) => {
+      warnings.push({ unit: u.unit_id, source: u.source, code: w.code, message: w.message || '' });
+    });
+  });
+  return { snap: snap || null, units: units, terms: terms, amb: amb, unlisted: unlisted, warnings: warnings };
+}
+
+function renderAudit() {
+  const doc = S.trans.doc;
+  const box = $('#panelAudit');
+  if (!doc) { box.innerHTML = ''; return; }
+  const data = collectAuditData();
+  const categories = { '角色': 0, '别称': 0, '机制': 0, '专名': 0 };
+  data.terms.forEach((t) => {
+    const k = t.kind === 'alias' ? '别称' : (t.kind === 'character' ? '角色' : (t.category === '机制' ? '机制' : '专名'));
+    if (categories[k] != null) categories[k] += t.count;
+  });
+  const unique = data.terms.length;
+  const totalHits = data.terms.reduce((a, t) => a + t.count, 0);
+  const groups = docGroups(doc);
+
+  let html = '<div class="audit-summary">' +
+    '<div class="audit-stats">' +
+      '<div class="stat"><div class="n">' + fmt(unique) + '</div><div class="l">命中术语（去重）</div></div>' +
+      '<div class="stat"><div class="n">' + fmt(totalHits) + '</div><div class="l">命中总次数</div></div>' +
+      '<div class="stat"><div class="n">' + fmt(categories['角色']) + '</div><div class="l">角色命中</div></div>' +
+      '<div class="stat"><div class="n">' + fmt(categories['别称']) + '</div><div class="l">别称命中</div></div>' +
+      '<div class="stat"><div class="n">' + fmt(categories['机制']) + '</div><div class="l">机制命中</div></div>' +
+      '<div class="stat"><div class="n">' + fmt(categories['专名']) + '</div><div class="l">专名命中</div></div>' +
+    '</div>' +
+    '<span class="chip">' + (data.snap ? '体检单来自任务快照' : '由逐句命中合成') + '</span>' +
+  '</div>';
+
+  if (data.amb.length) {
+    html += '<div class="field"><span class="f-label">⚖️ 多义命中断言（务必按语境确认译名）</span><div class="warn-list">' +
+      data.amb.slice(0, 12).map((a) => '<div class="warn-item"><span class="code">多义</span><span>' +
+        esc(a.src || '') + ' → ' + esc(a.target || '') + (a.reason ? ' · ' + esc(a.reason) : '') + '</span></div>').join('') +
+      '</div></div>';
+  }
+
+  if (data.unlisted.length) {
+    html += '<div class="field"><span class="f-label">高频未收录 · 疑似新词（出现 ≥2 次，建议补进词库）</span>' +
+      '<div class="unlisted">' + data.unlisted.slice(0, 24).map((u) =>
+        '<span class="unlisted-item" title="' + esc((u.sample || '').slice(0, 120)) + '">' +
+        esc(u.src) + ' ×' + fmt(u.count) + '</span>').join('') + '</div></div>';
+  } else if (!data.snap) {
+    html += '<div class="hint">未收录词预警需要任务快照：本文件没有可用的 task_id，或任务记录已删除。</div>';
+  }
+
+  if (data.warnings.length) {
+    html += '<div class="field"><span class="f-label">确定性 QA 告警（' + data.warnings.length + '）</span><div class="warn-list">' +
+      data.warnings.slice(0, 8).map((w) => '<div class="warn-item soft"><span class="code">' +
+        esc(w.code) + '</span><span>' + esc(w.message || '') +
+        '</span></div>').join('') +
+      (data.warnings.length > 8 ? '<div class="hint">仅显示前 8 条，改完句子后会自动重算。</div>' : '') +
+      '</div></div>';
+  }
+
+  if (data.terms.length) {
+    html += '<div class="field"><span class="f-label">命中清单与命中方式</span><div class="term-tally">' +
+      data.terms.slice(0, 24).map((t) =>
+        '<div class="tally-row"><span class="src">' + esc(t.src) + '</span><span class="arrow">→</span>' +
+        '<span class="tgt">' + esc(t.target || '—') + '</span>' +
+        '<span class="badge">' + esc(t.kind === 'alias' ? '别称' : (t.category || t.kind)) + '</span>' +
+        '<span class="n">×' + fmt(t.count) + ' · ' + esc(Array.from(t.methods).join(' / ')) + '</span></div>').join('') +
+      '</div></div>';
+  }
+
+  const groupRows = (data.snap && Array.isArray(data.snap.groups) && data.snap.groups.length)
+    ? data.snap.groups
+    : groups.map((g) => ({ group_id: g.group_id, index: g.index, scene: g.scene,
+        units: g.units.map((u) => ({ unit_id: u.unit_id, source: u.source, matches: u.matched_terms || [] })) }));
+
+  html += '<div class="audit-groups">' + groupRows.map((g) => {
+    const rows = (g.units || []);
+    if (!rows.length) return '';
+    return '<div class="ag-group"><div class="ag-head"><b>第 ' + (Number(g.index) + 1) + ' 组</b>' +
+      '<span>' + sceneLabel(g.scene) + '</span><span>' + rows.length + ' 句</span></div>' +
+      rows.map((u) => {
+        const matches = u.matches || [];
+        return '<div class="ag-unit">' + highlightMatches(u.source, matches) +
+          (matches.length ? '<div class="unit-foot">' + matches.slice(0, 10).map((m) =>
+            '<span class="match-chip' + (m.ambiguous ? ' amb' : '') + '">' +
+            esc(m.src) + ' · ' + esc(m.method_label || m.method || '命中') + '</span>').join('') +
+            (matches.length > 10 ? '<span class="muted tiny">+' + (matches.length - 10) + '</span>' : '') +
+            '</div>' : '') +
+          '</div>';
+      }).join('') + '</div>';
+  }).join('') + '</div>';
+
+  box.innerHTML = html;
+}
+
+function renderProfile() {
+  const box = $('#panelProfile');
+  const doc = S.trans.doc;
+  if (!doc) { box.innerHTML = ''; return; }
+  const detail = S.trans.taskDetail;
+  const prof = (detail && detail.document_profile) || doc.document_profile || {};
+  const chars = Array.isArray(prof.characters) ? prof.characters : [];
+  const rels = Array.isArray(prof.relations) ? prof.relations : [];
+  const hasAny = prof.story_theme || prof.narrative_focus || chars.length || rels.length;
+  if (!hasAny) {
+    box.innerHTML = '<div class="empty compact">这份文档还没有剧情档案。翻译任务初始化时会先用「document_profile」提示词提炼故事主线、角色口吻与人物关系。</div>';
+    return;
+  }
+  box.innerHTML = '<div class="profile-grid">' +
+    '<div class="profile-card"><h4>故事主线</h4><div class="profile-theme">' +
+      esc(prof.story_theme || '—') + '</div>' +
+      (prof.narrative_focus ? '<div class="hint" style="margin-top:8px">叙事焦点：' + esc(prof.narrative_focus) + '</div>' : '') +
+    '</div>' +
+    '<div class="profile-card"><h4>出场角色 · 设定与自称口吻</h4><div class="char-list">' +
+      (chars.length ? chars.map((c) => '<div class="char-row"><span class="cname">' + esc(c.name || '—') +
+        '</span><span class="crole">' + esc(c.role || '') + '</span><span class="muted">' +
+        esc(c.speech || '') + '</span></div>').join('') : '<div class="hint">暂无角色档案。</div>') +
+    '</div></div>' +
+    '<div class="profile-card" style="grid-column:1/-1"><h4>人物关系演变</h4><div class="rel-list">' +
+      (rels.length ? rels.map((r) => '<div class="rel-row"><span class="from">' + esc(r.from || '—') +
+        '</span><span class="rel">— ' + esc(r.relation || '关系') + ' →</span><span class="to">' +
+        esc(r.to || '—') + '</span></div>').join('') : '<div class="hint">暂无人物关系。</div>') +
+    '</div></div>' +
+  '</div>';
+}
+
+/* ------------------------------- prompts ------------------------------- */
+
+const FLOW_NODES = {
+  guide: {
+    title: '风格指南 · rules/style_guide.md',
+    desc: '全仓唯一文风与公式化译法总纲（如「Aを Bでドロップ → 将[A]转为[B]掉落」）。会被正文翻译与全文审校自动注入。',
+    promptKey: 'style_guide',
+    edges: ['guide>extract_ai', 'guide>translate_ai', 'guide>qa']
+  },
+  release: {
+    title: '权威词库 · data/release/',
+    desc: '已发布并定稿的角色库（characters.json）与机制/专名库（terms.json），是提炼参考与翻译强约束的唯一事实来源。',
+    tab: 'release',
+    edges: ['release>extract_ai', 'release>review', 'release>translate_ai', 'release>qa', 'publish>release']
+  },
+  extract_inbox: {
+    title: '待提炼原稿 · input/to_extract/',
+    desc: '放入待挖掘新词的日文原文（.json / .md / .txt），由 MCP 工具 init_extract_task 初始化提炼任务。',
+    tab: 'progress',
+    edges: ['extract_inbox>chunk']
+  },
+  chunk: {
+    title: '切分与保护 · split / chunk',
+    desc: '自动识别原稿结构并按语义均衡切块，生成持久化的 ex_* 任务状态机，避免单次上下文过长。',
+    edges: ['extract_inbox>chunk', 'chunk>extract_ai']
+  },
+  extract_ai: {
+    title: '术语提炼 · rules/term_extraction.txt',
+    desc: 'MCP 工具 next_extract_step 注入权威参考词表与当前块正文；模型只提交 5 字段精简 JSON，程序自动反查原文补齐真实语境。',
+    promptKey: 'term_extraction',
+    edges: ['chunk>extract_ai', 'guide>extract_ai', 'release>extract_ai', 'extract_ai>review']
+  },
+  review: {
+    title: '人工审定 · data/staging/',
+    desc: '草稿区完全隔离于翻译流程：在这里补充译名、设置多义消歧、归并角色别称，批准后等待发布。',
+    tab: 'staging',
+    edges: ['extract_ai>review', 'release>review', 'review>publish']
+  },
+  publish: {
+    title: '发布版本 · manifest.json',
+    desc: '一键把「已确认」草稿合并入 data/release/ 并按版本级别递增版本号；同时自动清理已发布的草稿项。',
+    tab: 'staging',
+    edges: ['review>publish', 'publish>release']
+  },
+  translate_inbox: {
+    title: '待翻译原稿 · input/to_translate/',
+    desc: '放入待翻译的剧情、技能或 UI 原稿，由 MCP 工具 init_translate_task 自动建立 tr_* 翻译任务。',
+    tab: 'progress',
+    edges: ['translate_inbox>group']
+  },
+  group: {
+    title: '切分与分组 · groups & pre-flight 体检',
+    desc: '按剧情/技能/UI 场景智能分组，并在初始化阶段就用 SudachiPy + 权威词库生成命中可视化体检单与高频未收录预警。',
+    tab: 'translations',
+    edges: ['translate_inbox>group', 'group>profile']
+  },
+  profile: {
+    title: '剧情档案 · rules/document_profile.txt',
+    desc: '长剧情单轮通读，提炼故事主线、出场角色口吻与人物关系，后续自动注入每一组正文翻译（技能/UI 自动跳过）。',
+    promptKey: 'document_profile',
+    edges: ['group>profile', 'profile>translate_ai']
+  },
+  translate_ai: {
+    title: '正文翻译 · rules/translation.txt',
+    desc: '按组注入文风总纲、剧情档案与当前组精准命中的权威术语表（含关联角色、多义提示），确保译文高度统一。',
+    promptKey: 'translation',
+    edges: ['profile>translate_ai', 'guide>translate_ai', 'release>translate_ai', 'translate_ai>qa']
+  },
+  qa: {
+    title: '确定性 QA 与全文审校 · qa.py / document_audit.txt',
+    desc: 'submit_translate_step 自动运行确定性 QA（术语漏译、占位符、日文残余等）；≥3 组长剧情可选跑一次全文一致性审校。',
+    promptKey: 'document_audit',
+    edges: ['translate_ai>qa', 'guide>qa', 'release>qa', 'qa>archive']
+  },
+  archive: {
+    title: '归档输出 · output/translations/',
+    desc: '在「翻译对照」中逐句复核、修改即直存并确认，可随时导出 TXT / Markdown / JSON / HTML 对照稿。',
+    tab: 'translations',
+    edges: ['qa>archive']
+  }
+};
+
+const PH_DESC = {
+  ref_glossary: {
+    label: '权威参考词表（已收录角色与术语摘要）',
+    when: '调用 next_extract_step 时由后端按当前文本命中与高相关条目自动拼接'
+  },
+  text: {
+    label: '当前待提炼原文块',
+    when: '调用 next_extract_step 时从任务切块中逐块注入'
+  },
+  chunk_text: {
+    label: '待提炼剧情档案的全文/分块正文',
+    when: '剧情类翻译任务进入 profiling 阶段时自动注入'
+  },
+  style_guide: {
+    label: '文风与公式译法总纲（rules/style_guide.md）',
+    when: '调用 next_translate_step / 全文审校时实时读取磁盘文件注入'
+  },
+  document_profile: {
+    label: '全局剧情与角色口吻档案 JSON',
+    when: '剧情类翻译任务完成 submit_profile_step 后自动注入每组翻译与审校'
+  },
+  terms: {
+    label: '当前组精准命中的权威术语约束表',
+    when: '由 SudachiPy 分词匹配器按当前组句子实时生成，包含关联角色与多义提示'
+  },
+  units_text: {
+    label: '当前组待翻译/待审校的带编号句子清单',
+    when: '调用 next_translate_step / submit_audit_step 时自动格式化注入'
+  }
+};
+
+function promptByKey(key) {
+  const list = (S.prompts && S.prompts.prompts) || [];
+  return list.find((p) => p.key === key) || null;
+}
+
+async function loadPrompts() {
+  const data = await api('/api/prompts');
+  S.prompts = data;
+  const list = data.prompts || [];
+  if (!S.promptKey || !list.some((p) => p.key === S.promptKey)) {
+    S.promptKey = (list[0] && list[0].key) || 'term_extraction';
+  }
+  renderFlowHighlight();
+  renderPromptQuickBar();
+  renderPromptEditor();
+}
+
+function renderFlowHighlight() {
+  const nodeId = S.promptNode || '';
+  const info = nodeId ? FLOW_NODES[nodeId] : null;
+  const activeEdges = new Set(info ? (info.edges || []) : []);
+  const relatedNodes = new Set(nodeId ? [nodeId] : []);
+  activeEdges.forEach((e) => {
+    const parts = e.split('>');
+    parts.forEach((p) => relatedNodes.add(p));
+  });
+  $$('.flow-node').forEach((el) => {
+    const id = el.dataset.node;
+    el.classList.toggle('hl', !!nodeId && id === nodeId);
+    el.classList.toggle('dim', !!nodeId && !relatedNodes.has(id));
+  });
+  $$('.flow-edge').forEach((el) => {
+    const id = el.dataset.edge;
+    el.classList.toggle('hl', !!nodeId && activeEdges.has(id));
+    el.classList.toggle('dim', !!nodeId && !activeEdges.has(id));
+  });
+  const detail = $('#nodeDetail');
+  if (!detail) return;
+  if (!info) {
+    detail.innerHTML = '<div><div class="nd-title">🗺️ 交互式泳道流程</div>' +
+      '<div class="nd-body">点选上方任意节点，高亮它的上下游数据流；涉及提示词的节点会自动切入下方编辑器。</div></div>';
+    return;
+  }
+  let actions = '';
+  if (info.promptKey) {
+    actions += '<button class="btn sm primary" type="button" data-act="node-jump-prompt" data-prompt="' +
+      esc(info.promptKey) + '">✏️ 编辑对应提示词</button>';
+  }
+  if (info.tab) {
+    actions += '<button class="btn sm" type="button" data-act="node-jump-tab" data-target-tab="' +
+      esc(info.tab) + '">↗ 前往「' + esc(TAB_LABEL[info.tab] || info.tab) + '」</button>';
+  }
+  detail.innerHTML = '<div><div class="nd-title">✦ ' + esc(info.title) + '</div>' +
+    '<div class="nd-body">' + esc(info.desc) + '</div></div>' +
+    (actions ? '<div class="nd-actions">' + actions + '</div>' : '');
+}
+
+function selectFlowNode(nodeId) {
+  S.promptNode = S.promptNode === nodeId ? '' : nodeId;
+  renderFlowHighlight();
+  const info = S.promptNode ? FLOW_NODES[S.promptNode] : null;
+  if (info && info.promptKey && promptByKey(info.promptKey)) {
+    selectPrompt(info.promptKey);
+  }
+}
+
+function renderPromptQuickBar() {
+  const bar = $('#promptQuickBar');
+  if (!bar) return;
+  const list = (S.prompts && S.prompts.prompts) || [];
+  bar.innerHTML = list.map((p) => {
+    const on = p.key === S.promptKey ? ' on' : '';
+    const dirty = S.dirty.has('prompt:' + p.key) ? ' · 未保存' : '';
+    const route = p.route === 'extract' ? '线1' : '线2';
+    return '<button type="button" class="quick-btn' + on + '" data-act="select-prompt" data-prompt="' +
+      esc(p.key) + '">' + esc(route + ' · ' + p.title) + esc(dirty) + '</button>';
+  }).join('');
+}
+
+function selectPrompt(key) {
+  if (!promptByKey(key)) return;
+  S.promptKey = key;
+  renderPromptQuickBar();
+  renderPromptEditor();
+}
+
+function renderPromptEditor() {
+  const p = promptByKey(S.promptKey);
+  if (!p) return;
+  const currentText = S.promptEdits.has(p.key) ? S.promptEdits.get(p.key) : (p.text || '');
+
+  const strip = $('#rulesStrip');
+  if (strip) {
+    const tools = (p.mcp_tools || []).join(', ') || '—';
+    const req = (p.required || []).map((r) => '{' + r + '}').join(' ') || '无必需占位符';
+    strip.innerHTML =
+      '<span class="code-badge"><span class="k">文件</span> rules/' + esc(p.path) + '</span>' +
+      '<span class="code-badge"><span class="k">线路</span> ' + esc(p.route === 'extract' ? '术语提炼线' : '正文翻译线') + '</span>' +
+      '<span class="code-badge"><span class="k">MCP 工具</span> ' + esc(tools) + '</span>' +
+      '<span class="code-badge"><span class="k">必需占位符</span> ' + esc(req) + '</span>';
+  }
+
+  const contract = p.output_contract || {};
+  $('#contractBadge').textContent = contract.kind || 'text';
+  const fields = contract.item_fields || contract.fields || {};
+  const keys = Object.keys(fields);
+  const cBody = $('#contractBody');
+  if (cBody) {
+    if (keys.length) {
+      cBody.innerHTML = '<table class="contract-table"><thead><tr><th>字段名</th><th>约束说明</th></tr></thead><tbody>' +
+        keys.map((k) => '<tr><td>' + esc(k) + '</td><td>' + esc(fields[k]) + '</td></tr>').join('') +
+        '</tbody></table><div class="contract-note">后端 MCP 工具提交时会按上述字段契约解析与校验；修改提示词时请勿破坏字段名称。</div>';
+    } else {
+      cBody.innerHTML = '<div class="contract-note">本文件为纯 Markdown 文风规则，无结构化 JSON 输出契约，直接注入下游提示词。</div>';
+    }
+  }
+
+  const phList = $('#phList');
+  const injections = ((S.prompts && S.prompts.last_injections && S.prompts.last_injections.injections) || []);
+  const latest = injections.find((x) => x.prompt === p.key) || null;
+  if (phList) {
+    const phs = p.required || [];
+    let html = '';
+    if (!phs.length) {
+      html += '<div class="inj-card"><div class="ph-name">无动态占位符</div>' +
+        '<div class="ph-desc">本文件作为共享参考规则被其它提示词的 <code>{style_guide}</code> 引用，可直接编辑保存。</div></div>';
+    } else {
+      html += phs.map((name) => {
+        const meta = PH_DESC[name] || { label: '动态注入参数', when: '由后端 MCP 步骤函数自动渲染' };
+        return '<div class="inj-card">' +
+          '<div class="ph-name">{' + esc(name) + '}</div>' +
+          '<div class="ph-desc">' + esc(meta.label) + '</div>' +
+          '<div class="ph-when"><b>注入时机：</b><span>' + esc(meta.when) + '</span></div>' +
+        '</div>';
+      }).join('');
+    }
+    if (latest) {
+      html += '<div class="inj-card">' +
+        '<div class="ph-name">最近一次实机注入样本 · ' + esc(latest.tool || p.key) + '</div>' +
+        '<div class="inj-meta"><span>时间 ' + esc(relTime(latest.at)) + '</span><span>长度 ' + fmt(latest.chars) + ' 字符</span></div>' +
+        '<pre class="inj-preview">' + esc(latest.preview || latest.text || '') + '</pre>' +
+      '</div>';
+    } else {
+      html += '<div class="inj-card"><div class="ph-name">实机注入样本</div>' +
+        '<div class="ph-desc">暂无该提示词的最近注入记录。运行一次对应 MCP 工具后，这里会自动展示真实拼装后的提示词片段。</div></div>';
+    }
+    phList.innerHTML = html;
+  }
+
+  const sgSlot = $('#styleGuideSlot');
+  if (sgSlot) {
+    const sg = promptByKey('style_guide');
+    if (p.key !== 'style_guide' && (p.required || []).indexOf('style_guide') >= 0 && sg) {
+      sgSlot.innerHTML = '<div class="sg-editor">' +
+        '<h4>🎨 联动编辑 · {style_guide}（rules/style_guide.md）</h4>' +
+        '<textarea class="textarea sg-textarea" id="sgInlineText" spellcheck="false">' + esc(sg.text || '') + '</textarea>' +
+        '<div class="editor-actions" style="margin-top:7px">' +
+          '<button class="btn sm primary" type="button" data-act="sg-save">💾 单独保存文风总纲</button>' +
+          '<button class="btn sm ghost" type="button" data-act="select-prompt" data-prompt="style_guide">全屏打开</button>' +
+        '</div></div>';
+    } else {
+      sgSlot.innerHTML = '';
+    }
+  }
+
+  $('#editorTitle').textContent = p.title + ' · rules/' + p.path;
+  $('#editorMeta').innerHTML = '<span class="badge">' + (p.valid ? '✓ 占位符有效' : '⚠ 校验异常') + '</span>';
+  const ta = $('#promptTemplate');
+  if (ta) ta.value = currentText;
+  $('#promptChars').textContent = fmt(currentText.length) + ' 字符';
+  validateCurrentPrompt();
+}
+
+async function validateCurrentPrompt() {
+  const key = S.promptKey;
+  const ta = $('#promptTemplate');
+  const box = $('#promptValidate');
+  const saveBtn = $('#promptSaveBtn');
+  if (!key || !ta || !box) return;
+  try {
+    const res = await post('/api/prompts/validate', { key: key, text: ta.value });
+    const lines = [];
+    if (res.ok) {
+      lines.push('<div class="v-line ok">✓ 校验通过：所有必需占位符完整且花括号配对正确（' + fmt(res.chars) + ' 字符）。</div>');
+    }
+    (res.errors || []).forEach((e) => lines.push('<div class="v-line err">✕ ' + esc(e) + '</div>'));
+    (res.warnings || []).forEach((w) => lines.push('<div class="v-line warn">⚠ ' + esc(w) + '</div>'));
+    box.innerHTML = lines.join('') || '<div class="v-line ok">✓ 校验通过</div>';
+    if (saveBtn) saveBtn.disabled = !res.ok;
+  } catch (e) {
+    box.innerHTML = '<div class="v-line err">校验失败：' + esc(e.message) + '</div>';
+    if (saveBtn) saveBtn.disabled = true;
+  }
+}
+
+async function saveCurrentPrompt() {
+  const key = S.promptKey;
+  const ta = $('#promptTemplate');
+  if (!key || !ta) return;
+  const btn = $('#promptSaveBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+  try {
+    await post('/api/prompts/save', { key: key, text: ta.value });
+    S.promptEdits.delete(key);
+    markDirty('prompt:' + key, false);
+    toast('提示词已写回 rules/：' + key, 'ok');
+    await syncRevision();
+    await loadPrompts();
+  } catch (e) {
+    toast('保存失败：' + e.message, 'err');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '💾 保存到 rules/'; }
+  }
+}
+
+async function saveStyleGuideInline() {
+  const ta = $('#sgInlineText');
+  if (!ta) return;
+  try {
+    await post('/api/prompts/save', { key: 'style_guide', text: ta.value });
+    toast('文风总纲 rules/style_guide.md 已保存', 'ok');
+    await syncRevision();
+    await loadPrompts();
+  } catch (e) {
+    toast('保存失败：' + e.message, 'err');
+  }
+}
+
+function resetCurrentPrompt() {
+  const p = promptByKey(S.promptKey);
+  if (!p) return;
+  S.promptEdits.delete(p.key);
+  markDirty('prompt:' + p.key, false);
+  renderPromptQuickBar();
+  renderPromptEditor();
+  toast('已还原未保存的编辑', 'ok');
+}
+
+/* ------------------------------- modals ------------------------------- */
+
+function openModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.classList.add('open');
+}
+function closeModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.classList.remove('open');
+}
+
+function readFilesAsText(fileList, allowExt) {
+  const list = Array.from(fileList || []);
+  const jobs = list.map((file) => new Promise((resolve) => {
+    const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+    if (allowExt && allowExt.indexOf(ext) < 0) {
+      toast('不支持的文件格式：' + file.name, 'err');
+      resolve(null);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name, size: file.size, content: String(reader.result || '') });
+    reader.onerror = () => { toast('读取文件失败：' + file.name, 'err'); resolve(null); };
+    reader.readAsText(file, 'utf-8');
+  }));
+  return Promise.all(jobs).then((rows) => rows.filter(Boolean));
+}
+
+function openTermImport(defaultStore) {
+  if (defaultStore && $('#termStore')) $('#termStore').value = defaultStore;
+  S.termFiles = [];
+  S.termPreviewData = null;
+  $('#termPaste').value = '';
+  $('#termPreview').innerHTML = '';
+  $('#termCommitBtn').disabled = true;
+  $('#termImportHint').textContent = '先「解析预览」，确认统计无误后再落盘。';
+  renderTermFileChips();
+  openModal('termImportModal');
+}
+
+function renderTermFileChips() {
+  const box = $('#termFiles');
+  if (!box) return;
+  box.innerHTML = S.termFiles.map((f, i) =>
+    '<span class="file-chip">' + esc(f.name) + ' · ' + bytes(f.size) +
+    '<button type="button" data-act="rm-term-file" data-idx="' + i + '" title="移除">×</button></span>'
+  ).join('');
+}
+
+function buildTermPayloads() {
+  const items = [];
+  S.termFiles.forEach((f) => {
+    if (f.content.trim()) items.push({ name: f.name, payload: f.content });
+  });
+  const paste = ($('#termPaste') ? $('#termPaste').value : '').trim();
+  if (paste) items.push({ name: '粘贴文本', payload: paste });
+  return items;
+}
+
+async function runTermImport(dryRun) {
+  const payloads = buildTermPayloads();
+  if (!payloads.length) {
+    toast('请先选择词库文件或粘贴多行文本', 'err');
+    return;
+  }
+  const targetStore = $('#termStore').value;
+  const conflictMode = $('#termConflict').value;
+  const defaultCategory = $('#termCategory').value;
+  const btn = dryRun ? $('#termPreviewBtn') : $('#termCommitBtn');
+  if (btn) btn.disabled = true;
+  try {
+    let total = 0, added = 0, updated = 0, skipped = 0, aliasesAdded = 0;
+    const preview = [];
+    const warnings = [];
+    const formats = [];
+    for (let i = 0; i < payloads.length; i++) {
+      const p = payloads[i];
+      const res = await post('/api/import/terms', {
+        payload: p.payload,
+        target_store: targetStore,
+        conflict_mode: conflictMode,
+        default_category: defaultCategory,
+        dry_run: !!dryRun,
+        doc_name: p.name
+      });
+      total += Number(res.total || 0);
+      added += Number(res.added || 0);
+      updated += Number(res.updated || 0);
+      skipped += Number(res.skipped || 0);
+      aliasesAdded += Number(res.aliases_added || 0);
+      if (res.format && formats.indexOf(res.format) < 0) formats.push(res.format);
+      (res.preview || []).forEach((row) => { if (preview.length < 30) preview.push(row); });
+      (res.warnings || []).forEach((w) => warnings.push(w));
+    }
+    if (dryRun) {
+      S.termPreviewData = { total, added, updated, skipped, aliasesAdded };
+      let html = '<div class="prev-summary">' +
+        '<span>解析完成：共 <b>' + fmt(total) + '</b> 条</span>' +
+        '<div class="prev-chips">' +
+          '<span class="mini-chip act-added">＋ 新增 ' + fmt(added) + '</span>' +
+          '<span class="mini-chip act-updated">↻ 更新 ' + fmt(updated) + '</span>' +
+          '<span class="mini-chip act-skipped">· 跳过 ' + fmt(skipped) + '</span>' +
+          (aliasesAdded ? '<span class="mini-chip act-merged">别称 +' + fmt(aliasesAdded) + '</span>' : '') +
+          '<span class="mini-chip">' + esc(formats.join(' / ') || 'text') + '</span>' +
+        '</div></div>';
+      if (warnings.length) {
+        html += '<div class="warn-list" style="margin-top:8px">' + warnings.slice(0, 6).map((w) =>
+          '<div class="warn-item soft"><span class="code">提示</span><span>' + esc(w) + '</span></div>').join('') + '</div>';
+      }
+      if (preview.length) {
+        html += '<div class="table-wrap" style="margin-top:8px"><table class="table"><thead><tr>' +
+          '<th>动作</th><th>分类</th><th>原词</th><th>译名</th><th>备注 / 关联</th></tr></thead><tbody>' +
+          preview.map((r) => {
+            const actCls = 'act-' + (r.action || 'added');
+            const actTxt = ({ added: '新增', updated: '更新', skipped: '跳过', merged: '合并' })[r.action] || r.action;
+            const extra = [r.note, (r.related || []).join('、'), (r.aliases || []).join('、')].filter(Boolean).join(' · ');
+            return '<tr><td class="' + actCls + '">' + esc(actTxt) + '</td><td>' + esc(r.category) +
+              '</td><td>' + esc(r.src) + '</td><td>' + esc(r.target || '—') + '</td><td>' + esc(extra || '—') + '</td></tr>';
+          }).join('') + '</tbody></table></div>';
+      }
+      $('#termPreview').innerHTML = html;
+      $('#termCommitBtn').disabled = total === 0;
+      $('#termImportHint').textContent = total ? ('确认后将写入：' + (targetStore === 'release' ? '权威词库（release）' : '待确认草稿（staging）')) : '未解析出有效词条';
+    } else {
+      toast('词库导入完成：新增 ' + added + ' · 更新 ' + updated + ' · 跳过 ' + skipped, 'ok');
+      closeModal('termImportModal');
+      await syncRevision();
+      S.tabLoaded.staging = false;
+      S.tabLoaded.release = false;
+      S.tabLoaded.progress = false;
+      await loadTab(S.tab);
+    }
+  } catch (e) {
+    toast((dryRun ? '解析失败：' : '导入失败：') + e.message, 'err');
+  } finally {
+    if (btn) btn.disabled = dryRun ? false : !(S.termPreviewData && S.termPreviewData.total > 0);
+  }
+}
+
+async function openInboxModal(defaultTarget) {
+  if (defaultTarget && $('#inboxTarget')) $('#inboxTarget').value = defaultTarget;
+  S.inboxFiles = [];
+  renderInboxFileChips();
+  $('#inboxUploadBtn').disabled = true;
+  openModal('inboxModal');
+  await refreshInbox();
+}
+
+function renderInboxFileChips() {
+  const box = $('#inboxFiles');
+  if (!box) return;
+  box.innerHTML = S.inboxFiles.map((f, i) =>
+    '<span class="file-chip">' + esc(f.name) + ' · ' + bytes(f.size) +
+    '<button type="button" data-act="rm-inbox-file" data-idx="' + i + '" title="移除">×</button></span>'
+  ).join('');
+  const btn = $('#inboxUploadBtn');
+  if (btn) btn.disabled = S.inboxFiles.length === 0;
+}
+
+async function refreshInbox() {
+  try {
+    const data = await api('/api/inbox');
+    S.inbox = data;
+    const renderCol = (info, countSel, listSel) => {
+      const files = (info && info.files) || [];
+      $(countSel).textContent = fmt(files.length);
+      $(listSel).innerHTML = files.length
+        ? files.map((f) => '<div class="inbox-file"><span class="nm" title="' + esc(f.relative || f.name) + '">' +
+            esc(f.relative || f.name) + '</span><span class="sz">' + bytes(f.size) + '</span></div>').join('')
+        : '<div class="hint">暂无文件</div>';
+    };
+    renderCol(data.to_extract, '#inboxExtractCount', '#inboxExtractFiles');
+    renderCol(data.to_translate, '#inboxTranslateCount', '#inboxTranslateFiles');
+  } catch (e) {
+    toast('刷新收件箱失败：' + e.message, 'err');
+  }
+}
+
+async function uploadInbox() {
+  if (!S.inboxFiles.length) return;
+  const btn = $('#inboxUploadBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '上传中…'; }
+  try {
+    const res = await post('/api/inbox/upload', {
+      target: $('#inboxTarget').value,
+      files: S.inboxFiles.map((f) => ({ name: f.name, content: f.content })),
+      overwrite: !!$('#inboxOverwrite').checked
+    });
+    toast('已上传 ' + res.count + ' 个原稿到「' + (res.label || res.target) + '」', 'ok');
+    S.inboxFiles = [];
+    renderInboxFileChips();
+    await syncRevision();
+    await refreshInbox();
+  } catch (e) {
+    toast('上传失败：' + e.message, 'err');
+  } finally {
+    if (btn) { btn.textContent = '上传'; btn.disabled = S.inboxFiles.length === 0; }
+  }
+}
+
+/* ----------------------------- card helpers ----------------------------- */
+
+function rerenderCard(key) {
+  const card = $('[data-card="' + key + '"]');
+  const seed = S.seeds.get(key);
+  if (!card || !seed) return;
+  const mode = key.indexOf('draft:') === 0 ? 'draft' : 'release';
+  const tmp = document.createElement('div');
+  tmp.innerHTML = renderTermCard(seed, mode);
+  if (tmp.firstElementChild) card.replaceWith(tmp.firstElementChild);
+}
+
+function handleCardAction(act, btn, card) {
+  const key = card.dataset.card;
+  const seed = S.seeds.get(key);
+  if (!seed) return;
+  const u = uiFor(key);
+  const w = workFor(key, seed);
+  if (act === 'edit-src') {
+    u.editSrc = !u.editSrc;
+    rerenderCard(key);
+    const inp = $('[data-card="' + key + '"] .src-input');
+    if (inp) inp.focus();
+    return;
+  }
+  if (act === 'save-card') { performSave(key); return; }
+  if (act === 'del-card') {
+    if (!btn.dataset.armed) {
+      btn.dataset.armed = '1';
+      btn.textContent = '确认删除？';
+      setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = '🗑️ 删除'; } }, 3800);
+      return;
+    }
+    delete btn.dataset.armed;
+    performDelete(key);
+    return;
+  }
+  if (act === 'set-cat') {
+    const cat = btn.dataset.cat;
+    if (cat && w.category !== cat) {
+      w.category = cat;
+      markDirty(key, true);
+      rerenderCard(key);
+    }
+    return;
+  }
+  if (act === 'toggle-amb') {
+    w.ambiguous = !w.ambiguous;
+    if (!w.ambiguous) w.ambiguous_reason = '';
+    markDirty(key, true);
+    rerenderCard(key);
+    return;
+  }
+  if (act === 'open-note') {
+    u.noteOpen = true;
+    rerenderCard(key);
+    const ta = $('[data-card="' + key + '"] .note-textarea');
+    if (ta) ta.focus();
+    return;
+  }
+  if (act === 'toggle-ctx') {
+    u.ctxOpen = !u.ctxOpen;
+    rerenderCard(key);
+    return;
+  }
+  if (act === 'rel-del') {
+    const idx = Number(btn.dataset.idx);
+    if (isFinite(idx) && Array.isArray(w.related)) {
+      w.related.splice(idx, 1);
+      markDirty(key, true);
+      rerenderCard(key);
+    }
+    return;
+  }
+  if (act === 'alias-tray') {
+    u.aliasTray = !u.aliasTray;
+    u.aliasEdit = -1;
+    rerenderCard(key);
+    return;
+  }
+  if (act === 'alias-edit') {
+    u.aliasTray = true;
+    u.aliasEdit = Number(btn.dataset.idx);
+    rerenderCard(key);
+    return;
+  }
+  if (act === 'alias-cancel') {
+    u.aliasTray = false;
+    u.aliasEdit = -1;
+    rerenderCard(key);
+    return;
+  }
+  if (act === 'alias-del') {
+    const idx = Number(btn.dataset.idx);
+    if (isFinite(idx) && Array.isArray(w.aliases)) {
+      w.aliases.splice(idx, 1);
+      markDirty(key, true);
+      rerenderCard(key);
+    }
+    return;
+  }
+  if (act === 'alias-confirm') {
+    const tray = card.querySelector('[data-alias-tray]');
+    const src = tray && tray.querySelector('[data-alias="src"]') ? tray.querySelector('[data-alias="src"]').value.trim() : '';
+    const target = tray && tray.querySelector('[data-alias="target"]') ? tray.querySelector('[data-alias="target"]').value.trim() : '';
+    const kind = tray && tray.querySelector('[data-alias="kind"]') ? tray.querySelector('[data-alias="kind"]').value : '简称';
+    if (!src) { toast('请填写日文别称', 'err'); return; }
+    if (!Array.isArray(w.aliases)) w.aliases = [];
+    const entry = { src, target, kind };
+    if (u.aliasEdit >= 0 && u.aliasEdit < w.aliases.length) w.aliases[u.aliasEdit] = entry;
+    else w.aliases.push(entry);
+    u.aliasTray = false;
+    u.aliasEdit = -1;
+    markDirty(key, true);
+    rerenderCard(key);
+    return;
+  }
+  if (act === 'merge') {
+    u.mergeOpen = !u.mergeOpen;
+    rerenderCard(key);
+    return;
+  }
+  if (act === 'merge-cancel') {
+    u.mergeOpen = false;
+    rerenderCard(key);
+    return;
+  }
+  if (act === 'merge-confirm') {
+    mergeDraft(key);
+    return;
+  }
+}
+
+/* ----------------------------- event wiring ----------------------------- */
+
+const debouncedStaging = debounce(() => loadStaging(), 240);
+const debouncedRelease = debounce(() => { S.release.page = 1; loadRelease(); }, 240);
+const debouncedPromptValidate = debounce(() => validateCurrentPrompt(), 360);
+const unitSaveTimers = new Map();
+
+function bindDropzone(dzSel, inputSel, allowExt, onFiles) {
+  const dz = $(dzSel);
+  const inp = $(inputSel);
+  if (!dz || !inp) return;
+  dz.addEventListener('click', () => inp.click());
+  dz.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } });
+  inp.addEventListener('change', async () => {
+    const files = await readFilesAsText(inp.files, allowExt);
+    inp.value = '';
+    if (files.length) onFiles(files);
+  });
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    dz.classList.remove('drag');
+    const files = await readFilesAsText(e.dataTransfer && e.dataTransfer.files, allowExt);
+    if (files.length) onFiles(files);
+  });
+}
+
+function bindEvents() {
+  document.addEventListener('click', async (e) => {
+    const tabBtn = e.target.closest('.tab[data-tab]');
+    if (tabBtn) { switchTab(tabBtn.dataset.tab); return; }
+
+    const relCatBtn = e.target.closest('[data-rel-cat]');
+    if (relCatBtn) {
+      const cat = relCatBtn.dataset.relCat;
+      if (cat && cat !== S.release.category) {
+        S.release.category = cat;
+        S.release.page = 1;
+        $$('[data-rel-cat]').forEach((b) => b.classList.toggle('on', b.dataset.relCat === cat));
+        loadRelease();
+      }
+      return;
+    }
+
+    const panelBtn = e.target.closest('.panel-btn[data-panel]');
+    if (panelBtn) {
+      const p = panelBtn.dataset.panel;
+      S.trans.panel = p;
+      $$('.panel-btn').forEach((b) => b.classList.toggle('on', b.dataset.panel === p));
+      $('#panelAudit').hidden = p !== 'audit';
+      $('#panelProfile').hidden = p !== 'profile';
+      if (p === 'audit') renderAudit(); else renderProfile();
+      return;
+    }
+
+    const flowNode = e.target.closest('.flow-node[data-node]');
+    if (flowNode) { selectFlowNode(flowNode.dataset.node); return; }
+
+    const modalBg = e.target.classList && e.target.classList.contains('modal') ? e.target : null;
+    if (modalBg) { closeModal(modalBg.id); return; }
+
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const act = btn.dataset.act;
+    if (act === 'sel') return;
+
+    const card = btn.closest('[data-card]');
+    if (card && [
+      'edit-src', 'save-card', 'del-card', 'set-cat', 'toggle-amb', 'open-note',
+      'toggle-ctx', 'rel-del', 'alias-tray', 'alias-edit', 'alias-cancel',
+      'alias-del', 'alias-confirm', 'merge', 'merge-cancel', 'merge-confirm'
+    ].indexOf(act) >= 0) {
+      handleCardAction(act, btn, card);
+      return;
+    }
+
+    switch (act) {
+      case 'manual-refresh': manualRefresh(); break;
+      case 'banner-refresh': bannerRefresh(); break;
+      case 'banner-dismiss': hideBanner(); break;
+      case 'open-inbox': openInboxModal(btn.dataset.target || 'to_extract'); break;
+      case 'open-term-import': openTermImport(btn.dataset.store || 'staging'); break;
+      case 'close-modal': closeModal(btn.dataset.modal); break;
+      case 'copy':
+        if (navigator.clipboard && btn.dataset.copy) {
+          navigator.clipboard.writeText(btn.dataset.copy).then(() => toast('已复制：' + btn.dataset.copy, 'ok')).catch(() => {});
+        }
+        break;
+      case 'task-checkup': jumpToCheckup(btn.dataset.id); break;
+      case 'task-trans': jumpToTranslationDoc(btn.dataset.id); break;
+      case 'task-del': deleteTask(btn.dataset.id, btn); break;
+      case 'st-add': $('#stAddPanel').hidden = !$('#stAddPanel').hidden; break;
+      case 'st-add-submit': addStagingCandidate(); break;
+      case 'st-refresh': loadStaging(); break;
+      case 'st-approve-selected': batchSetStatus('approved'); break;
+      case 'st-ignore-selected': batchSetStatus('ignored'); break;
+      case 'st-clear-selected': S.selected.clear(); renderStaging(); break;
+      case 'publish': publishStaging(); break;
+      case 'close-add':
+        if ($('#stAddPanel')) $('#stAddPanel').hidden = true;
+        if ($('#relAddPanel')) $('#relAddPanel').hidden = true;
+        break;
+      case 'rel-add-character': openRelAdd('character'); break;
+      case 'rel-add-term': openRelAdd('term'); break;
+      case 'rel-add-submit': submitRelAdd(); break;
+      case 'rel-export': exportReleasePage(); break;
+      case 'rel-page':
+        S.release.page = Math.max(1, S.release.page + Number(btn.dataset.dir || 0));
+        loadRelease();
+        break;
+      case 'trans-refresh': loadTranslations(); break;
+      case 'doc-open': openDoc(btn.dataset.doc); break;
+      case 'doc-reload': if (S.trans.docName) openDoc(S.trans.docName, S.trans.panel); break;
+      case 'doc-confirm': confirmAll(); break;
+      case 'group-confirm': confirmGroup(btn.dataset.group); break;
+      case 'unit-save': saveUnit(btn.dataset.id, false); break;
+      case 'unit-confirm': saveUnit(btn.dataset.id, true); break;
+      case 'flow-reset': S.promptNode = ''; renderFlowHighlight(); break;
+      case 'select-prompt': selectPrompt(btn.dataset.prompt); break;
+      case 'node-jump-prompt': selectPrompt(btn.dataset.prompt); break;
+      case 'node-jump-tab': switchTab(btn.dataset.targetTab); break;
+      case 'toggle-contract': {
+        const cardEl = $('#contractCard');
+        const open = cardEl.classList.toggle('open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        break;
+      }
+      case 'prompt-save': saveCurrentPrompt(); break;
+      case 'prompt-validate': validateCurrentPrompt(); break;
+      case 'prompt-reset': resetCurrentPrompt(); break;
+      case 'sg-save': saveStyleGuideInline(); break;
+      case 'term-parse': runTermImport(true); break;
+      case 'term-commit': runTermImport(false); break;
+      case 'rm-term-file':
+        S.termFiles.splice(Number(btn.dataset.idx), 1);
+        renderTermFileChips();
+        $('#termCommitBtn').disabled = true;
+        break;
+      case 'inbox-refresh': refreshInbox(); break;
+      case 'inbox-upload': uploadInbox(); break;
+      case 'rm-inbox-file':
+        S.inboxFiles.splice(Number(btn.dataset.idx), 1);
+        renderInboxFileChips();
+        break;
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    const fieldEl = e.target.closest('[data-card] [data-field]');
+    if (fieldEl) {
+      const card = fieldEl.closest('[data-card]');
+      const key = card.dataset.card;
+      const seed = S.seeds.get(key);
+      if (seed) {
+        const w = workFor(key, seed);
+        w[fieldEl.dataset.field] = fieldEl.value;
+        markDirty(key, true);
+      }
+      return;
+    }
+    const unitTa = e.target.closest('[data-unit-input]');
+    if (unitTa) {
+      const id = unitTa.dataset.unitInput;
+      markDirty('tr:' + S.trans.docName + ':' + id, true);
+      setSaveState(id, '编辑中…', '');
+      clearTimeout(unitSaveTimers.get(id));
+      unitSaveTimers.set(id, setTimeout(() => saveUnit(id, false), 900));
+      return;
+    }
+    if (e.target.id === 'stSearch') {
+      S.stFilter.keyword = e.target.value.trim();
+      debouncedStaging();
+      return;
+    }
+    if (e.target.id === 'relSearch') {
+      S.release.keyword = e.target.value.trim();
+      debouncedRelease();
+      return;
+    }
+    if (e.target.id === 'promptTemplate') {
+      const key = S.promptKey;
+      S.promptEdits.set(key, e.target.value);
+      markDirty('prompt:' + key, true);
+      $('#promptChars').textContent = fmt(e.target.value.length) + ' 字符';
+      renderPromptQuickBar();
+      debouncedPromptValidate();
+      return;
+    }
+    if (e.target.id === 'termPaste') {
+      $('#termCommitBtn').disabled = true;
+    }
+  });
+
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.dataset && el.dataset.act === 'sel') {
+      const id = el.dataset.id;
+      if (el.checked) S.selected.add(id); else S.selected.delete(id);
+      renderStaging();
+      return;
+    }
+    if (el.id === 'stSelAll') {
+      const items = stagingItems();
+      items.forEach((it) => { if (el.checked) S.selected.add(it.id); else S.selected.delete(it.id); });
+      renderStaging();
+      return;
+    }
+    if (el.id === 'taskFilter') { S.taskFilter = el.value; renderProgress(); return; }
+    if (el.id === 'stStatus') { S.stFilter.status = el.value; loadStaging(); return; }
+    if (el.id === 'stCategory') { S.stFilter.category = el.value; loadStaging(); return; }
+    if (el.id === 'stGroup') { S.stFilter.group = !!el.checked; renderStaging(); return; }
+    if (el.id === 'relPageSize') { S.release.pageSize = Number(el.value) || 24; S.release.page = 1; loadRelease(); return; }
+    if (el.id === 'onlyWarn') { S.trans.onlyWarn = !!el.checked; renderUnits(); return; }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      $$('.modal.open').forEach((m) => closeModal(m.id));
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && S.tab === 'prompts' && document.activeElement && document.activeElement.id === 'promptTemplate') {
+      e.preventDefault();
+      saveCurrentPrompt();
+    }
+  });
+
+  bindDropzone('#termDrop', '#termFileInput', ['.json', '.csv', '.tsv', '.txt'], (files) => {
+    S.termFiles = S.termFiles.concat(files);
+    renderTermFileChips();
+    $('#termCommitBtn').disabled = true;
+  });
+  bindDropzone('#inboxDrop', '#inboxFileInput', ['.json', '.md', '.txt'], (files) => {
+    S.inboxFiles = S.inboxFiles.concat(files);
+    renderInboxFileChips();
+  });
+}
+
+function init() {
+  bindEvents();
+  pollRevision(false);
+  setInterval(() => { pollRevision(false); }, 2500);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+})();
+
 </script>
 </body>
 </html>
