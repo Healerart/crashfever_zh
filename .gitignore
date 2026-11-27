@@ -1,0 +1,31 @@
+# Python & uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.pytest_tmp*/
+.ruff_cache/
+
+# 个人运行态、草稿、任务与原稿（不污染公开同步仓库）
+input/to_extract/*
+!input/to_extract/.gitkeep
+input/to_translate/*
+!input/to_translate/.gitkeep
+data/staging/*
+!data/staging/.gitkeep
+data/tasks/*
+!data/tasks/.gitkeep
+data/runtime/*
+!data/runtime/.gitkeep
+output/translations/*
+!output/translations/.gitkeep
+
+# 临时/本地配置
+.env
+.env.*
+llm.config.json
+workspace.html
+*.log
+.DS_Store
+Thumbs.db

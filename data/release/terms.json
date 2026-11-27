@@ -1,0 +1,1640 @@
+[
+  {
+    "src": "カラーゲイン",
+    "target": "色珠恢复",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "关卡敌方状态机制（Color Gain）。消除指定特定颜色的色珠时，会为敌方恢复HP。规范译为【色珠恢复】。",
+    "status": "approved"
+  },
+  {
+    "src": "クロックダウン",
+    "target": "Count减少",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "官方区域机关机制（Area Gimmick）/敌方干扰技能。削减玩家消除色珠累加的 Count 计数（Count 用于普通攻击威力加成）。规范译为【Count减少】。",
+    "status": "approved"
+  },
+  {
+    "src": "スキルオーバーヒート",
+    "target": "技能过热",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "关卡恶劣机关。玩家每发动1次主动技能，队伍立即遭受巨额反噬伤害。官方统一规范译为【技能过热】。",
+    "status": "approved"
+  },
+  {
+    "src": "タップオーバーヒート",
+    "target": "点击过热",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "关卡恶劣机关。玩家每消耗1次点击步数，队伍就遭受一次高额真实伤害。官方统一规范译为【点击过热】。",
+    "status": "approved"
+  },
+  {
+    "src": "テンションエリア",
+    "target": "张力区",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "关卡机制。若爆弹或炸弹C珠（SCP）的爆风波及该区域，队伍将承受反噬伤害。",
+    "status": "approved"
+  },
+  {
+    "src": "ディメンションシールド",
+    "target": "因次盾",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面力场机制（Dimension Shield）。规范译为【因次盾】。",
+    "status": "approved"
+  },
+  {
+    "src": "フィーバー禁止",
+    "target": "禁止Fever",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "关卡恶劣限制。在指定回合或阶段内，全队无法进入Fever状态。规范译为【禁止Fever】。",
+    "status": "approved"
+  },
+  {
+    "src": "即死",
+    "target": "即死",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "关卡极端杀伤机制。命中时直接判定目标死亡或造成远超HP上限的毁灭伤害。规范译为【即死】。",
+    "status": "approved"
+  },
+  {
+    "src": "Cパネル生成短縮",
+    "target": "C珠生成缩短",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "官方全称机制（如利威尔、三笠、八神庵等实机原典）。降低生成C珠所需的连锁连线数门槛。规范译为【C珠生成缩短】。",
+    "status": "approved"
+  },
+  {
+    "src": "アクセルチェイン",
+    "target": "加速连锁",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "定向连锁机制（Accel Chain）。原典句式为「[色A]から[色B]のアクセルチェイン」，机制含义为点击颜色A为起点可连锁至颜色B。规范译为【加速连锁】（在具体效果句式中表述为【点击X连锁Y】或【从X连锁至Y】）。",
+    "status": "approved"
+  },
+  {
+    "src": "インサイト",
+    "target": "嘲讽",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "官方守护机制（Insight，俗称诱敌/嘲讽）。技能或被动触发后，敌方的单体或全体攻击将全部集中到自身身上。规范译为【嘲讽】。",
+    "note": "官方守护机制（Insight，俗称诱敌/嘲讽）。技能或被动触发后，敌方的单体或全体攻击将全部集中到自身身上。规范译为【嘲讽】。",
+    "status": "approved"
+  },
+  {
+    "src": "オーバーダメージ",
+    "target": "过量伤害",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "溢出伤害统计机制（Over Damage）。超出击杀敌人所需血量的额外伤害数值。规范译为【过量伤害】。",
+    "status": "approved"
+  },
+  {
+    "src": "カウンター",
+    "target": "反击",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "战斗受击反弹机制译为【反击】；日常前台柜台译为【柜台】。",
+    "note": "战斗受击反弹机制译为【反击】；日常前台柜台译为【柜台】。",
+    "status": "approved"
+  },
+  {
+    "src": "スキルターン",
+    "target": "技能回合",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "技能冷却数值。规范译为【技能回合】。",
+    "status": "approved"
+  },
+  {
+    "src": "スキル短縮",
+    "target": "缩短技能回合",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "减CD效果。规范译为【缩短技能回合】。",
+    "status": "approved"
+  },
+  {
+    "src": "タップ",
+    "target": "点击",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "步数机制译为【点击】；日常剧情动作译为【轻触】。",
+    "note": "步数机制译为【点击】；日常剧情动作译为【轻触】。",
+    "status": "approved"
+  },
+  {
+    "src": "タップ回数",
+    "target": "点击次数",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "步数机制。规范译为【点击次数】。",
+    "status": "approved"
+  },
+  {
+    "src": "ターゲット指定",
+    "target": "指定目标",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "官方集火机制（Target）。原典句式为「エネミーのアバターをタップすることでターゲット指定ができます」。点击敌方形象选定优先攻击的集火对象。规范译为【指定目标】（简称【锁定目标】）。",
+    "status": "approved"
+  },
+  {
+    "src": "ターン短縮",
+    "target": "缩短技能回合",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "减CD效果。规范译为【缩短技能回合】。",
+    "status": "approved"
+  },
+  {
+    "src": "ダメージ軽減",
+    "target": "伤害减免",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "核心减伤机制（Damage Reduction / Damage Mitigation）。按百分比减免受到的伤害。中文手游通用规范定名为【伤害减免】（简称【减伤】；官方多语言机翻曾混用为「伤害减轻」「伤害减少」）。",
+    "status": "approved"
+  },
+  {
+    "src": "チェイン",
+    "target": "连锁",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "连线消除机制。规范译为【连锁】。",
+    "note": "连线消除机制。规范译为【连锁】。",
+    "status": "approved"
+  },
+  {
+    "src": "ドロップ変換",
+    "target": "掉落转换",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "消歧规范：实机句式一律采用【将X转换为Y掉落】或【X以Y掉落】。严禁反向，箭头方向为 X ➔ Y（即原本掉落的X色珠被替换为Y掉落）。",
+    "note": "消歧规范：实机句式一律采用【将X转换为Y掉落】或【X以Y掉落】。严禁反向，箭头方向为 X ➔ Y（即原本掉落的X色珠被替换为Y掉落）。",
+    "status": "approved"
+  },
+  {
+    "src": "ハート",
+    "target": "心珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "【触发多条件分别消歧】\n· 条件1（战斗机制：色珠生成、掉落、消除、回复HP语境）➔ 必须译为：心珠；\n· 条件2（日常剧情：情感表达、心意传达、俘获心扉语境）➔ 译为：心。",
+    "note": "【触发多条件分别消歧】\n· 条件1（战斗机制：色珠生成、掉落、消除、回复HP语境）➔ 必须译为：心珠；\n· 条件2（日常剧情：情感表达、心意传达、俘获心扉语境）➔ 译为：心。",
+    "status": "approved"
+  },
+  {
+    "src": "バリア",
+    "target": "护盾",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "可抵挡指定数值伤害的额外防御壁障。官方统一规范译为【护盾】。",
+    "note": "可抵挡指定数值伤害的额外防御壁障。官方统一规范译为【护盾】。",
+    "status": "approved"
+  },
+  {
+    "src": "フィーバー",
+    "target": "Fever模式",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "核心机制。规范译为【Fever模式】。",
+    "note": "核心机制。规范译为【Fever模式】。",
+    "status": "approved"
+  },
+  {
+    "src": "フィーバーゲージ",
+    "target": "Fever能量",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "能量条机制。规范译为【Fever能量】。",
+    "status": "approved"
+  },
+  {
+    "src": "フィールド",
+    "target": "领域",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "关卡与主动技能展开的场地环境效果（Field）。如「フィールド：クローズド」（领域：封闭）。规范译为【领域】。",
+    "status": "approved"
+  },
+  {
+    "src": "マイナス効果",
+    "target": "负面效果",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "原典真实机制。指代攻击力DOWN、恢复力DOWN等所有减益状态总称（如“全てのマイナス効果を解除”）。官方统一规范译为【负面效果】。",
+    "status": "approved"
+  },
+  {
+    "src": "マルチカラーチェイン",
+    "target": "色珠连锁",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "官方被动能力分类机制（ability_categories 原典）。跨颜色连锁消除机制。规范译为【色珠连锁】。",
+    "status": "approved"
+  },
+  {
+    "src": "マルチチェイン",
+    "target": "色珠连锁",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "跨色连线机制。规范译为【色珠连锁】。",
+    "status": "approved"
+  },
+  {
+    "src": "リアクション",
+    "target": "反应",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "受击触发机制（Reaction）。角色受到敌人攻击时触发指定的反制或削弱效果。规范译为【反应】。",
+    "status": "approved"
+  },
+  {
+    "src": "レーザー",
+    "target": "激光消除",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "贯穿消除色珠机制译为【激光消除】；日常科幻武器译为【激光】。",
+    "note": "贯穿消除色珠机制译为【激光消除】；日常科幻武器译为【激光】。",
+    "status": "approved"
+  },
+  {
+    "src": "割合ダメージ",
+    "target": "比例伤害",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "伤害计算机制。按当前生命值或最大生命值的指定百分比扣除HP。规范译为【比例伤害】。",
+    "status": "approved"
+  },
+  {
+    "src": "固定ダメージ",
+    "target": "固定伤害",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "伤害计算机制。造成的伤害数值完全固定，不受攻防属性倍率影响。规范译为【固定伤害】。",
+    "status": "approved"
+  },
+  {
+    "src": "攻撃参加",
+    "target": "参与攻击",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "协同作战机制。使队伍中当前非先头行动的队员也能参与普通攻击输出。规范译为【参与攻击】。",
+    "status": "approved"
+  },
+  {
+    "src": "爆風強化",
+    "target": "爆风强化",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "核心战斗增益（Blast Boost）。扩大爆弹或炸弹C珠（SCP）爆炸波及范围。与【爆风削弱】严格对仗，规范统一定名为【爆风强化】。",
+    "status": "approved"
+  },
+  {
+    "src": "爆風軽減",
+    "target": "爆风削弱",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "战斗减益机制（Blast Reduction）。使爆弹或炸弹C珠（SCP）的爆炸物理波及范围缩小。与【爆风强化】严格对仗，统一规范定名为【爆风削弱】（官方繁中机翻曾照搬汉字「爆风减轻」，易与受击伤害减免混淆，特此正名）。",
+    "status": "approved"
+  },
+  {
+    "src": "解除不可",
+    "target": "不可解除",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "高频技能与机制修饰词。常以「解除不可[...]」形式出现在技能描述中，表示该状态无法被敌我任何技能驱散清除。规范译为【不可解除】。",
+    "note": "高频技能与机制修饰词。常以「解除不可[...]」形式出现在技能描述中，表示该状态无法被敌我任何技能驱散清除。规范译为【不可解除】。",
+    "status": "approved"
+  },
+  {
+    "src": "通常攻撃",
+    "target": "普通攻击",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "基础战斗输出机制。非技能、非C技的一般划线消除结算伤害。规范译为【普通攻击】。",
+    "status": "approved"
+  },
+  {
+    "src": "防御無視",
+    "target": "无视防御",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "伤害计算机制。常以「防御無視ダメージ」形式出现，伤害绕过敌方防御力数值进行结算。规范译为【无视防御】。",
+    "status": "approved"
+  },
+  {
+    "src": "CP無効",
+    "target": "C珠无效",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动/抗性能力。规范译为【C珠无效】。",
+    "status": "approved"
+  },
+  {
+    "src": "ウィルス",
+    "target": "病毒",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "【触发多条件分别消歧】\n· 条件1（战斗机制：每回合受到固定或百分比扣血的异常状态语境）➔ 必须译为：病毒状态；\n· 条件2（日常剧情：指代电脑病毒侵蚀或生物病毒语境）➔ 译为：病毒。",
+    "note": "【触发多条件分别消歧】\n· 条件1（战斗机制：每回合受到固定或百分比扣血的异常状态语境）➔ 必须译为：病毒状态；\n· 条件2（日常剧情：指代电脑病毒侵蚀或生物病毒语境）➔ 译为：病毒。",
+    "status": "approved"
+  },
+  {
+    "src": "オーバーヒール",
+    "target": "超量恢复",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "生命值超出上限恢复机制。规范译为【超量恢复】。",
+    "status": "approved"
+  },
+  {
+    "src": "スキルバインド",
+    "target": "技能封锁",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "关卡敌方控制机制。规范译为【技能封锁】。",
+    "status": "approved"
+  },
+  {
+    "src": "スリープ",
+    "target": "睡眠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "状态异常机制。规范译为【睡眠】。",
+    "status": "approved"
+  },
+  {
+    "src": "ハッキング",
+    "target": "骇入",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "核心异常状态。角色失控，不可发动技能且普攻受限。官方统一规范译为【骇入】（切忌译为黑客入侵）。",
+    "note": "核心异常状态。角色失控，不可发动技能且普攻受限。官方统一规范译为【骇入】（切忌译为黑客入侵）。",
+    "status": "approved"
+  },
+  {
+    "src": "パネル無効",
+    "target": "色珠无效",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动/抗性能力。规范译为【色珠无效】。",
+    "status": "approved"
+  },
+  {
+    "src": "プロテクト",
+    "target": "保护珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "【触发多条件分别消歧】\n· 条件1（战斗机制：盘面色珠被锁定保护、解除保护状态等盘面语境）➔ 必须译为：保护珠；\n· 条件2（日常剧情：指角色防护罩或护卫防御动作语境）➔ 译为：保护。",
+    "note": "【触发多条件分别消歧】\n· 条件1（战斗机制：盘面色珠被锁定保护、解除保护状态等盘面语境）➔ 必须译为：保护珠；\n· 条件2（日常剧情：指角色防护罩或护卫防御动作语境）➔ 译为：保护。",
+    "status": "approved"
+  },
+  {
+    "src": "ポイズン",
+    "target": "毒珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "【触发多条件分别消歧】\n· 条件1（战斗机制：色珠掉落、盘面转换、消除色珠等盘面语境）➔ 必须译为：毒珠；\n· 条件2（异常状态：角色自身所受持续掉血状态语境）➔ 译为：中毒；\n· 条件3（日常剧情：指代毒药、毒素道具语境）➔ 译为：毒。",
+    "note": "【触发多条件分别消歧】\n· 条件1（战斗机制：色珠掉落、盘面转换、消除色珠等盘面语境）➔ 必须译为：毒珠；\n· 条件2（异常状态：角色自身所受持续掉血状态语境）➔ 译为：中毒；\n· 条件3（日常剧情：指代毒药、毒素道具语境）➔ 译为：毒。",
+    "status": "approved"
+  },
+  {
+    "src": "暗闇",
+    "target": "黑暗",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "状态异常机制。规范译为【黑暗】。",
+    "status": "approved"
+  },
+  {
+    "src": "CBP",
+    "target": "破坏珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "Crash Break Panel缩写。规范译为【破坏珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "CP",
+    "target": "C珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "Crash Panel缩写。规范译为【C珠】。",
+    "note": "Crash Panel缩写。规范译为【C珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "SCP",
+    "target": "炸弹C珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "Special Crash Panel缩写。自带爆弹爆风轰炸效果的高阶C珠。官方统一规范译为【炸弹C珠】。",
+    "note": "Special Crash Panel缩写。自带爆弹爆风轰炸效果的高阶C珠。官方统一规范译为【炸弹C珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "お邪魔",
+    "target": "障碍珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "盘面机制译为【障碍珠】；剧情日常形容词（如お邪魔します）按语境译为【打扰】。",
+    "note": "盘面机制译为【障碍珠】；剧情日常形容词（如お邪魔します）按语境译为【打扰】。",
+    "status": "approved"
+  },
+  {
+    "src": "お邪魔パネル",
+    "target": "障碍珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "盘面色珠机制。规范译为【障碍珠】。",
+    "note": "盘面色珠机制。规范译为【障碍珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "ダメパネ",
+    "target": "伤害珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "「ダメージパネル」在技能紧凑排版中的专有片假名缩写，专有名词，固定译为【伤害珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "ダメージパネル",
+    "target": "伤害珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "盘面色珠机制。规范译为【伤害珠】。",
+    "note": "盘面色珠机制。规范译为【伤害珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "チャージパネル",
+    "target": "充能珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面色珠机制。规范译为【充能珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "ハッキングパネル",
+    "target": "骇入珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "盘面色珠机制。规范译为【骇入珠】。",
+    "note": "盘面色珠机制。规范译为【骇入珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "ハートパネル",
+    "target": "心珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "盘面色珠机制。规范译为【心珠】。",
+    "note": "盘面色珠机制。规范译为【心珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "パネル",
+    "target": "珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "盘面基础消除元素（Panel）。规范译为【珠】。",
+    "note": "盘面基础消除元素（Panel）。规范译为【珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "プロテクトパネル",
+    "target": "保护珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面色珠机制。规范译为【保护珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "ペイントパネル",
+    "target": "染色珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面特殊色珠（Paint Panel）。如「青ペイントパネル（CP）」。统一规范译为【染色珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "ボム",
+    "target": "爆弹",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "技能与名词规范译为【爆弹】；盘面色珠规范译为【爆弹珠】。",
+    "note": "技能与名词规范译为【爆弹】；盘面色珠规范译为【爆弹珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "ボムパネル",
+    "target": "爆弹珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面色珠机制。规范译为【爆弹珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "ポイズンパネル",
+    "target": "毒珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面色珠机制。规范译为【毒珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "マグネット",
+    "target": "磁力珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面色珠机制。规范译为【磁力珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "マグネットパネル",
+    "target": "磁力珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面色珠机制。规范译为【磁力珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "ロックパネル",
+    "target": "上锁珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面色珠机制（带倒数Count计数，归零破坏）。规范译为【上锁珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "ワームパネル",
+    "target": "蠕虫珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面色珠机制。规范译为【蠕虫珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "時限",
+    "target": "定时珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面机制译为【定时珠】；日常剧情时间限制译为【限时】。",
+    "status": "approved"
+  },
+  {
+    "src": "時限式ダメージパネル",
+    "target": "定时珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面色珠机制。规范译为【定时珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "超お邪魔パネル",
+    "target": "超障碍珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "高阶障碍色珠机制。需高等级被动【超障碍破坏】消除。规范译为【超障碍珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "超ハッキングパネル",
+    "target": "超骇入珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "高阶骇入色珠机制。需高等级被动【超骇入破坏】消除。规范译为【超骇入珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "超プロテクトパネル",
+    "target": "超保护珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "高阶实机色珠机制（出处如女王罗斯、恒续爱丽丝等技能原典）。需高等级能力【超保护破坏】消除。规范译为【超保护珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "超ポイズンパネル",
+    "target": "超毒珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "高阶毒色珠机制。需高等级被动【超毒珠破坏】消除。规范译为【超毒珠破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "お邪魔ブレイク",
+    "target": "障碍破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动能力。规范译为【障碍破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "ウィルス無効",
+    "target": "病毒无效",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动/抗性能力。规范译为【病毒无效】。",
+    "status": "approved"
+  },
+  {
+    "src": "キラー",
+    "target": "特攻",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "种族特攻技能译为【特攻】（例：神族特攻）；日常台词译为【杀手】。",
+    "note": "多义词。①技能机制语境（种族特攻/属性特攻，如ゴッドキラー）：译为【特攻】；②剧情/日常角色外号：译为【杀手】。",
+    "status": "approved"
+  },
+  {
+    "src": "クロックダウン軽減",
+    "target": "Count削减抗性",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动抗性能力（官方被动分类/纹章技能原典）。抵抗敌方区域机关或干扰技能「クロックダウン」对我方消除色珠 Count 计数的削减幅度。规范定名为【Count削减抗性】。",
+    "status": "approved"
+  },
+  {
+    "src": "スキルオーバーヒート軽減",
+    "target": "技能过热减伤",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动抗性能力。减免因发动主动技能产生反噬过热伤害（スキルオーバーヒートによって受けるダメージを軽減）。规范定名为【技能过热减伤】。",
+    "status": "approved"
+  },
+  {
+    "src": "タップオーバーヒート軽減",
+    "target": "点击过热减伤",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动抗性能力。减免因点击步数消耗产生反噬过热伤害（タップオーバーヒートによって受けるダメージを軽減）。规范定名为【点击过热减伤】。",
+    "status": "approved"
+  },
+  {
+    "src": "ダメージパネルブレイク",
+    "target": "伤害珠破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动能力。规范译为【伤害珠破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "ハッキング無効",
+    "target": "骇入无效",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动/抗性能力。规范译为【骇入无效】。",
+    "status": "approved"
+  },
+  {
+    "src": "パネル無効化耐性",
+    "target": "色珠无效耐性",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "抵抗关卡色珠无效减益的被动抗性能力。规范译为【色珠无效耐性】。",
+    "status": "approved"
+  },
+  {
+    "src": "プロテクトブレイク",
+    "target": "保护破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动能力。规范译为【保护破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "ポイズンブレイク",
+    "target": "毒珠破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动能力。规范译为【毒珠破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "ワームブレイク",
+    "target": "蠕虫破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动能力。规范译为【蠕虫破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "爆風軽減無効",
+    "target": "爆风削弱无效",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "核心被动抗性（Anti-Blast Reduction）。使自身或全队免疫敌方「爆风削弱」减益状态，保持爆弹原本爆炸范围。规范定名为【爆风削弱无效】（亦称【免疫爆风削弱】；旧机翻作「爆风减轻无效」）。",
+    "status": "approved"
+  },
+  {
+    "src": "状態異常耐性",
+    "target": "状态异常耐性",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "免疫或抵抗各类控制与负面状态的抗性能力。规范译为【状态异常耐性】。",
+    "status": "approved"
+  },
+  {
+    "src": "超お邪魔ブレイク",
+    "target": "超障碍破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "高等级被动能力，用于消除超障碍珠。规范译为【超障碍破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "超ハッキングブレイク",
+    "target": "超骇入破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "高等级被动能力，用于消除超骇入珠。规范译为【超骇入破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "超プロテクトブレイク",
+    "target": "超保护破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "高等级被动能力，用于消除超保护珠。规范译为【超保护破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "超ポイズンブレイク",
+    "target": "超毒珠破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "高等级被动能力，用于消除超毒珠。规范译为【超毒珠破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "CP生成短縮",
+    "target": "C珠生成缩短",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "实机最高频缩写（719次原典，如贞德、天照、卑弥呼等）。「Cパネル生成短縮」的高频缩写形式。规范定名为【C珠生成缩短】（亦作【CP生成缩短】）。",
+    "status": "approved"
+  },
+  {
+    "src": "スキルターン短縮",
+    "target": "缩短技能回合",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "主动/被动技能效果（Skill Turn Shorten）。减少角色技能发动所需的回合数（与「スキル短縮」「ターン短縮」同义）。规范译为【缩短技能回合】。",
+    "status": "approved"
+  },
+  {
+    "src": "クラッシュパネル",
+    "target": "C珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "C珠（Crash Panel）的完整日文全称，游戏中常缩写为「CP」或「Cパネル」。消除后可触发角色对应的C技能（Crash Skill）。规范译为【C珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "ハートボム",
+    "target": "心爆弹",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "特殊恢复型爆弹色珠（Heart Bomb）。引爆后除炸裂周围色珠外，可按恢复力比例恢复HP。规范译为【心爆弹】。",
+    "status": "approved"
+  },
+  {
+    "src": "ワーム",
+    "target": "蠕虫珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "【触发多条件分别消歧】\n· 条件1（战斗机制：盘面干扰色珠生成、转换、蠕虫破坏等盘面语境）➔ 必须译为：蠕虫珠；\n· 条件2（日常剧情：敌方名称或剧情对话指代虫类语境）➔ 译为：蠕虫。",
+    "note": "【触发多条件分别消歧】\n· 条件1（战斗机制：盘面干扰色珠生成、转换、蠕虫破坏等盘面语境）➔ 必须译为：蠕虫珠；\n· 条件2（日常剧情：敌方名称或剧情对话指代虫类语境）➔ 译为：蠕虫。",
+    "status": "approved"
+  },
+  {
+    "src": "特殊パネル",
+    "target": "特殊珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面色珠分类统称（Special Panel）。指代C珠、炸弹C珠、爆弹及各类机关色珠等非普通基础色珠的统称（常见于「特殊パネル以外を変換」）。规范译为【特殊珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "融合パネル",
+    "target": "融合珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "高阶专属盘面机制色珠（Fusion Panel）。配置于盘面后可融合吸收周围色珠，并在启动时触发破坏或强化效果。规范译为【融合珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "属性パネル",
+    "target": "属性珠",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "盘面色珠分类统称（Attribute Panel）。指红、绿、黄、蓝四色基础属性色珠的统称。规范译为【属性珠】。",
+    "note": "盘面色珠分类统称（Attribute Panel）。指红、绿、黄、蓝四色基础属性色珠的统称。规范译为【属性珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "先頭",
+    "target": "首位",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "战斗顺位与触发条件术语（Front / Lead Unit）。指当前行动回合处于队伍最前排领头行动的角色（常见于「自身が先頭の時」= 自身处于首位时，切勿直译为“前头”）。规范译为【首位】。",
+    "note": "战斗顺位与触发条件术语（Front / Lead Unit）。指当前行动回合处于队伍最前排领头行动的角色（常见于「自身が先頭の時」= 自身处于首位时，切勿直译为“前头”）。规范译为【首位】。",
+    "status": "approved"
+  },
+  {
+    "src": "ユニットスキル",
+    "target": "角色技能",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "战斗核心系统术语（Unit Skill）。指角色技能回合就绪后可主动点击发动的技能（区别于C技能与被动能力）。规范译为【角色技能】。",
+    "status": "approved"
+  },
+  {
+    "src": "ポリゴン",
+    "target": "晶石",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "CrashFever 游戏核心专有代币（Polygon）。用于扭蛋抽卡、恢复体力与扩充背包，严禁按字面直译为“多边形”。规范译为【晶石】。",
+    "note": "CrashFever 游戏核心专有代币（Polygon）。用于扭蛋抽卡、恢复体力与扩充背包，严禁按字面直译为“多边形”。规范译为【晶石】。",
+    "status": "approved"
+  },
+  {
+    "src": "タップ回数UP",
+    "target": "点击次数提升",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "步数增益机制（原典1,513次，常带具体数字如「タップ回数1UP」）。增加角色行动回合可点击消除色珠的次数。规范译为【点击次数提升】。",
+    "status": "approved"
+  },
+  {
+    "src": "タップ数UP",
+    "target": "点击次数提升",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "官方被动分类标准简称（原典752次，「タップ回数UP」的紧凑写法）。规范译为【点击次数提升】。",
+    "status": "approved"
+  },
+  {
+    "src": "タップUP",
+    "target": "点击次数提升",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "紧凑技能/被动名中的高频省略写法（如「タップ1UP」「ダメパブレイク9 タップUP」），省略了「回数」二字，严禁漏译“次数”直译为“点击提升”。规范译为【点击次数提升】。",
+    "status": "approved"
+  },
+  {
+    "src": "CPドロップ",
+    "target": "C珠掉落",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面掉落机制（原典399次，常带数量如「CP(大)ドロップ3」）。使C珠按指定数量或概率从盘面掉落。规范译为【C珠掉落】（动宾语境可译为【掉落C珠】）。",
+    "status": "approved"
+  },
+  {
+    "src": "SCPドロップ",
+    "target": "炸弹C珠掉落",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面掉落机制（原典318次，常带尺寸与数量如「SCP(大)ドロップ3」「SCP(特大)ドロップ1」）。使炸弹C珠从盘面掉落。规范译为【炸弹C珠掉落】（动宾语境可译为【掉落炸弹C珠】）。",
+    "status": "approved"
+  },
+  {
+    "src": "パネルドロップ",
+    "target": "色珠掉落",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "官方被动能力分类第31类核心词根（原典5,337次）。控制特定色珠掉落的机制统称。规范译为【色珠掉落】。",
+    "status": "approved"
+  },
+  {
+    "src": "ボムドロップ",
+    "target": "爆弹掉落",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面掉落机制（原典329次）。使爆弹珠从盘面额外掉落。规范译为【爆弹掉落】。",
+    "status": "approved"
+  },
+  {
+    "src": "ドロップ",
+    "target": "掉落",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "盘面核心基础动作（Drop，原典32,472次）。指消除色珠后新色珠从上方补充落入盘面。规范译为【掉落】。",
+    "status": "approved"
+  },
+  {
+    "src": "ダメパネブレイク",
+    "target": "伤害珠破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "「ダメージパネルブレイク」的官方最高频简称（原典225次，如「ダメパネブレイク付与」「ダメパネブレイク10」）。规范译为【伤害珠破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "ダメパブレイク",
+    "target": "伤害珠破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "「ダメージパネルブレイク」在带数量被动名中的官方二级简称（原典50次，如「ダメパブレイク15 右隣スキル1短縮」）。规范译为【伤害珠破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "ダメブレ",
+    "target": "伤害珠破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "「ダメージパネルブレイク」在紧凑被动名中的官方四字简称（原典20次，如「ダメブレ10」）。规范译为【伤害珠破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "プロブレ",
+    "target": "保护破坏",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "「プロテクトブレイク」在紧凑被动名中的官方四字简称（原典79次，如「プロブレ30 スキル短縮」）。规范译为【保护破坏】。",
+    "note": "「プロテクトブレイク」在紧凑被动名中的官方四字简称（原典79次，如「プロブレ30 スキル短縮」）。规范译为【保护破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "時限式ブレイク",
+    "target": "定时珠破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动能力（原典29次）。既指位于首位时可直接点击破坏定时珠（時限式ダメージパネル）的破障能力，也用于「時限式ブレイク9」等计数触发条件。规范译为【定时珠破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "ハッキングブレイク",
+    "target": "骇入珠破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动能力词根（原典29次，常见于「ハッキングブレイク10」等单回合破坏指定数量骇入珠触发效果）。规范译为【骇入珠破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "パネルブレイク",
+    "target": "色珠破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动计数触发机制（原典467次，常见于「パネルブレイク30」= 单回合破坏30个以上色珠时触发）。规范译为【色珠破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "CPブレイク",
+    "target": "C珠破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动计数触发机制（原典167次，常见于「CPブレイク15」= 单回合破坏15个以上C珠时触发）。规范译为【C珠破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "ボムブレイク",
+    "target": "爆弹破坏",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "被动计数触发机制（原典92次，常见于「ボムブレイク10」= 单回合引爆/破坏10个以上爆弹时触发）。规范译为【爆弹破坏】。",
+    "status": "approved"
+  },
+  {
+    "src": "カウント",
+    "target": "Count",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "【触发多条件分别消歧】\n· 条件1（战斗机制：消除色珠累加的攻击计数、Count减少等语境）➔ 必须译为：Count；\n· 条件2（倒数机关：定时珠或延迟技能「3カウント後」等倒计时语境）➔ 译为：倒数。",
+    "note": "【触发多条件分别消歧】\n· 条件1（战斗机制：消除色珠累加的攻击计数、Count减少等语境）➔ 必须译为：Count；\n· 条件2（倒数机关：定时珠或延迟技能「3カウント後」等倒计时语境）➔ 译为：倒数。",
+    "status": "approved"
+  },
+  {
+    "src": "バグ",
+    "target": "Bug值",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "【触发多条件分别消歧】\n· 条件1（角色数值：角色潜能解放条件「バグ20」、过关额外掉落加成等养成机制语境）➔ 必须译为：Bug值；\n· 条件2（日常剧情：ALICE虚拟世界发生系统故障、程序漏洞等剧情对话语境）➔ 译为：系统漏洞。",
+    "note": "【触发多条件分别消歧】\n· 条件1（角色数值：角色潜能解放条件「バグ20」、过关额外掉落加成等养成机制语境）➔ 必须译为：Bug值；\n· 条件2（日常剧情：ALICE虚拟世界发生系统故障、程序漏洞等剧情对话语境）➔ 译为：系统漏洞。",
+    "status": "approved"
+  },
+  {
+    "src": "コスト",
+    "target": "Cost",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "【触发多条件分别消歧】\n· 条件1（系统机制：角色编队费用点数「コスト65」、关卡入场限制「コスト50以下限定」等语境）➔ 必须译为：Cost；\n· 条件2（日常剧情：剧情对话中表示付出的代价或成本语境）➔ 译为：代价。",
+    "note": "【触发多条件分别消歧】\n· 条件1（系统机制：角色编队费用点数「コスト65」、关卡入场限制「コスト50以下限定」等语境）➔ 必须译为：Cost；\n· 条件2（日常剧情：剧情对话中表示付出的代价或成本语境）➔ 译为：代价。",
+    "status": "approved"
+  },
+  {
+    "src": "チャージ",
+    "target": "充能",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "计数蓄力机制（Charge，原典810次）。指点击充能珠累加次数（如「3回チャージ」）或蓄力技能阶段计数。规范译为【充能】。",
+    "status": "approved"
+  },
+  {
+    "src": "フロア",
+    "target": "层",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "关卡进度计数单位（Floor，原典835次，如「フロア1」「各フロアの開始時」= 每层开始时）。规范译为【层】。",
+    "status": "approved"
+  },
+  {
+    "src": "Cパネル",
+    "target": "C珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "「クラッシュパネル」（Crash Panel）在技能与敌技描述中的高频半缩写形式（原典1,660次）。规范译为【C珠】。",
+    "status": "approved"
+  },
+  {
+    "src": "Cスキル",
+    "target": "C技能",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "「クラッシュスキル」（Crash Skill）的官方标准简称（原典885次）。指消除C珠时自动触发的技能。规范译为【C技能】。",
+    "status": "approved"
+  },
+  {
+    "src": "ALICE",
+    "target": "ALICE",
+    "domain": "专名",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "世界观",
+    "status": "approved"
+  },
+  {
+    "src": "アカデミア",
+    "target": "学术",
+    "domain": "专名",
+    "ambiguous": true,
+    "ambiguous_reason": "文中同时用作「ALICE基幹管理機構」的别称及组织通称，两处指代相同实体，但需注意与普通「学术界」用法区分；本作中统一指ALICE核心管理组织",
+    "note": "多义词。①剧情/世界观语境：学术/学术界（ALICE基干管理机构）；②机制语境：官方种族【学术】。遇到【種族アカデミア】结构时省略“种族”，直接翻译为【学术角色】（例：種族アカデミアユニット ➔ 学术角色）。",
+    "status": "approved"
+  },
+  {
+    "src": "ガーディアン",
+    "target": "守护者",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "官方身份种族【守护者】。遇到【種族ガーディアン】结构时省略“种族”，直接翻译为【守护者角色】（例：種族ガーディアンユニット ➔ 守护者角色）。",
+    "status": "approved"
+  },
+  {
+    "src": "アニマル",
+    "target": "动物",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "官方核心种族【动物】。遇到【種族アニマル】结构时省略“种族”，直接翻译为【动物角色】（例：種族アニマルユニット ➔ 动物角色）。",
+    "note": "官方核心种族【动物】。遇到【種族アニマル】结构时省略“种族”，直接翻译为【动物角色】（例：種族アニマルユニット ➔ 动物角色）。",
+    "status": "approved"
+  },
+  {
+    "src": "ウェポン",
+    "target": "武器",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "①剧情/日常语境：武器/兵器；②机制语境：官方核心种族【武器】。遇到【種族ウェポン】结构时省略“种族”，直接翻译为【武器角色】（例：種族ウェポンユニット ➔ 武器角色）。",
+    "note": "多义词。",
+    "status": "approved"
+  },
+  {
+    "src": "オロチ一族",
+    "target": "大蛇一族",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "拳皇联动官方专属种族【大蛇一族】。",
+    "status": "approved"
+  },
+  {
+    "src": "ゴッド",
+    "target": "神族",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "特攻技能译为【神族特攻】。遇到【種族ゴッド】结构时省略“种族”，直接翻译为【神族角色】（例：種族ゴッドユニット ➔ 神族角色）。",
+    "note": "官方核心种族【神族】。",
+    "status": "approved"
+  },
+  {
+    "src": "サマー",
+    "target": "夏季",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "活动/日常语境（绝大多数）：夏季/夏日；机制语境：官方活动种族【夏季】。遇到「種族サマー」结构时省略“种族”。",
+    "note": "多义词。①活动/日常语境（绝大多数）：夏季/夏日；②机制语境：官方活动种族【夏季】。遇到【種族サマー】结构时省略“种族”，直接翻译为【夏季角色】。",
+    "status": "approved"
+  },
+  {
+    "src": "サムライ",
+    "target": "武士",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "官方核心种族【武士】。遇到【種族サムライ】结构时省略“种族”，直接翻译为【武士角色】（例：種族サムライユニット ➔ 武士角色）。",
+    "status": "approved"
+  },
+  {
+    "src": "サンリオキャラクターズ",
+    "target": "三丽鸥明星",
+    "domain": "专名",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "三丽鸥联动官方专属种族【三丽鸥明星】。",
+    "status": "approved"
+  },
+  {
+    "src": "デーモン",
+    "target": "恶魔",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "官方核心种族【恶魔】。遇到【種族デーモン】结构时省略“种族”，直接翻译为【恶魔角色】（例：種族デーモンユニット ➔ 恶魔角色）。",
+    "status": "approved"
+  },
+  {
+    "src": "ヒューマン",
+    "target": "人类",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "官方核心种族【人类】。遇到【種族ヒューマン】结构时省略“种族”，直接翻译为【人类角色】（例：種族ヒューマンユニット ➔ 人类角色）。",
+    "note": "官方核心种族【人类】。遇到【種族ヒューマン】结构时省略“种族”，直接翻译为【人类角色】（例：種族ヒューマンユニット ➔ 人类角色）。",
+    "status": "approved"
+  },
+  {
+    "src": "ヒーロー",
+    "target": "英雄",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "多义词。①剧情/日常语境：英雄/勇士；②机制语境：官方核心种族【英雄】。遇到【種族ヒーロー】结构时省略“种族”，直接翻译为【英雄角色】（例：種族ヒーローユニット ➔ 英雄角色）。",
+    "note": "多义词。①剧情/日常语境：英雄/勇士；②机制语境：官方核心种族【英雄】。遇到【種族ヒーロー】结构时省略“种族”，直接翻译为【英雄角色】（例：種族ヒーローユニット ➔ 英雄角色）。",
+    "status": "approved"
+  },
+  {
+    "src": "ファンタジー",
+    "target": "幻想",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "剧情/日常语境：幻想/奇幻；机制语境：官方核心种族【幻想】。遇到「種族ファンタジー」结构时省略“种族”。",
+    "note": "多义词。①剧情/日常语境：幻想/奇幻；②机制语境：官方核心种族【幻想】。遇到【種族ファンタジー】结构时省略“种族”，直接翻译为【幻想角色】（例：種族ファンタジーユニット ➔ 幻想角色）。",
+    "status": "approved"
+  },
+  {
+    "src": "ポストウォー",
+    "target": "战后世代",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "官方剧情种族【战后世代】。遇到【種族ポストウォー】结构时省略“种族”，直接翻译为【战后世代角色】（例：種族ポストウォーユニット ➔ 战后世代角色）。",
+    "status": "approved"
+  },
+  {
+    "src": "マシン",
+    "target": "机械",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "①剧情/日常语境：机器/机械/装置；②机制特攻语境：官方核心种族【机械】。遇到【種族マシン】结构时省略“种族”，直接翻译为【机械角色】（例：種族マシンユニット ➔ 机械角色）。",
+    "note": "多义词。",
+    "status": "approved"
+  },
+  {
+    "src": "クイーン",
+    "target": "女王",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "官方身份种族【女王】。遇到【種族クイーン】结构时省略“种族”，直接翻译为【女王角色】（例：種族クイーンユニット ➔ 女王角色）。",
+    "status": "approved"
+  },
+  {
+    "src": "カオス",
+    "target": "混沌",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "官方机制种族【混沌】。遇到【種族カオス】结构时省略“种族”，直接翻译为【混沌角色】（例：種族カオスユニット ➔ 混沌角色）。",
+    "status": "approved"
+  },
+  {
+    "src": "攻撃タイプ",
+    "target": "攻击型",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "角色定位类型【攻击型】。",
+    "note": "角色定位类型【攻击型】。",
+    "status": "approved"
+  },
+  {
+    "src": "バランスタイプ",
+    "target": "均衡型",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "角色定位类型【均衡型】。",
+    "status": "approved"
+  },
+  {
+    "src": "サポートタイプ",
+    "target": "均衡型",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "角色定位类型【均衡型】（日版系统 Master 登记为サポートタイプ，大陆官方与图鉴统一定名为【均衡型】）。",
+    "status": "approved"
+  },
+  {
+    "src": "体力タイプ",
+    "target": "体力型",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "角色定位类型【体力型】。",
+    "status": "approved"
+  },
+  {
+    "src": "回復タイプ",
+    "target": "恢复型",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "角色定位类型【恢复型】。",
+    "status": "approved"
+  },
+  {
+    "src": "テクニカルタイプ",
+    "target": "技巧型",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "角色定位类型【技巧型】。",
+    "status": "approved"
+  },
+  {
+    "src": "コインタイプ",
+    "target": "金币素材",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "卡牌类型【金币素材】（简称金币）。",
+    "status": "approved"
+  },
+  {
+    "src": "ゴーストタイプ",
+    "target": "幻影素材",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "卡牌类型【幻影素材】（简称幻影）。",
+    "status": "approved"
+  },
+  {
+    "src": "強化素材タイプ",
+    "target": "强化素材",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "卡牌类型【强化素材】。",
+    "status": "approved"
+  },
+  {
+    "src": "覚醒素材タイプ",
+    "target": "觉醒素材",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "卡牌类型【觉醒素材】。",
+    "status": "approved"
+  },
+  {
+    "src": "限界突破素材",
+    "target": "限界突破素材",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "卡牌类型【限界突破素材】。",
+    "status": "approved"
+  },
+  {
+    "src": "レベル上限突破素材",
+    "target": "等级上限突破素材",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "卡牌类型【等级上限突破素材】。",
+    "status": "approved"
+  },
+  {
+    "src": "スキルレベル素材",
+    "target": "技能等级素材",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "卡牌类型【技能等级素材】。",
+    "status": "approved"
+  },
+  {
+    "src": "タイプなし",
+    "target": "无",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "卡牌类型【无】（空类型）。",
+    "status": "approved"
+  },
+  {
+    "src": "デュラララ!!",
+    "target": "DRRR",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "无头骑士异闻录联动独占卡牌类型【DRRR】。",
+    "status": "approved"
+  },
+  {
+    "src": "ユークリッドチャレンジ",
+    "target": "欧几里得挑战",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "特殊挑战活动专属素材类型【欧几里得挑战】。",
+    "status": "approved"
+  },
+  {
+    "src": "ユニット",
+    "target": "角色",
+    "domain": "机制",
+    "ambiguous": true,
+    "ambiguous_reason": "全系统（卡牌/养成/抽取/界面/技能）统一定名为【角色】（例：全ユニット→全体角色，先頭ユニット→首位角色，ユニット一覧→角色一览）。仅在科幻设施装置语境（如演算ユニット）中依语境译为【单元/装置】。",
+    "note": "游戏核心系统词。",
+    "status": "approved"
+  },
+  {
+    "src": "ネオ・ホライゾンズ",
+    "target": "新地平线",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "盤面",
+    "target": "盘面",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "CP強化",
+    "target": "C珠强化",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "パネル変換",
+    "target": "色珠转换",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "句式规范：遇到「[A]を[B]に変換」结构统一译为【将[A]转换为[B]】（例：青パネルを黄パネルに変換 ➔ 将蓝色珠转换为黄色珠）；遇到「[A]以外を[B]に変換」结构统一译为【将[A]以外转换为[B]】（例：特殊パネル以外を赤パネルに変換 ➔ 将特殊珠以外转换为红色珠）；遇到「変換しドロップ」结构统一译为【转换为[B]并掉落】。",
+    "status": "approved"
+  },
+  {
+    "src": "パネル強化",
+    "target": "色珠强化",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "変身",
+    "target": "变身",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "BGM変更",
+    "target": "BGM变更",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "HP回復",
+    "target": "HP恢复",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "直接ダメージ",
+    "target": "直接伤害",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "付与",
+    "target": "赋予",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "カラーブレイクパネル",
+    "target": "破坏珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "カラーブレイク",
+    "target": "破坏珠",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "ドレイン",
+    "target": "吸收",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "アビリティ無効",
+    "target": "被动技能无效",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "スキルターン遅延",
+    "target": "技能延迟",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "タップ回数DOWN",
+    "target": "点击次数减少",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "潜在能力",
+    "target": "潜在能力",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  },
+  {
+    "src": "フィーバー吸収",
+    "target": "Fever吸收",
+    "domain": "机制",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "note": "",
+    "status": "approved"
+  }
+]
