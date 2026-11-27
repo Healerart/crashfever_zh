@@ -22,6 +22,15 @@ TERM_DOMAINS = ("机制", "专名")
 ALIAS_KINDS = ("简称", "爱称", "外号", "组合")
 CANDIDATE_STATUSES = ("pending", "approved", "ignored")
 UNIT_STATUSES = ("pending", "warning", "confirmed")
+TRANSLATION_NOTE_KEYS = (
+    "translation_note",
+    "translate_note",
+    "trans_note",
+    "翻译备注",
+    "译注",
+    "翻译提示",
+    "翻译指引",
+)
 HONORIFICS = ("様", "さま", "さん", "くん", "君", "ちゃん", "殿", "卿", "氏", "先生", "先輩")
 EXPORT_FORMATS = ("txt", "md", "json", "html")
 
@@ -83,6 +92,19 @@ def category_of(item: dict[str, Any]) -> str:
     return "机制"
 
 
+def translation_note_of(item: dict[str, Any] | None) -> str:
+    """专属翻译备注：专门给翻译流程看，与人工内部 note 彻底分离。"""
+    if not isinstance(item, dict):
+        return ""
+    for key in TRANSLATION_NOTE_KEYS:
+        value = item.get(key)
+        if value not in (None, ""):
+            text = clean_text(value)
+            if text:
+                return text
+    return ""
+
+
 def normalize_alias(item: dict[str, Any]) -> dict[str, str]:
     kind = clean_text(item.get("kind") or item.get("alias_kind")) or "简称"
     if kind not in ALIAS_KINDS:
@@ -91,6 +113,7 @@ def normalize_alias(item: dict[str, Any]) -> dict[str, str]:
         "src": clean_text(item.get("src") or item.get("source")),
         "target": clean_text(item.get("target") or item.get("tgt") or item.get("translation")),
         "kind": kind,
+        "translation_note": translation_note_of(item),
     }
 
 
@@ -135,6 +158,7 @@ def normalize_character(item: dict[str, Any]) -> dict[str, Any]:
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
         "note": clean_text(item.get("note") or item.get("notes")),
+        "translation_note": translation_note_of(item),
         "status": "approved",
     }
 
@@ -155,6 +179,7 @@ def normalize_term(item: dict[str, Any]) -> dict[str, Any]:
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
         "note": clean_text(item.get("note") or item.get("notes")),
+        "translation_note": translation_note_of(item),
         "status": "approved",
     }
 
@@ -212,6 +237,7 @@ def normalize_candidate(
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
         "note": clean_text(item.get("note") or item.get("notes")),
+        "translation_note": translation_note_of(item),
         "contexts": as_string_list(item.get("contexts") or item.get("context")),
         "source_doc": clean_text(item.get("source_doc")) or clean_text(doc_name),
         "task_id": clean_text(item.get("task_id")) or clean_text(task_id),

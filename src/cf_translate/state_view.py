@@ -19,6 +19,7 @@ from .store import data_counts, list_translations, load_release, load_staging, r
 _DATA_PATTERNS = (
     "data/release/*.json",
     "data/staging/*.json",
+    "data/staging/batches/*.json",
     "data/tasks/*.json",
     "output/translations/*.json",
     "rules/*.txt",

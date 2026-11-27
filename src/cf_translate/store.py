@@ -15,6 +15,7 @@ import re
 import tempfile
 import threading
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -25,6 +26,7 @@ from .paths import (
     input_extract_dir,
     input_translate_dir,
     release_dir,
+    staging_batches_dir,
     staging_dir,
     tasks_dir,
     translations_dir,
@@ -43,11 +45,13 @@ from .schema import (
     empty_manifest,
     empty_staging,
     now_iso,
+    normalize_alias,
     normalize_candidate,
     normalize_character,
     normalize_term,
     normalize_unit,
     summarize_units,
+    translation_note_of,
 )
 
 
@@ -333,6 +337,9 @@ def save_release_character(
                 "src": alias_src,
                 "target": clean_text(raw.get("target")) or target,
                 "kind": kind,
+                "translation_note": translation_note_of(raw)
+                or translation_note_of(item)
+                or translation_note_of(source_item),
             }
             if alias not in aliases:
                 aliases.append(alias)
@@ -349,6 +356,9 @@ def save_release_character(
                 "src": alias_src,
                 "target": clean_text(raw.get("target")) or target,
                 "kind": kind,
+                "translation_note": translation_note_of(raw)
+                or translation_note_of(item)
+                or translation_note_of(source_item),
             }
             if alias not in aliases:
                 aliases.append(alias)
@@ -366,6 +376,8 @@ def save_release_character(
                     "ambiguous_reason", source_item.get("ambiguous_reason")
                 ),
                 "note": item.get("note", source_item.get("note")),
+                "translation_note": translation_note_of(item)
+                or translation_note_of(source_item),
             }
         )
         conflicts = _alias_conflicts(
@@ -456,6 +468,8 @@ def save_release_term(
                     "ambiguous_reason", merged_source.get("ambiguous_reason")
                 ),
                 "note": item.get("note", merged_source.get("note", "")),
+                "translation_note": translation_note_of(item)
+                or translation_note_of(merged_source),
             }
         )
         if normalized["domain"] not in TERM_DOMAINS:
@@ -536,9 +550,124 @@ def delete_release_item(
 # ---------------------------------------------------------------------------
 
 
+_LEGACY_STAGING_NAME = "candidates.json"
+_BATCH_FILE_RE = re.compile(
+    r"^batch_(\d+)_[0-9A-Za-z_\-\u4e00-\u9fff]*\.json$"
+)
+_TAG_DROP_RE = re.compile(r"[^0-9A-Za-z_\-\u4e00-\u9fff]+")
+_INTERNAL_STAGING_KEYS = ("_batch_file",)
+
+
+def _is_staging_file_name(name: str) -> bool:
+    text = clean_text(name)
+    if text == _LEGACY_STAGING_NAME:
+        return True
+    if not text or "/" in text or "\\" in text or ".." in text:
+        return False
+    return bool(_BATCH_FILE_RE.match(text))
+
+
+def _staging_file_path(name: str, root: str | Path | None = None) -> Path:
+    if name == _LEGACY_STAGING_NAME:
+        return staging_dir(root) / name
+    return staging_batches_dir(root) / name
+
+
+def _staging_batch_files(root: str | Path | None = None) -> list[Path]:
+    """按文件名升序返回全部自增批次文件。"""
+    folder = staging_batches_dir(root)
+    if not folder.is_dir():
+        return []
+    return sorted(
+        (path for path in folder.glob("batch_*.json") if path.is_file()),
+        key=lambda path: path.name,
+    )
+
+
+def _batch_index_of(name: str) -> int:
+    match = _BATCH_FILE_RE.match(clean_text(name))
+    return int(match.group(1)) if match else -1
+
+
+def _safe_batch_tag(tag: str) -> str:
+    """把文档名 / 任务名压成文件名安全的短标签。"""
+    text = Path(str(tag or "").replace("\\", "/")).name
+    text = _TAG_DROP_RE.sub("_", text).strip("_-")
+    return text[:32]
+
+
+def next_batch_name(root: str | Path | None = None, tag: str = "") -> str:
+    """自增批次文件名：``batch_NNNN_YYYYMMDD_<safe_tag>.json``（防多人合并冲突）。"""
+    index = 1
+    for path in _staging_batch_files(root):
+        current = _batch_index_of(path.name)
+        if current >= index:
+            index = current + 1
+    label = _safe_batch_tag(tag) or "shared"
+    stamp = datetime.now().strftime("%Y%m%d")
+    folder = staging_batches_dir(root)
+    while True:
+        name = f"batch_{index:04d}_{stamp}_{label}.json"
+        if not (folder / name).exists():
+            return name
+        index += 1
+
+
+def _public_staging_row(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        key: value for key, value in item.items() if key not in _INTERNAL_STAGING_KEYS
+    }
+
+
+def _read_staging_rows(
+    path: Path, batch_file: str
+) -> list[dict[str, Any]]:
+    payload = _read_json(path, empty_staging())
+    rows = _as_dict_list(payload, "candidates")
+    return [{**row, "_batch_file": batch_file} for row in rows]
+
+
+def _write_staging_rows(
+    path: Path,
+    rows: list[dict[str, Any]],
+    is_legacy: bool = False,
+) -> None:
+    """写回单个批次文件；空批次自动删除（历史 candidates.json 保留空壳）。"""
+    payload_rows = [_public_staging_row(row) for row in rows]
+    if payload_rows:
+        _write_json(path, {"candidates": payload_rows})
+        return
+    if not path.exists():
+        return
+    if is_legacy:
+        _write_json(path, {"candidates": []})
+    else:
+        path.unlink()
+
+
 def load_staging(root: str | Path | None = None) -> dict[str, Any]:
-    payload = _read_json(staging_dir(root) / "candidates.json", empty_staging())
-    return {"candidates": _as_dict_list(payload, "candidates")}
+    """合并全部共享批次（升序）与历史 candidates.json，按 id 去重。
+
+    后读取者覆盖先读取者：批次按文件名升序叠加，历史 ``candidates.json``
+    最后覆盖（向后兼容阶段 3 之前写入的旧数据）。
+    """
+    merged: dict[str, dict[str, Any]] = {}
+    order: list[str] = []
+    sources: list[tuple[Path, str]] = [
+        (path, path.name) for path in _staging_batch_files(root)
+    ]
+    legacy = staging_dir(root) / _LEGACY_STAGING_NAME
+    if legacy.is_file():
+        sources.append((legacy, _LEGACY_STAGING_NAME))
+    for path, batch_file in sources:
+        for row in _read_staging_rows(path, batch_file):
+            row_id = clean_text(row.get("id"))
+            if not row_id:
+                continue
+            if row_id not in merged:
+                order.append(row_id)
+            merged[row_id] = row
+    return {"candidates": [merged[row_id] for row_id in order]}
 
 
 def save_staging(
@@ -546,7 +675,45 @@ def save_staging(
     root: str | Path | None = None,
     bump: bool = True,
 ) -> dict[str, Any]:
-    _write_json(staging_dir(root) / "candidates.json", payload)
+    """兼容入口：把候选列表按其来源批次写回；无来源的新条目落到新批次。"""
+    candidates = [
+        item for item in _as_dict_list(payload, "candidates") if isinstance(item, dict)
+    ]
+    touched = {
+        clean_text(item.get("_batch_file"))
+        for item in candidates
+        if clean_text(item.get("_batch_file"))
+    }
+    return _persist_staging(candidates, root, touched=touched, bump=bump)
+
+
+def _persist_staging(
+    candidates: list[dict[str, Any]],
+    root: str | Path | None = None,
+    touched: Iterable[str] = (),
+    new_tag: str = "",
+    bump: bool = True,
+) -> dict[str, Any]:
+    """按来源批次原地写回；新条目统一进一个新批次文件。"""
+    groups: dict[str, list[dict[str, Any]]] = {}
+    fresh: list[dict[str, Any]] = []
+    for item in candidates:
+        name = clean_text(item.get("_batch_file"))
+        if name and _is_staging_file_name(name):
+            groups.setdefault(name, []).append(item)
+        else:
+            fresh.append(item)
+    if fresh:
+        groups.setdefault(next_batch_name(root, new_tag), []).extend(fresh)
+    for name in touched:
+        if _is_staging_file_name(name):
+            groups.setdefault(name, [])
+    for name, rows in groups.items():
+        _write_staging_rows(
+            _staging_file_path(name, root),
+            rows,
+            is_legacy=(name == _LEGACY_STAGING_NAME),
+        )
     revision = _bump(root) if bump else current_revision(root)
     return {"revision": revision}
 
@@ -595,9 +762,15 @@ def append_candidates(
             extra_characters=extra_characters,
         )
     added = merged = skipped_empty = 0
+    touched: set[str] = set()
     with _LOCK:
         staging = load_staging(root)
         candidates = staging["candidates"]
+        touched = {
+            clean_text(item.get("_batch_file"))
+            for item in candidates
+            if clean_text(item.get("_batch_file"))
+        }
         index = {(item.get("category"), item.get("src")): item for item in candidates}
         for candidate in normalized:
             src = clean_text(candidate.get("src"))
@@ -628,7 +801,7 @@ def append_candidates(
                 list(candidate.get("related") or []),
                 src,
             )
-            for field in ("target", "note", "alias_kind", "ambiguous_reason"):
+            for field in ("target", "note", "alias_kind", "ambiguous_reason", "translation_note"):
                 if not existing.get(field) and candidate.get(field):
                     existing[field] = candidate[field]
             if candidate.get("ambiguous"):
@@ -643,7 +816,13 @@ def append_candidates(
             merged += 1
         changed = bool(normalized)
         if changed:
-            save_staging(staging, root, bump=True)
+            _persist_staging(
+                candidates,
+                root,
+                touched=touched,
+                new_tag=doc_name or task_id,
+                bump=True,
+            )
     revision = current_revision(root)
     return {
         "ok": True,
@@ -691,6 +870,7 @@ _ALLOWED_UPDATE_FIELDS = {
     "ambiguous",
     "ambiguous_reason",
     "note",
+    "translation_note",
     "status",
     "contexts",
     "source_doc",
@@ -705,9 +885,15 @@ def update_candidates(
     """更新草稿：译名 / 分类 / 关联角色 / 多义 / 状态 / 原文重命名。"""
     errors: list[str] = []
     changed: list[dict[str, Any]] = []
+    touched: set[str] = set()
     with _LOCK:
         staging = load_staging(root)
         candidates = staging["candidates"]
+        touched = {
+            clean_text(item.get("_batch_file"))
+            for item in candidates
+            if clean_text(item.get("_batch_file"))
+        }
         by_id = {str(item.get("id")): item for item in candidates}
         for update in updates or []:
             if not isinstance(update, dict):
@@ -778,7 +964,7 @@ def update_candidates(
             item["updated_at"] = now_iso()
             changed.append(item)
         if changed:
-            save_staging(staging, root, bump=True)
+            _persist_staging(candidates, root, touched=touched, bump=True)
     return {
         "ok": not errors,
         "updated": len(changed),
@@ -803,10 +989,14 @@ def delete_candidate(
     with _LOCK:
         staging = load_staging(root)
         candidates = staging["candidates"]
+        touched = {
+            clean_text(item.get("_batch_file"))
+            for item in candidates
+            if clean_text(item.get("_batch_file"))
+        }
         kept = [item for item in candidates if str(item.get("id")) not in wanted]
         deleted = len(candidates) - len(kept)
-        staging["candidates"] = kept
-        save_staging(staging, root, bump=True)
+        _persist_staging(kept, root, touched=touched, bump=True)
     return {
         "ok": True,
         "deleted": deleted,
@@ -865,12 +1055,21 @@ def merge_alias(
         aliases = [
             alias for alias in existing.get("aliases") or [] if isinstance(alias, dict)
         ]
+        candidate_row = next(
+            (
+                item
+                for item in load_staging(root)["candidates"]
+                if candidate_id and str(item.get("id")) == candidate_id
+            ),
+            None,
+        )
         if not any(clean_text(alias.get("src")) == alias_src for alias in aliases):
             aliases.append(
                 {
                     "src": alias_src,
                     "target": clean_text(target) or clean_text(existing.get("target")),
                     "kind": alias_kind,
+                    "translation_note": translation_note_of(candidate_row or {}),
                 }
             )
         existing["aliases"] = aliases
@@ -884,13 +1083,18 @@ def merge_alias(
         removed = 0
         if candidate_id:
             staging = load_staging(root)
+            touched = {
+                clean_text(item.get("_batch_file"))
+                for item in staging["candidates"]
+                if clean_text(item.get("_batch_file"))
+            }
             before = len(staging["candidates"])
-            staging["candidates"] = [
+            kept = [
                 item for item in staging["candidates"] if str(item.get("id")) != candidate_id
             ]
-            removed = before - len(staging["candidates"])
+            removed = before - len(kept)
             if removed:
-                save_staging(staging, root, bump=False)
+                _persist_staging(kept, root, touched=touched, bump=False)
     return {
         "ok": True,
         "alias_src": alias_src,
@@ -1046,6 +1250,7 @@ def publish_release(
                         "ambiguous": item.get("ambiguous"),
                         "ambiguous_reason": item.get("ambiguous_reason"),
                         "note": item.get("note"),
+                        "translation_note": translation_note_of(item),
                     }
                 )
                 characters.append(character)
@@ -1054,6 +1259,8 @@ def publish_release(
                 merged_ids.add(str(item.get("id")))
             elif clean_text(existing.get("target")) in {"", src} and target != src:
                 existing["target"] = target
+                if not clean_text(existing.get("translation_note")):
+                    existing["translation_note"] = translation_note_of(item)
                 merged_ids.add(str(item.get("id")))
             else:
                 skipped.append({"src": src, "reason": "角色已存在"})
@@ -1094,6 +1301,7 @@ def publish_release(
                     "src": src,
                     "target": target,
                     "kind": kind,
+                    "translation_note": translation_note_of(item),
                 }
             )
             alias_owner[src] = canonical
@@ -1117,6 +1325,7 @@ def publish_release(
                         "ambiguous": item.get("ambiguous"),
                         "ambiguous_reason": item.get("ambiguous_reason"),
                         "note": item.get("note"),
+                        "translation_note": translation_note_of(item),
                     }
                 )
                 terms.append(term)
@@ -1125,6 +1334,8 @@ def publish_release(
                 merged_ids.add(str(item.get("id")))
             elif clean_text(existing.get("target")) in {"", src} and target != src:
                 existing["target"] = target
+                if not clean_text(existing.get("translation_note")):
+                    existing["translation_note"] = translation_note_of(item)
                 merged_ids.add(str(item.get("id")))
             else:
                 skipped.append({"src": src, "reason": "术语已存在"})
@@ -1149,10 +1360,17 @@ def publish_release(
         save_release(characters, terms, manifest, root, bump=True)
 
         if merged_ids:
-            staging["candidates"] = [
-                item for item in staging["candidates"] if str(item.get("id")) not in merged_ids
+            touched = {
+                clean_text(item.get("_batch_file"))
+                for item in staging["candidates"]
+                if clean_text(item.get("_batch_file"))
+            }
+            kept = [
+                item
+                for item in staging["candidates"]
+                if str(item.get("id")) not in merged_ids
             ]
-            save_staging(staging, root, bump=False)
+            _persist_staging(kept, root, touched=touched, bump=False)
     return {
         "ok": True,
         "version": version,
@@ -1553,6 +1771,29 @@ def export_translation(
 # ---------------------------------------------------------------------------
 
 
+def _inbox_scan(folder: Path) -> tuple[int, int]:
+    """递归统计收件箱：返回（受支持文件数, 顶层子目录数）。"""
+    if not folder.is_dir():
+        return 0, 0
+    count = 0
+    for path in folder.rglob("*"):
+        if not path.is_file():
+            continue
+        try:
+            parts = path.relative_to(folder).parts
+        except ValueError:
+            parts = (path.name,)
+        if any(part.startswith(".") for part in parts):
+            continue
+        if path.suffix.lower() not in {".json", ".md", ".txt"}:
+            continue
+        count += 1
+    dirs = sum(
+        1 for child in folder.iterdir() if child.is_dir() and not child.name.startswith(".")
+    )
+    return count, dirs
+
+
 def data_counts(root: str | Path | None = None) -> dict[str, Any]:
     release = load_release(root)
     staging = load_staging(root)
@@ -1566,6 +1807,8 @@ def data_counts(root: str | Path | None = None) -> dict[str, Any]:
     )
     characters = release["characters"]
     terms = release["terms"]
+    to_extract, to_extract_dirs = _inbox_scan(extract_dir)
+    to_translate, to_translate_dirs = _inbox_scan(translate_dir)
     return {
         "ok": True,
         "release": {
@@ -1599,24 +1842,10 @@ def data_counts(root: str | Path | None = None) -> dict[str, Any]:
             else 0
         },
         "inbox": {
-            "to_extract": len(
-                [
-                    path
-                    for path in extract_dir.glob("*")
-                    if path.is_file() and not path.name.startswith(".")
-                ]
-            )
-            if extract_dir.is_dir()
-            else 0,
-            "to_translate": len(
-                [
-                    path
-                    for path in translate_dir.glob("*")
-                    if path.is_file() and not path.name.startswith(".")
-                ]
-            )
-            if translate_dir.is_dir()
-            else 0,
+            "to_extract": to_extract,
+            "to_translate": to_translate,
+            "to_extract_dirs": to_extract_dirs,
+            "to_translate_dirs": to_translate_dirs,
         },
         "revision": current_revision(root),
     }

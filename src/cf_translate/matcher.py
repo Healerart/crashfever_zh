@@ -60,6 +60,7 @@ class _Entry:
     ambiguous: bool = False
     ambiguous_reason: str = ""
     note: str = ""
+    translation_note: str = ""
     priority: int = 0
 
 
@@ -132,6 +133,7 @@ class Matcher:
                     ambiguous=ambiguous,
                     ambiguous_reason=reason if ambiguous else "",
                     note=str(character.get("note") or ""),
+                    translation_note=str(character.get("translation_note") or "").strip(),
                     priority=0,
                 )
             )
@@ -156,6 +158,11 @@ class Matcher:
                         ambiguous=ambiguous,
                         ambiguous_reason=reason if ambiguous else "",
                         note=str(alias.get("note") or ""),
+                        translation_note=str(
+                            alias.get("translation_note")
+                            or character.get("translation_note")
+                            or ""
+                        ).strip(),
                         priority=1,
                     )
                 )
@@ -181,6 +188,7 @@ class Matcher:
                     ambiguous=ambiguous,
                     ambiguous_reason=reason if ambiguous else "",
                     note=str(term.get("note") or "").strip(),
+                    translation_note=str(term.get("translation_note") or "").strip(),
                     priority=2,
                 )
             )
@@ -305,6 +313,7 @@ class Matcher:
                             "ambiguous": entry.ambiguous,
                             "ambiguous_reason": entry.ambiguous_reason,
                             "note": entry.note,
+                            "translation_note": entry.translation_note,
                             "start": start,
                             "end": end,
                             "method": method,
@@ -472,6 +481,9 @@ def format_constraints(matched: list[dict[str, Any]] | None) -> str:
                     f"；关联角色：{canonical}（{character_target}）"
                     "（仅用于对齐人物设定/性别/口吻，不改变本词译名）"
                 )
+        translation_note = str(item.get("translation_note") or "").strip()
+        if translation_note:
+            line += f"；翻译备注：{translation_note}"
         lines.append(line)
     lines.append("以上译名必须优先使用；多义词按消歧说明处理，禁止逐字直译专名。")
     return "\n".join(lines)

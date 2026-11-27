@@ -1,0 +1,500 @@
+"""阶段 4A 后端升级专项测试：路径 / 收件箱树 / 手动初始化 / 翻译备注 / 批次共享 / Git 同步。"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import threading
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+from cf_translate import git_sync, importer, paths, store, tasks
+from cf_translate.matcher import Matcher, format_constraints
+from cf_translate.schema import normalize_alias, normalize_candidate, normalize_character, normalize_term
+from cf_translate.ui_server import create_server
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+# ------------------------------------------------------------------ 1. 路径
+
+
+def test_layout_dirs_and_gitignore(project_root: Path) -> None:
+    assert paths.staging_batches_dir(project_root) == project_root / "data" / "staging" / "batches"
+    assert paths.checkups_dir(project_root) == project_root / "output" / "checkups"
+    paths.ensure_project_layout(project_root)
+    assert (project_root / "data" / "staging" / "batches").is_dir()
+    assert (project_root / "output" / "checkups").is_dir()
+
+    ignores = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8")
+    for line in (
+        "!data/staging/batches/",
+        "!data/staging/batches/.gitkeep",
+        "!data/staging/batches/*.json",
+        "output/checkups/*",
+        "!output/checkups/.gitkeep",
+    ):
+        assert line in ignores
+
+
+# --------------------------------------------------------- 2. 收件箱递归统计
+
+
+def _write(path: Path, text: str = "ケーターはボムを使った。") -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_data_counts_recursive(project_root: Path) -> None:
+    folder = project_root / "input" / "to_extract"
+    _write(folder / "top.md")
+    _write(folder / "01_角色图鉴" / "a.md")
+    _write(folder / "01_角色图鉴" / "deep" / "b.json", '{"units": []}')
+    _write(folder / ".hidden" / "c.md")
+    _write(folder / "01_角色图鉴" / "skip.bin", "x")
+
+    counts = store.data_counts(project_root)
+    inbox = counts["inbox"]
+    assert inbox["to_extract"] == 3
+    assert inbox["to_extract_dirs"] == 1
+    assert inbox["to_translate"] == 0
+
+
+def test_list_inbox_tree(project_root: Path) -> None:
+    folder = project_root / "input" / "to_extract"
+    _write(folder / "01_角色图鉴" / "00001_ジェリー.md")
+    _write(folder / "01_角色图鉴" / "00002_ケーター.md")
+    _write(folder / "02_剧情" / "story.md")
+    _write(folder / "root_one.md")
+
+    tree = importer.list_inbox_tree(target="to_extract", root=project_root)
+    block = tree["to_extract"]
+    names = {row["name"]: row for row in block["dirs"]}
+    assert set(names) == {"01_角色图鉴", "02_剧情"}
+    assert names["01_角色图鉴"]["file_count"] == 2
+    assert block["root_file_count"] == 1
+    assert block["root_files"][0]["relative"] == "root_one.md"
+
+    scoped = importer.list_inbox_tree(
+        target="to_extract", subdir="01_角色图鉴", limit=1, root=project_root
+    )
+    assert scoped["to_extract"]["total_matched"] == 2
+    assert scoped["to_extract"]["truncated"] is True
+    assert len(scoped["to_extract"]["files"]) == 1
+
+    keyword = importer.list_inbox_tree(
+        target="to_extract", keyword="ケーター", root=project_root
+    )
+    assert keyword["to_extract"]["total_matched"] == 1
+
+
+# ------------------------------------------------- 3. 手动初始化 + 命中报告
+
+
+def test_init_extract_task_by_directory(project_root: Path) -> None:
+    folder = project_root / "input" / "to_extract" / "12_界面与引导"
+    _write(folder / "a.md", "# 界面\nケーターがボムを使った。\n")
+    _write(folder / "b.md", "カグツチがドロップした。\n")
+
+    result = tasks.init_extract_task(source_files="12_界面与引导", root=project_root)
+    assert result["task_name"] == "12_界面与引导"
+    assert result["match_summary"]["approved_hits"] >= 3
+    assert result["report_files"]["json"] and Path(result["report_files"]["json"]).is_file()
+    assert Path(result["report_files"]["md"]).is_file()
+
+    report = tasks.get_task_report(result["task_id"], fmt="json", root=project_root)
+    assert report["report"]["kind"] == "extract"
+    assert report["report"]["approved_terms"]
+    md = tasks.get_task_report(result["task_id"], fmt="md", root=project_root)
+    assert "已批准术语命中" in md["content"]
+
+    listing = tasks.list_extract_tasks(project_root)
+    row = next(item for item in listing["tasks"] if item["task_id"] == result["task_id"])
+    assert row["task_name"] == "12_界面与引导"
+    assert row["report_files"]["json"]
+    assert row["match_summary"]["approved_hits"] >= 3
+
+    detail = tasks.get_extract_task(result["task_id"], project_root)
+    assert detail["document_name"] == "12_界面与引导"
+    assert detail["report_files"]["md"]
+
+    tree = importer.list_inbox_tree(target="to_extract", subdir="12_界面与引导", root=project_root)
+    assert all(row["existing_task_id"] == result["task_id"] for row in tree["to_extract"]["files"])
+
+
+def test_init_translate_task_reports_and_skeleton(project_root: Path) -> None:
+    store.append_candidates(
+        [
+            {
+                "category": "机制",
+                "src": "ボム",
+                "target": "草稿里的炸弹",
+                "status": "pending",
+            }
+        ],
+        doc_name="草稿",
+        root=project_root,
+    )
+    folder = project_root / "input" / "to_translate" / "章节一"
+    _write(folder / "story1.md", "# 章节一\nケーターはボムを使った。\n\nドロップした。\n")
+
+    result = tasks.init_translate_task(source_files="章节一/story1.md", root=project_root)
+    assert result["document_name"] == "story1"
+    assert result["approved_hits"] >= 2
+    assert Path(result["report_files"]["json"]).is_file()
+    skeleton = project_root / "output" / "translations" / "story1.json"
+    assert skeleton.is_file()
+    document = json.loads(skeleton.read_text(encoding="utf-8"))
+    assert document["task_id"] == result["task_id"]
+    assert document["units"]
+    assert all(unit["translation"] == "" and unit["status"] == "pending" for unit in document["units"])
+
+    report = tasks.get_task_report(result["task_id"], fmt="json", root=project_root)
+    # 严格只用已批准词库：草稿不得混入翻译命中报告
+    assert report["report"]["staging_terms"] == []
+    targets = {row["target"] for row in report["report"]["approved_terms"]}
+    assert "炸弹" in targets and "草稿里的炸弹" not in targets
+
+    row = tasks.get_translate_task(result["task_id"], project_root)
+    assert row["report_files"]["json"]
+    assert row["approved_unique"] >= 2
+    listed = tasks.list_translate_tasks(project_root)["tasks"]
+    assert any(item["task_id"] == result["task_id"] and item["report_files"]["json"] for item in listed)
+
+
+# --------------------------------------------------------- 4. translation_note
+
+
+def test_translation_note_schema_and_store(project_root: Path) -> None:
+    assert normalize_alias({"src": "a", "translation_note": "别名注"})["translation_note"] == "别名注"
+    assert normalize_character({"canonical": "x", "translate_note": "角色注"})["translation_note"] == "角色注"
+    assert normalize_term({"src": "y", "trans_note": "术语注"})["translation_note"] == "术语注"
+    assert normalize_candidate({"src": "z", "翻译备注": "草稿注"})["translation_note"] == "草稿注"
+
+    store.save_release_term(
+        {
+            "src": "テスト",
+            "target": "测试",
+            "domain": "机制",
+            "note": "人工备注XYZ",
+            "translation_note": "译注ABC",
+        },
+        root=project_root,
+    )
+    term = next(
+        item for item in store.load_release(project_root)["terms"] if item["src"] == "テスト"
+    )
+    assert term["translation_note"] == "译注ABC"
+    assert term["note"] == "人工备注XYZ"
+
+    store.save_release_character(
+        {
+            "canonical": "テストキャラ",
+            "target": "测试角色",
+            "translation_note": "角色译注",
+            "note": "角色人工备注",
+        },
+        root=project_root,
+    )
+    character = next(
+        item
+        for item in store.load_release(project_root)["characters"]
+        if item["canonical"] == "テストキャラ"
+    )
+    assert character["translation_note"] == "角色译注"
+
+
+def test_matcher_constraints_use_translation_note_only(project_root: Path) -> None:
+    store.save_release_term(
+        {
+            "src": "テスト",
+            "target": "测试",
+            "domain": "机制",
+            "note": "人工备注XYZ",
+            "translation_note": "译注ABC",
+        },
+        root=project_root,
+    )
+    matcher = Matcher.load(project_root)
+    matches = matcher.match("テストを使う")
+    assert matches and matches[0]["translation_note"] == "译注ABC"
+    text = format_constraints(matches)
+    assert "翻译备注：译注ABC" in text
+    assert "人工备注XYZ" not in text
+
+
+def test_importer_header_translation_note(project_root: Path) -> None:
+    result = importer.import_terms(
+        "原文\t译名\t分类\t翻译备注\nアルファ\t阿尔法\t机制\t给翻译看的备注\n",
+        target_store="staging",
+        conflict_mode="merge",
+        default_category="机制",
+        dry_run=False,
+        doc_name="表头导入",
+        root=project_root,
+    )
+    assert result["added"] == 1
+    candidate = next(
+        item for item in store.load_staging(project_root)["candidates"] if item["src"] == "アルファ"
+    )
+    assert candidate["translation_note"] == "给翻译看的备注"
+
+
+# --------------------------------------------------- 5. staging 自增批次共享
+
+
+def _batch_files(root: Path) -> list[Path]:
+    folder = paths.staging_batches_dir(root)
+    return sorted(folder.glob("batch_*.json"))
+
+
+def test_staging_batch_autoincrement_and_inplace(project_root: Path) -> None:
+    store.append_candidates(
+        [{"category": "机制", "src": "アルファ", "target": "阿尔法"}],
+        doc_name="docA",
+        root=project_root,
+    )
+    batches = _batch_files(project_root)
+    assert len(batches) == 1
+    assert re.match(r"^batch_0001_\d{8}_docA\.json$", batches[0].name)
+
+    store.append_candidates(
+        [{"category": "机制", "src": "ベータ", "target": "贝塔"}],
+        doc_name="docB",
+        root=project_root,
+    )
+    batches = _batch_files(project_root)
+    assert len(batches) == 2
+    indexes = sorted(int(re.match(r"^batch_(\d+)_", path.name).group(1)) for path in batches)
+    assert indexes == [1, 2]
+
+    loaded = store.load_staging(project_root)["candidates"]
+    assert {row["src"] for row in loaded} == {"アルファ", "ベータ"}
+    alpha = next(row for row in loaded if row["src"] == "アルファ")
+    assert alpha["_batch_file"] == "batch_0001_" + batches[0].name[len("batch_0001_") :]
+
+    store.update_candidates([{"id": alpha["id"], "target": "阿尔法2"}], project_root)
+    assert len(_batch_files(project_root)) == 2
+    updated = next(
+        row for row in store.load_staging(project_root)["candidates"] if row["src"] == "アルファ"
+    )
+    assert updated["target"] == "阿尔法2"
+    raw = json.loads(
+        (paths.staging_batches_dir(project_root) / updated["_batch_file"]).read_text(encoding="utf-8")
+    )
+    assert raw["candidates"][0]["target"] == "阿尔法2"
+    assert "_batch_file" not in raw["candidates"][0]
+
+    store.delete_candidate([updated["id"]], project_root)
+    remaining = _batch_files(project_root)
+    assert len(remaining) == 1
+    assert "docB" in remaining[0].name
+
+
+def test_staging_legacy_file_still_merged(project_root: Path) -> None:
+    legacy_path = project_root / "data" / "staging" / "candidates.json"
+    legacy_path.write_text(
+        json.dumps(
+            {
+                "candidates": [
+                    {"id": "legacy-1", "category": "机制", "src": "レガシー", "target": "遗留", "status": "pending"}
+                ]
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    store.append_candidates(
+        [{"category": "机制", "src": "アルファ", "target": "阿尔法"}],
+        doc_name="docC",
+        root=project_root,
+    )
+    rows = store.load_staging(project_root)["candidates"]
+    assert {row["src"] for row in rows} == {"レガシー", "アルファ"}
+    assert next(row for row in rows if row["src"] == "レガシー")["_batch_file"] == "candidates.json"
+
+
+def test_publish_and_merge_alias_clear_batches(project_root: Path) -> None:
+    store.append_candidates(
+        [
+            {"category": "机制", "src": "アルファ", "target": "阿尔法", "status": "approved"},
+            {
+                "category": "角色",
+                "src": "ケータ",
+                "target": "小凯",
+                "related": ["ケーター"],
+                "alias_kind": "爱称",
+                "status": "approved",
+            },
+        ],
+        doc_name="docPub",
+        root=project_root,
+    )
+    result = store.publish_release(root=project_root)
+    assert result["ok"] is True
+    assert store.load_staging(project_root)["candidates"] == []
+    assert _batch_files(project_root) == []
+
+
+# ------------------------------------------------------------- 6. Git 同步
+
+
+def _git(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", *args],
+        cwd=str(cwd),
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+        check=True,
+    )
+
+
+def _make_repo(tmp_path: Path) -> tuple[Path, Path]:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-b", "main")
+    _git(repo, "config", "user.email", "test@example.com")
+    _git(repo, "config", "user.name", "Tester")
+    _write(repo / "data" / "release" / "terms.json", '{"terms": []}')
+    _write(repo / "input" / "secret.json", '{"secret": 1}')
+    _write(repo / "src" / "module.py", "VALUE = 1\n")
+    _write(repo / "README.md", "hello\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "init")
+    bare = tmp_path / "remote.git"
+    _git(tmp_path, "init", "--bare", "-b", "main", str(bare))
+    _git(repo, "remote", "add", "origin", str(bare))
+    _git(repo, "push", "-u", "origin", "main")
+    return repo, bare
+
+
+def test_git_allowlist_predicate() -> None:
+    assert git_sync.is_allowed("data/release/terms.json")
+    assert git_sync.is_allowed("data/staging/batches/batch_0001_20260101_a.json")
+    assert git_sync.is_allowed("README.md")
+    assert git_sync.is_allowed("src/cf_translate/store.py")
+    assert not git_sync.is_allowed("input/to_extract/a.md")
+    assert not git_sync.is_allowed("output/translations/a.json")
+    assert not git_sync.is_allowed("data/tasks/ext-1.json")
+    assert not git_sync.is_allowed("data/staging/candidates.json")
+
+
+def test_git_status_push_only_allowlist(tmp_path: Path) -> None:
+    repo, bare = _make_repo(tmp_path)
+    _write(repo / "data" / "release" / "terms.json", '{"terms": [1]}')
+    _write(repo / "src" / "module.py", "VALUE = 2\n")
+    _write(repo / "input" / "secret.json", '{"secret": 999}')
+
+    status = git_sync.git_status(repo)
+    allowed = {row["path"] for row in status["allowed"]}
+    blocked = {row["path"] for row in status["blocked"]}
+    assert "data/release/terms.json" in allowed
+    assert "src/module.py" in allowed
+    assert "input/secret.json" in blocked
+    assert status["dirty"] is True
+
+    pushed = git_sync.git_push(repo, message="只同步白名单")
+    assert pushed["ok"] is True and pushed["pushed"] is True
+    assert "input/secret.json" not in pushed["staged"]
+    assert set(pushed["staged"]) == {"data/release/terms.json", "src/module.py"}
+
+    remote_secret = _git(bare, "show", "HEAD:input/secret.json").stdout.strip()
+    assert remote_secret == '{"secret": 1}'
+    remote_terms = _git(bare, "show", "HEAD:data/release/terms.json").stdout.strip()
+    assert remote_terms == '{"terms": [1]}'
+
+
+def test_git_pull_and_abort(tmp_path: Path) -> None:
+    repo, bare = _make_repo(tmp_path)
+    other = tmp_path / "other"
+    _git(tmp_path, "clone", str(bare), str(other))
+    _git(other, "config", "user.email", "b@example.com")
+    _git(other, "config", "user.name", "Other")
+    _write(other / "data" / "release" / "terms.json", '{"terms": [2]}')
+    _git(other, "add", "-A")
+    _git(other, "commit", "-m", "远端更新")
+    _git(other, "push", "origin", "main")
+
+    before = (repo / "data" / "runtime" / "revision.txt").read_text(encoding="utf-8") if (repo / "data" / "runtime" / "revision.txt").is_file() else ""
+    pulled = git_sync.git_pull(repo)
+    assert pulled["ok"] is True
+    assert pulled["conflict"] is False
+    assert (repo / "data" / "release" / "terms.json").read_text(encoding="utf-8") == '{"terms": [2]}'
+    after = (repo / "data" / "runtime" / "revision.txt").read_text(encoding="utf-8")
+    assert after != before
+
+    abort = git_sync.git_abort(repo)
+    assert abort["ok"] is False and abort["aborted"] is False
+
+    status = git_sync.git_status(tmp_path / "not_a_repo_missing")
+    assert status["is_repo"] is False
+
+
+# --------------------------------------------------------------- 7. HTTP 路由
+
+
+@pytest.fixture
+def running_server(project_root: Path):
+    server = create_server(host="127.0.0.1", port=0, root=project_root, quiet=True)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server, f"http://127.0.0.1:{server.server_port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def _get(base: str, path: str) -> dict:
+    with urllib.request.urlopen(base + path, timeout=10) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _post(base: str, path: str, payload: dict) -> dict:
+    request = urllib.request.Request(
+        base + path,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def test_http_routes_stage4(running_server, project_root: Path) -> None:
+    _, base = running_server
+    folder = project_root / "input" / "to_translate" / "界面"
+    _write(folder / "ui1.md", "ケーターはボムを使った。\n")
+    _write(project_root / "input" / "to_extract" / "界面" / "ex1.md", "ケーターはボムを使った。\n")
+
+    tree = _get(base, "/api/inbox/tree?target=to_translate")
+    assert tree["ok"] is True
+    assert tree["to_translate"]["dirs"][0]["name"] == "界面"
+
+    created = _post(base, "/api/tasks/translate/init", {"source_files": "界面/ui1.md"})
+    task_id = created["task_id"]
+    assert created["report_files"]["json"]
+
+    report = _get(base, f"/api/tasks/{task_id}/report?format=json")
+    assert report["ok"] is True
+    assert report["report"]["kind"] == "translate"
+
+    with urllib.request.urlopen(
+        base + f"/api/tasks/{task_id}/report?format=md&download=1", timeout=10
+    ) as response:
+        body = response.read().decode("utf-8")
+        assert "命中报告" in body
+
+    git_state = _get(base, "/api/git/status")
+    assert git_state["ok"] is True
+    assert git_state["is_repo"] is False
+
+    extract = _post(base, "/api/tasks/extract/init", {"source_files": "界面"})
+    assert extract["task_name"] == "界面"

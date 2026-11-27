@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import threading
 from datetime import datetime
@@ -26,6 +27,7 @@ from .grouping import plan_document_flow
 from .matcher import Matcher, format_constraints
 from .parser import extract_clean_chunks, parse_document
 from .paths import (
+    checkups_dir,
     ensure_project_layout,
     get_project_root,
     input_extract_dir,
@@ -35,7 +37,7 @@ from .paths import (
 from .prompt_registry import get_prompt_meta, record_injection, render_prompt
 from .qa import check_translation, hard_errors
 from .revision import bump_revision
-from .schema import clean_text, now_iso
+from .schema import clean_text, now_iso, translation_note_of
 from .style import detect_scene, get_style_guide
 
 _TASK_LOCK = threading.RLock()
@@ -83,6 +85,17 @@ def _write_task(task: dict[str, Any], root: str | Path | None = None) -> int:
     return bump_revision(base)
 
 
+def _collect_source_files(folder: Path) -> list[Path]:
+    return [
+        path
+        for path in sorted(folder.rglob("*"))
+        if path.is_file()
+        and path.suffix.lower() in {".json", ".md", ".markdown", ".txt"}
+        and not path.name.startswith(".")
+        and not any(part.startswith(".") for part in path.relative_to(folder).parts)
+    ]
+
+
 def _resolve_files(
     names: str | Iterable[str] | None,
     folder: Path,
@@ -93,13 +106,7 @@ def _resolve_files(
     default_folder = default_folder or folder
     if names is None or names == "" or names == []:
         folder.mkdir(parents=True, exist_ok=True)
-        files = [
-            path
-            for path in sorted(default_folder.rglob("*"))
-            if path.is_file()
-            and path.suffix.lower() in {".json", ".md", ".markdown", ".txt"}
-            and not path.name.startswith(".")
-        ]
+        files = _collect_source_files(default_folder)
         if not files:
             raise ValueError(f"{default_folder} 下没有可处理的 .txt/.md/.json 原文")
         return files
@@ -112,12 +119,21 @@ def _resolve_files(
             continue
         candidate = Path(text)
         if candidate.is_absolute():
+            if candidate.is_dir():
+                files.extend(_collect_source_files(candidate))
+                continue
             if not candidate.is_file():
                 raise FileNotFoundError(text)
             files.append(candidate)
             continue
         for base_folder in (folder, default_folder, base):
             candidate = base_folder / text
+            if candidate.is_dir():
+                nested = _collect_source_files(candidate)
+                if not nested:
+                    raise ValueError(f"子目录内没有可处理的原文：{text}")
+                files.extend(nested)
+                break
             if candidate.is_file():
                 files.append(candidate)
                 break
@@ -141,6 +157,376 @@ def _rel_name(path: Path, folder: Path) -> str:
         return path.resolve().relative_to(folder.resolve()).as_posix()
     except ValueError:
         return path.name
+
+
+def derive_document_name(files: list[Path], folder: Path) -> str:
+    """单文件取去后缀文件名；多文件若同属一个顶层子目录则取目录名。"""
+    if len(files) == 1:
+        return clean_text(Path(files[0]).stem)
+    rels = [_rel_name(path, folder) for path in files]
+    heads = {rel.split("/", 1)[0] for rel in rels if "/" in rel}
+    if len(heads) == 1 and all("/" in rel for rel in rels):
+        return clean_text(next(iter(heads)))
+    return ""
+
+
+# ---------------------------------------------------------------- 命中报告
+
+_SAFE_REPORT_RE = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
+
+
+def safe_report_name(name: str, fallback: str = "task") -> str:
+    text = _SAFE_REPORT_RE.sub("_", clean_text(name) or fallback)
+    text = " ".join(text.split()).strip(" .")
+    return (text or fallback)[:80]
+
+
+def _approved_hit_rows(texts: list[str], matcher: Matcher) -> list[dict[str, Any]]:
+    rows: dict[tuple[str, str], dict[str, Any]] = {}
+    for text in texts:
+        for match in matcher.match(text):
+            key = (str(match.get("kind")), str(match.get("src")))
+            row = rows.get(key)
+            if row is None:
+                row = {
+                    "src": match.get("src"),
+                    "target": match.get("target"),
+                    "kind": match.get("kind"),
+                    "category": match.get("category") or match.get("domain"),
+                    "canonical": match.get("canonical") or "",
+                    "character_target": match.get("character_target") or "",
+                    "related_character": match.get("related_character") or "",
+                    "alias_kind": match.get("alias_kind") or "",
+                    "ambiguous": bool(match.get("ambiguous")),
+                    "ambiguous_reason": match.get("ambiguous_reason") or "",
+                    "translation_note": match.get("translation_note") or "",
+                    "count": 0,
+                }
+                rows[key] = row
+            row["count"] += 1
+    return sorted(rows.values(), key=lambda row: (-int(row["count"]), str(row["src"])))
+
+
+def _staging_hit_rows(texts: list[str], base: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for item in store.load_staging(base)["candidates"]:
+        src = clean_text(item.get("src"))
+        if not src or len(src) < 2:
+            continue
+        count = sum(text.count(src) for text in texts)
+        if count <= 0:
+            continue
+        rows.append(
+            {
+                "id": item.get("id"),
+                "src": src,
+                "target": clean_text(item.get("target")),
+                "category": clean_text(item.get("category")),
+                "status": clean_text(item.get("status")),
+                "count": count,
+                "translation_note": translation_note_of(item),
+                "note": clean_text(item.get("note")),
+            }
+        )
+    return sorted(rows, key=lambda row: (-int(row["count"]), str(row["src"])))
+
+
+def _match_summary(
+    approved: list[dict[str, Any]],
+    staging: list[dict[str, Any]],
+    unlisted: list[dict[str, Any]],
+) -> dict[str, int]:
+    return {
+        "approved_unique": len(approved),
+        "approved_hits": sum(int(row["count"]) for row in approved),
+        "staging_unique": len(staging),
+        "staging_hits": sum(int(row["count"]) for row in staging),
+        "unlisted_count": len(unlisted),
+    }
+
+
+def _report_markdown(report: dict[str, Any]) -> str:
+    kind_label = "术语提炼" if report.get("kind") == "extract" else "正文翻译"
+    lines = [
+        f"# {kind_label}命中报告",
+        "",
+        f"- 任务 ID：{report.get('task_id') or ''}",
+        f"- 文档名：{report.get('document_name') or report.get('task_name') or ''}",
+        f"- 原稿：{'、'.join(report.get('source_files') or []) or '（无）'}",
+        f"- 生成时间：{report.get('generated_at') or ''}",
+        "",
+        "## 汇总",
+        "",
+        "| 指标 | 数值 |",
+        "| --- | --- |",
+        f"| 已批准术语命中词条数 | {report.get('match_summary', {}).get('approved_unique', 0)} |",
+        f"| 已批准术语命中总次数 | {report.get('match_summary', {}).get('approved_hits', 0)} |",
+    ]
+    if report.get("kind") == "extract":
+        lines.append(
+            f"| 已提炼草稿命中词条数 | {report.get('match_summary', {}).get('staging_unique', 0)} |"
+        )
+        lines.append(
+            f"| 已提炼草稿命中总次数 | {report.get('match_summary', {}).get('staging_hits', 0)} |"
+        )
+    lines.append(f"| 高频未收录预警 | {report.get('match_summary', {}).get('unlisted_count', 0)} |")
+    lines += ["", "## 已批准术语命中（data/release）", ""]
+    approved = report.get("approved_terms") or []
+    if approved:
+        lines += [
+            "| 原文 | 译名 | 类型 | 分类 | 次数 | 翻译备注 |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+        for row in approved:
+            note = str(row.get("translation_note") or "").replace("|", "／")
+            lines.append(
+                f"| {row.get('src')} | {row.get('target')} | {row.get('kind')} | "
+                f"{row.get('category')} | {row.get('count')} | {note} |"
+            )
+    else:
+        lines.append("（无命中）")
+    if report.get("kind") == "extract":
+        lines += ["", "## 已提炼草稿命中（data/staging）", ""]
+        staging = report.get("staging_terms") or []
+        if staging:
+            lines += [
+                "| 原文 | 译名 | 分类 | 状态 | 次数 | 翻译备注 |",
+                "| --- | --- | --- | --- | --- | --- |",
+            ]
+            for row in staging:
+                note = str(row.get("translation_note") or "").replace("|", "／")
+                lines.append(
+                    f"| {row.get('src')} | {row.get('target')} | {row.get('category')} | "
+                    f"{row.get('status')} | {row.get('count')} | {note} |"
+                )
+        else:
+            lines.append("（无命中）")
+    lines += ["", "## 多义提醒", ""]
+    ambiguous = report.get("ambiguous") or []
+    if ambiguous:
+        lines += ["| 原文 | 译名 | 消歧说明 |", "| --- | --- | --- |"]
+        for row in ambiguous:
+            lines.append(
+                f"| {row.get('src')} | {row.get('target')} | {row.get('reason') or ''} |"
+            )
+    else:
+        lines.append("（无）")
+    lines += ["", "## 翻译备注提醒", ""]
+    notes = report.get("translation_notes") or []
+    if notes:
+        lines += ["| 原文 | 译名 | 翻译备注 |", "| --- | --- | --- |"]
+        for row in notes:
+            lines.append(
+                f"| {row.get('src')} | {row.get('target')} | {row.get('translation_note')} |"
+            )
+    else:
+        lines.append("（无）")
+    lines += ["", "## 高频未收录预警", ""]
+    unlisted = report.get("unlisted") or []
+    if unlisted:
+        lines += ["| 候选词 | 次数 |", "| --- | --- |"]
+        for row in unlisted:
+            lines.append(f"| {row.get('term') or row.get('src')} | {row.get('count')} |")
+    else:
+        lines.append("（无）")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _write_report_files(
+    task: dict[str, Any], kind: str, report: dict[str, Any], base: Path
+) -> dict[str, str]:
+    folder = checkups_dir(base)
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = safe_report_name(
+        report.get("document_name") or report.get("task_name") or task.get("task_id"),
+        fallback=str(task.get("task_id") or "task"),
+    )
+    task_id = str(task.get("task_id") or "task")
+    json_path = folder / f"{kind}_{stem}_{task_id}.json"
+    md_path = folder / f"{kind}_{stem}_{task_id}.md"
+    json_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    md_path.write_text(_report_markdown(report) + "\n", encoding="utf-8")
+    return {"json": str(json_path), "md": str(md_path)}
+
+
+def _build_extract_report(
+    task: dict[str, Any], texts: list[str], base: Path
+) -> dict[str, Any]:
+    matcher = Matcher.load(base)
+    approved = _approved_hit_rows(texts, matcher)
+    staging = _staging_hit_rows(texts, base)
+    unlisted = detect_unlisted_candidates(texts, matcher)
+    ambiguous = [
+        {
+            "src": row["src"],
+            "target": row["target"],
+            "reason": row["ambiguous_reason"],
+        }
+        for row in approved
+        if row["ambiguous"]
+    ]
+    notes = [
+        {
+            "src": row["src"],
+            "target": row["target"],
+            "translation_note": row["translation_note"],
+        }
+        for row in approved
+        if row["translation_note"]
+    ]
+    return {
+        "task_id": task.get("task_id"),
+        "kind": "extract",
+        "task_name": task.get("task_name") or task.get("document_name") or "",
+        "document_name": task.get("document_name") or task.get("task_name") or "",
+        "source_files": task.get("source_files") or [],
+        "generated_at": now_iso(),
+        "match_summary": _match_summary(approved, staging, unlisted),
+        "approved_terms": approved,
+        "staging_terms": staging,
+        "ambiguous": ambiguous,
+        "translation_notes": notes,
+        "unlisted": unlisted,
+    }
+
+
+def _build_translate_report(
+    task: dict[str, Any], texts: list[str], base: Path
+) -> dict[str, Any]:
+    matcher = Matcher.load(base)
+    approved = _approved_hit_rows(texts, matcher)
+    unlisted = detect_unlisted_candidates(texts, matcher)
+    ambiguous = [
+        {
+            "src": row["src"],
+            "target": row["target"],
+            "reason": row["ambiguous_reason"],
+        }
+        for row in approved
+        if row["ambiguous"]
+    ]
+    notes = [
+        {
+            "src": row["src"],
+            "target": row["target"],
+            "translation_note": row["translation_note"],
+        }
+        for row in approved
+        if row["translation_note"]
+    ]
+    return {
+        "task_id": task.get("task_id"),
+        "kind": "translate",
+        "task_name": task.get("task_name") or task.get("document_name") or "",
+        "document_name": task.get("document_name") or task.get("task_name") or "",
+        "source_files": task.get("source_files") or [],
+        "generated_at": now_iso(),
+        "match_summary": _match_summary(approved, [], unlisted),
+        "approved_terms": approved,
+        "staging_terms": [],
+        "ambiguous": ambiguous,
+        "translation_notes": notes,
+        "unlisted": unlisted,
+    }
+
+
+def _ensure_translation_skeleton(task: dict[str, Any], base: Path) -> str:
+    """译文文档不存在时写入初始骨架（空译文 + 命中 + 分组 + task_id）。"""
+    doc_name = clean_text(task.get("document_name")) or str(task.get("task_id"))
+    safe_name = store._safe_doc_name(doc_name)
+    path = store._translation_path(safe_name, base)
+    if path.is_file():
+        return ""
+    units = task.get("units") or []
+    store.save_translation(
+        doc_name,
+        [
+            {"unit_id": unit.get("unit_id"), "source": unit.get("source", "")}
+            for unit in units
+            if unit.get("unit_id")
+        ],
+        scene=str(task.get("scene") or "auto"),
+        source_file="、".join(task.get("source_files") or []),
+        mode="replace",
+        task_id=str(task.get("task_id") or ""),
+        groups=[
+            {
+                "group_id": group.get("group_id"),
+                "index": group.get("index"),
+                "unit_ids": group.get("unit_ids") or [],
+                "unit_count": group.get("unit_count"),
+                "char_count": group.get("char_count"),
+                "scene": group.get("scene"),
+            }
+            for group in task.get("groups") or []
+        ],
+        root=base,
+    )
+    return str(path)
+
+
+def get_task_report(
+    task_id: str,
+    fmt: str = "json",
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """读取（必要时按任务数据重建）某任务的命中报告。"""
+    base = get_project_root(root)
+    task = _read_task(task_id, base)
+    kind = str(task.get("kind") or "")
+    if kind not in {"extract", "translate"}:
+        raise ValueError(f"任务类型不支持报告：{task_id}")
+    wanted = "md" if clean_text(fmt).lower() in {"md", "markdown"} else "json"
+    files = task.get("report_files") or {}
+    path_text = clean_text(files.get(wanted))
+    path = Path(path_text) if path_text else None
+    if path is None or not path.is_file():
+        if kind == "extract":
+            texts = [str(chunk.get("text") or "") for chunk in task.get("chunks") or []]
+            report = _build_extract_report(task, texts, base)
+        else:
+            texts = [str(unit.get("source") or "") for unit in task.get("units") or []]
+            report = _build_translate_report(task, texts, base)
+        files = _write_report_files(task, kind, report, base)
+        task["report_files"] = files
+        task["match_summary"] = report["match_summary"]
+        _write_task(task, base)
+        path = Path(files[wanted])
+        payload = report
+    else:
+        payload = None
+    if wanted == "md":
+        return {
+            "ok": True,
+            "task_id": task_id,
+            "format": "md",
+            "path": str(path),
+            "content": path.read_text(encoding="utf-8"),
+        }
+    if payload is None:
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ValueError(f"命中报告损坏：{path.name}") from error
+    return {
+        "ok": True,
+        "task_id": task_id,
+        "format": "json",
+        "path": str(path),
+        "report": payload,
+    }
+
+
+def directory_hint(source_files: Any, folder: Path) -> str:
+    """若调用方直接传入子目录名，用目录名作为任务/文档名。"""
+    if isinstance(source_files, str) and source_files.strip():
+        candidate = folder / source_files.strip()
+        if candidate.is_dir():
+            return clean_text(Path(source_files.strip().rstrip("/\\")).name)
+    return ""
 
 
 def _progress_percent(done: int, total: int) -> int:
@@ -172,8 +558,10 @@ def init_extract_task(
     max_chunk_chars: int = 3000,
     root: str | Path | None = None,
     recursive: bool = True,
+    task_name: str = "",
+    output_report: bool = True,
 ) -> dict[str, Any]:
-    """新建术语提炼任务：清洗 + 均衡切块 + 预计算每块命中参考词。"""
+    """新建术语提炼任务：清洗 + 均衡切块 + 双层词库命中报告。"""
     base = get_project_root(root)
     ensure_project_layout(base)
     folder = input_extract_dir(base)
@@ -182,6 +570,11 @@ def init_extract_task(
         folder,
         base,
         default_folder=folder if recursive else folder,
+    )
+    derived_name = (
+        clean_text(task_name)
+        or directory_hint(source_files, folder)
+        or derive_document_name(files, folder)
     )
     matcher = Matcher.load(base)
     chunks: list[dict[str, Any]] = []
@@ -206,22 +599,38 @@ def init_extract_task(
         "status": "in_progress",
         "created_at": now_iso(),
         "updated_at": now_iso(),
+        "task_name": derived_name or "",
+        "document_name": derived_name or "",
         "source_files": [_rel_name(path, folder) for path in files],
         "max_chunk_chars": int(max_chunk_chars),
         "chunks": chunks,
         "step_index": 0,
         "candidate_total": 0,
         "prompt_key": "term_extraction",
+        "report_files": {},
+        "match_summary": {},
     }
+    report: dict[str, Any] | None = None
+    if output_report:
+        report = _build_extract_report(
+            task, [str(chunk.get("text") or "") for chunk in chunks], base
+        )
+        task["report_files"] = _write_report_files(task, "extract", report, base)
+        task["match_summary"] = report["match_summary"]
     revision = _write_task(task, base)
     return {
         "ok": True,
         "task_id": task["task_id"],
         "kind": "extract",
         "status": task["status"],
+        "task_name": task["task_name"],
+        "document_name": task["document_name"],
         "source_files": task["source_files"],
         "total_chunks": len(chunks),
         "progress": _extract_progress(task),
+        "report_files": task["report_files"],
+        "match_summary": task["match_summary"],
+        "match_report": report,
         "chunks_summary": [
             {
                 "chunk_id": chunk["chunk_id"],
@@ -251,6 +660,10 @@ def get_extract_task(task_id: str, root: str | Path | None = None) -> dict[str, 
         "task_id": task["task_id"],
         "kind": "extract",
         "status": task.get("status"),
+        "task_name": task.get("task_name") or task.get("document_name") or "",
+        "document_name": task.get("document_name") or task.get("task_name") or "",
+        "report_files": task.get("report_files") or {},
+        "match_summary": task.get("match_summary") or {},
         "created_at": task.get("created_at"),
         "updated_at": task.get("updated_at"),
         "source_files": task.get("source_files") or [],
@@ -292,7 +705,12 @@ def list_extract_tasks(root: str | Path | None = None) -> dict[str, Any]:
                     "status": task.get("status"),
                     "created_at": task.get("created_at"),
                     "updated_at": task.get("updated_at"),
+                    "task_name": task.get("task_name")
+                    or task.get("document_name")
+                    or "",
                     "source_files": task.get("source_files") or [],
+                    "report_files": task.get("report_files") or {},
+                    "match_summary": task.get("match_summary") or {},
                     "total_chunks": len(task.get("chunks") or []),
                     "candidate_total": task.get("candidate_total", 0),
                     "progress": _extract_progress(task),
@@ -605,6 +1023,7 @@ def _match_snapshot(
                         "alias_kind": match.get("alias_kind", ""),
                         "ambiguous": bool(match.get("ambiguous")),
                         "ambiguous_reason": match.get("ambiguous_reason", ""),
+                        "translation_note": match.get("translation_note", ""),
                         "count": 0,
                         "methods": [],
                     }
@@ -752,8 +1171,10 @@ def init_translate_task(
     target_chars: int = 2500,
     max_chars: int = 3500,
     audit: bool = False,
+    task_name: str = "",
+    output_report: bool = True,
 ) -> dict[str, Any]:
-    """新建翻译任务：切分保护 + 均衡分组 + 全量命中可视化快照。"""
+    """新建翻译任务：切分保护 + 均衡分组 + 已批准术语命中报告。"""
     base = get_project_root(root)
     ensure_project_layout(base)
     folder = input_translate_dir(base)
@@ -803,14 +1224,20 @@ def init_translate_task(
     audit_enabled = bool(audit and audit_available)
     matcher = Matcher.load(base)
     snapshot = _match_snapshot(units, groups, matcher)
+    document_name = (
+        clean_text(task_name)
+        or directory_hint(source_files, folder)
+        or derive_document_name(files, folder)
+    )
     task = {
         "task_id": _new_task_id("tr"),
         "kind": "translate",
         "status": "profiling" if flow["document_profile_enabled"] else "translating",
         "created_at": now_iso(),
         "updated_at": now_iso(),
+        "task_name": clean_text(task_name) or document_name or "",
         "source_files": [_rel_name(path, folder) for path in files],
-        "document_name": Path(files[0]).stem if len(files) == 1 else "",
+        "document_name": document_name or "",
         "scene": doc_scene,
         "document_profile_enabled": bool(flow["document_profile_enabled"]),
         "audit_available": audit_available,
@@ -827,9 +1254,22 @@ def init_translate_task(
             "submitted_at": "",
             "raw_chars": 0,
         },
+        "report_files": {},
+        "match_summary": {},
+        "translation_doc": "",
     }
     if not task["document_name"]:
         task["document_name"] = task["task_id"]
+    if not task["task_name"]:
+        task["task_name"] = task["document_name"]
+    report: dict[str, Any] | None = None
+    if output_report:
+        report = _build_translate_report(
+            task, [str(unit.get("source") or "") for unit in units], base
+        )
+        task["report_files"] = _write_report_files(task, "translate", report, base)
+        task["match_summary"] = report["match_summary"]
+    task["translation_doc"] = _ensure_translation_skeleton(task, base)
     revision = _write_task(task, base)
     return {
         "ok": True,
@@ -837,8 +1277,14 @@ def init_translate_task(
         "kind": "translate",
         "status": task["status"],
         "scene": doc_scene,
+        "task_name": task["task_name"],
         "source_files": task["source_files"],
         "document_name": task["document_name"],
+        "report_files": task["report_files"],
+        "match_summary": task["match_summary"],
+        "approved_unique": int(task["match_summary"].get("approved_unique", 0)),
+        "approved_hits": int(task["match_summary"].get("approved_hits", 0)),
+        "translation_doc": task["translation_doc"],
         "group_count": len(groups),
         "unit_count": len(units),
         "document_profile_enabled": task["document_profile_enabled"],
@@ -890,6 +1336,11 @@ def get_translate_task(task_id: str, root: str | Path | None = None) -> dict[str
         "updated_at": task.get("updated_at"),
         "source_files": task.get("source_files") or [],
         "document_name": task.get("document_name"),
+        "report_files": task.get("report_files") or {},
+        "approved_unique": int(
+            (task.get("match_summary") or {}).get("approved_unique", 0)
+        ),
+        "approved_hits": int((task.get("match_summary") or {}).get("approved_hits", 0)),
         "scene": task.get("scene"),
         "document_profile_enabled": bool(task.get("document_profile_enabled")),
         "audit_available": bool(task.get("audit_available")),
@@ -924,6 +1375,13 @@ def list_translate_tasks(root: str | Path | None = None) -> dict[str, Any]:
                     "updated_at": task.get("updated_at"),
                     "source_files": task.get("source_files") or [],
                     "document_name": task.get("document_name"),
+                    "report_files": task.get("report_files") or {},
+                    "approved_unique": int(
+                        (task.get("match_summary") or {}).get("approved_unique", 0)
+                    ),
+                    "approved_hits": int(
+                        (task.get("match_summary") or {}).get("approved_hits", 0)
+                    ),
                     "scene": task.get("scene"),
                     "group_count": len(task.get("groups") or []),
                     "unit_count": len(task.get("units") or []),

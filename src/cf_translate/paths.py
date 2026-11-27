@@ -31,6 +31,11 @@ def staging_dir(root: str | Path | None = None) -> Path:
     return get_project_root(root) / "data" / "staging"
 
 
+def staging_batches_dir(root: str | Path | None = None) -> Path:
+    """提炼草稿的自增批次目录（多人并行提炼互不冲突，可整体进 Git）。"""
+    return staging_dir(root) / "batches"
+
+
 def tasks_dir(root: str | Path | None = None) -> Path:
     return get_project_root(root) / "data" / "tasks"
 
@@ -41,6 +46,11 @@ def runtime_dir(root: str | Path | None = None) -> Path:
 
 def translations_dir(root: str | Path | None = None) -> Path:
     return get_project_root(root) / "output" / "translations"
+
+
+def checkups_dir(root: str | Path | None = None) -> Path:
+    """任务命中报告（体检单）目录，属于个人输出，默认不进 Git。"""
+    return get_project_root(root) / "output" / "checkups"
 
 
 def input_extract_dir(root: str | Path | None = None) -> Path:
@@ -78,9 +88,11 @@ def ensure_project_layout(root: str | Path | None = None) -> Path:
     for path in (
         release_dir(base),
         staging_dir(base),
+        staging_batches_dir(base),
         tasks_dir(base),
         runtime_dir(base),
         translations_dir(base),
+        checkups_dir(base),
         input_extract_dir(base),
         input_translate_dir(base),
         rules_dir(base),

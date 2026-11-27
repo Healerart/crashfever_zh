@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import importer, store, tasks
+from . import importer, git_sync, store, tasks
 from .paths import (
     ensure_project_layout,
     get_project_root,
@@ -169,6 +169,21 @@ class ApiHandler(BaseHTTPRequestHandler):
         if path == "/api/inbox":
             self._json(importer.list_inbox_files(self.root))
             return
+        if path == "/api/inbox/tree":
+            query = self._query()
+            self._json(
+                importer.list_inbox_tree(
+                    target=query.get("target", ""),
+                    subdir=query.get("subdir", ""),
+                    keyword=query.get("keyword", ""),
+                    limit=int(query.get("limit", "80") or 80),
+                    root=self.root,
+                )
+            )
+            return
+        if path == "/api/git/status":
+            self._json(git_sync.git_status(self.root))
+            return
         if path == "/api/staging":
             query = self._query()
             self._json(
@@ -210,6 +225,36 @@ class ApiHandler(BaseHTTPRequestHandler):
                     "translate": translate,
                 }
             )
+            return
+        if path.startswith("/api/tasks/") and path.endswith("/report"):
+            task_id = unquote(path[len("/api/tasks/") : -len("/report")].strip("/"))
+            if not task_id:
+                raise ApiError(404, "缺少 task_id")
+            query = self._query()
+            fmt = str(query.get("format") or query.get("fmt") or "json").lower()
+            result = tasks.get_task_report(task_id, fmt=fmt, root=self.root)
+            if _as_bool(query.get("download")):
+                content = str(result.get("content") or json.dumps(
+                    result.get("report") or {}, ensure_ascii=False, indent=2
+                )).encode("utf-8")
+                mime = (
+                    "text/markdown; charset=utf-8"
+                    if fmt in {"md", "markdown"}
+                    else "application/json; charset=utf-8"
+                )
+                suffix = "md" if fmt in {"md", "markdown"} else "json"
+                filename = f"{task_id}.{suffix}"
+                self.send_response(200)
+                self.send_header("Content-Type", mime)
+                self.send_header("Content-Length", str(len(content)))
+                self.send_header(
+                    "Content-Disposition", f'attachment; filename="{filename}"'
+                )
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(content)
+                return
+            self._json(result)
             return
         if path.startswith("/api/tasks/"):
             task_id = unquote(path[len("/api/tasks/") :].strip("/"))
@@ -258,6 +303,60 @@ class ApiHandler(BaseHTTPRequestHandler):
         raise ApiError(404, f"未知接口：{path}")
 
     def _route_post(self, path: str) -> None:
+        if path == "/api/tasks/extract/init":
+            body = self._body()
+            source_files = body.get("source_files")
+            if source_files is None:
+                source_files = body.get("source_file") or body.get("files")
+            self._json(
+                tasks.init_extract_task(
+                    source_files=source_files,
+                    max_chunk_chars=int(body.get("max_chunk_chars") or 3000),
+                    recursive=_as_bool(body.get("recursive"), True),
+                    task_name=str(body.get("task_name") or ""),
+                    output_report=_as_bool(body.get("output_report"), True),
+                    root=self.root,
+                )
+            )
+            return
+        if path == "/api/tasks/translate/init":
+            body = self._body()
+            source_files = body.get("source_files")
+            if source_files is None:
+                source_files = body.get("source_file") or body.get("files")
+            self._json(
+                tasks.init_translate_task(
+                    source_files=source_files,
+                    scene=str(body.get("scene") or "auto"),
+                    target_units=int(body.get("target_units") or 40),
+                    target_chars=int(body.get("target_chars") or 2500),
+                    max_chars=int(body.get("max_chars") or 3500),
+                    audit=_as_bool(body.get("audit")),
+                    task_name=str(body.get("task_name") or ""),
+                    output_report=_as_bool(body.get("output_report"), True),
+                    root=self.root,
+                )
+            )
+            return
+        if path == "/api/git/pull":
+            self._body()
+            self._json(git_sync.git_pull(self.root))
+            return
+        if path == "/api/git/push":
+            body = self._body()
+            paths = body.get("paths")
+            self._json(
+                git_sync.git_push(
+                    message=str(body.get("message") or ""),
+                    paths=paths if isinstance(paths, list) else None,
+                    root=self.root,
+                )
+            )
+            return
+        if path == "/api/git/abort":
+            self._body()
+            self._json(git_sync.git_abort(self.root))
+            return
         if path == "/api/inbox/upload":
             body = self._body()
             self._json(

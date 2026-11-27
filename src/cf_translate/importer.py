@@ -38,6 +38,7 @@ from .schema import (
     as_string_list,
     clean_text,
     normalize_ambiguous,
+    translation_note_of,
 )
 
 # 仅 .json / .md / .txt 文本原稿可进收件箱。
@@ -63,6 +64,15 @@ _HEADERS = {
     "target": ("target", "tgt", "译名", "译文", "中文", "中文译名", "翻译", "translation"),
     "category": ("category", "kind", "domain", "分类", "类别", "类型", "归类"),
     "note": ("note", "notes", "备注", "人工备注", "说明"),
+    "translation_note": (
+        "translation_note",
+        "translate_note",
+        "trans_note",
+        "翻译备注",
+        "译注",
+        "翻译提示",
+        "翻译指引",
+    ),
     "related": ("related", "related_character", "related_characters", "关联角色", "关联", "所属角色"),
     "aliases": ("aliases", "alias", "别称", "别名"),
     "alias_kind": ("alias_kind", "别称类型", "关系", "称谓"),
@@ -356,6 +366,7 @@ def _record(row: dict[str, Any], hint: str, default_category: str) -> dict[str, 
         "ambiguous": ambiguous,
         "ambiguous_reason": ambiguous_reason,
         "note": _cell(row, "note"),
+        "translation_note": _cell(row, "translation_note"),
         "status": _cell(row, "status"),
     }
 
@@ -393,6 +404,8 @@ def _parse_payload(
                     current["aliases"].append(alias)
             if record["note"] and not current["note"]:
                 current["note"] = record["note"]
+            if record.get("translation_note") and not current.get("translation_note"):
+                current["translation_note"] = record["translation_note"]
             warnings.append(f"同一文件内重复词条已合并：{record['src']}")
             continue
         seen[key] = record
@@ -418,6 +431,7 @@ def _merge_release_term(existing: dict[str, Any], record: dict[str, Any]) -> dic
         "target": clean_text(existing.get("target")),
         "domain": clean_text(existing.get("domain")) or record["category"],
         "note": clean_text(existing.get("note")),
+        "translation_note": clean_text(existing.get("translation_note")),
         "ambiguous": bool(existing.get("ambiguous")),
         "ambiguous_reason": clean_text(existing.get("ambiguous_reason")),
     }
@@ -427,6 +441,9 @@ def _merge_release_term(existing: dict[str, Any], record: dict[str, Any]) -> dic
         changed = True
     if _empty(existing.get("note")) and record["note"]:
         patch["note"] = record["note"]
+        changed = True
+    if _empty(existing.get("translation_note")) and record.get("translation_note"):
+        patch["translation_note"] = record["translation_note"]
         changed = True
     if record["ambiguous"] and not existing.get("ambiguous"):
         patch["ambiguous"] = True
@@ -446,6 +463,7 @@ def _merge_release_character(
         "old_canonical": clean_text(existing.get("canonical")),
         "target": clean_text(existing.get("target")),
         "note": clean_text(existing.get("note")),
+        "translation_note": clean_text(existing.get("translation_note")),
         "ambiguous": bool(existing.get("ambiguous")),
         "ambiguous_reason": clean_text(existing.get("ambiguous_reason")),
     }
@@ -456,6 +474,9 @@ def _merge_release_character(
     if _empty(existing.get("note")) and record["note"]:
         patch["note"] = record["note"]
         changed = True
+    if _empty(existing.get("translation_note")) and record.get("translation_note"):
+        patch["translation_note"] = record["translation_note"]
+        changed = True
     if record["ambiguous"] and not existing.get("ambiguous"):
         patch["ambiguous"] = True
         patch["ambiguous_reason"] = record["ambiguous_reason"]
@@ -464,7 +485,14 @@ def _merge_release_character(
     known = {clean_text(alias.get("src")) for alias in aliases}
     for alias in record["aliases"]:
         if alias["src"] not in known and alias["src"] != patch["canonical"]:
-            aliases.append({"src": alias["src"], "target": alias["target"], "kind": alias["kind"] or "简称"})
+            aliases.append(
+                {
+                    "src": alias["src"],
+                    "target": alias["target"],
+                    "kind": alias["kind"] or "简称",
+                    "translation_note": translation_note_of(alias),
+                }
+            )
             changed = True
     if changed:
         patch["aliases"] = aliases
@@ -482,6 +510,7 @@ def _overwrite_character(existing: dict[str, Any], record: dict[str, Any]) -> di
             "src": alias["src"],
             "target": alias["target"] or record["target"] or canonical,
             "kind": alias["kind"] or "简称",
+            "translation_note": translation_note_of(alias),
         }
     return {
         "canonical": canonical,
@@ -489,6 +518,8 @@ def _overwrite_character(existing: dict[str, Any], record: dict[str, Any]) -> di
         "target": record["target"] or clean_text(existing.get("target")) or canonical,
         "aliases": list(known.values()),
         "note": record["note"] or clean_text(existing.get("note")),
+        "translation_note": record.get("translation_note")
+        or clean_text(existing.get("translation_note")),
         "ambiguous": record["ambiguous"] or bool(existing.get("ambiguous")),
         "ambiguous_reason": record["ambiguous_reason"]
         or clean_text(existing.get("ambiguous_reason")),
@@ -510,6 +541,7 @@ def _staging_alias_row(record: dict[str, Any], canonical: str, alias: dict[str, 
         "ambiguous": False,
         "ambiguous_reason": "",
         "note": "",
+        "translation_note": translation_note_of(alias) or translation_note_of(record),
         "status": record["status"] or "pending",
     }
 
@@ -542,6 +574,7 @@ def _apply_staging(
                 "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
                 "note": record["note"],
+                "translation_note": record.get("translation_note", ""),
                 "status": record["status"] or "pending",
             }
         ]
@@ -575,11 +608,19 @@ def _apply_staging(
                         "ambiguous": item["ambiguous"],
                         "ambiguous_reason": item["ambiguous_reason"],
                         "note": item["note"] or clean_text(current.get("note")),
+                        "translation_note": item.get("translation_note")
+                        or clean_text(current.get("translation_note")),
                         "status": item["status"],
                     }
                 )
             else:  # merge：仅补空字段
-                for field in ("target", "note", "alias_kind", "ambiguous_reason"):
+                for field in (
+                    "target",
+                    "note",
+                    "alias_kind",
+                    "ambiguous_reason",
+                    "translation_note",
+                ):
                     if _empty(current.get(field)) and item.get(field):
                         patch[field] = item[field]
                 if _empty(current.get("related")) and item.get("related"):
@@ -672,7 +713,14 @@ def _apply_release(
                     updated += 1
                     action = "updated"
             else:
-                known[src] = {"src": src, "target": record["target"] or clean_text(existing.get("target")) or canonical, "kind": record["alias_kind"] or "简称"}
+                known[src] = {
+                    "src": src,
+                    "target": record["target"]
+                    or clean_text(existing.get("target"))
+                    or canonical,
+                    "kind": record["alias_kind"] or "简称",
+                    "translation_note": record.get("translation_note", ""),
+                }
                 added += 1
                 aliases_added += 1
                 action = "added"
@@ -702,6 +750,7 @@ def _apply_release(
                     "target": record["target"] or src,
                     "aliases": record["aliases"],
                     "note": record["note"],
+                    "translation_note": record.get("translation_note", ""),
                     "ambiguous": record["ambiguous"],
                     "ambiguous_reason": record["ambiguous_reason"],
                 }
@@ -756,6 +805,7 @@ def _apply_release(
                 "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
                 "note": record["note"],
+                "translation_note": record.get("translation_note", ""),
             }
             if not dry_run:
                 try:
@@ -778,6 +828,8 @@ def _apply_release(
                 "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
                 "note": record["note"] or clean_text(existing_term.get("note")),
+                "translation_note": record.get("translation_note")
+                or clean_text(existing_term.get("translation_note")),
             }
         else:
             patch = _merge_release_term(existing_term, record)
@@ -1003,6 +1055,211 @@ def list_inbox_files(root: str | Path | None = None) -> dict[str, Any]:
         "count": folders["to_extract"]["count"] + folders["to_translate"]["count"],
         "revision": current_revision(base),
     }
+
+
+def _inbox_task_index(key: str, base: Path) -> dict[str, Any]:
+    """收集现有进度档案：相对路径 → 任务 id，目录名 → 任务 id 列表。"""
+    from . import tasks as tasks_module
+
+    listing = (
+        tasks_module.list_extract_tasks(base)
+        if key == "to_extract"
+        else tasks_module.list_translate_tasks(base)
+    )
+    by_file: dict[str, str] = {}
+    by_dir: dict[str, list[str]] = {}
+    for task in listing.get("tasks") or []:
+        task_id = str(task.get("task_id") or "")
+        if not task_id:
+            continue
+        for rel in task.get("source_files") or []:
+            text = clean_text(rel).replace("\\", "/").lstrip("./")
+            if not text:
+                continue
+            by_file.setdefault(text, task_id)
+            head = text.split("/", 1)
+            if len(head) == 2 and head[0]:
+                by_dir.setdefault(head[0], []).append(task_id)
+    return {"by_file": by_file, "by_dir": by_dir}
+
+
+def _inbox_dir_summary(
+    folder: Path, directory: Path, index: dict[str, Any]
+) -> dict[str, Any]:
+    count = 0
+    total_bytes = 0
+    for path in directory.rglob("*"):
+        if not path.is_file() or path.name.startswith("."):
+            continue
+        try:
+            parts = path.relative_to(directory).parts
+        except ValueError:
+            parts = (path.name,)
+        if any(part.startswith(".") for part in parts):
+            continue
+        if path.suffix.lower() not in UPLOAD_SUFFIXES:
+            continue
+        count += 1
+        try:
+            total_bytes += path.stat().st_size
+        except OSError:
+            pass
+    return {
+        "name": directory.name,
+        "path": directory.relative_to(folder).as_posix(),
+        "file_count": count,
+        "total_bytes": total_bytes,
+        "existing_tasks": sorted(set(index["by_dir"].get(directory.name) or [])),
+    }
+
+
+def _inbox_file_rows(
+    folder: Path,
+    directory: Path,
+    keyword: str = "",
+    limit: int = 80,
+    recursive: bool = True,
+) -> tuple[list[dict[str, Any]], int]:
+    needle = clean_text(keyword).casefold()
+    matched: list[dict[str, Any]] = []
+    iterator = directory.rglob("*") if recursive else directory.glob("*")
+    for path in sorted(iterator):
+        if not path.is_file() or path.name.startswith("."):
+            continue
+        try:
+            parts = path.relative_to(directory).parts
+        except ValueError:
+            parts = (path.name,)
+        if any(part.startswith(".") for part in parts):
+            continue
+        if path.suffix.lower() not in UPLOAD_SUFFIXES:
+            continue
+        relative = path.relative_to(folder).as_posix()
+        if needle and needle not in path.name.casefold() and needle not in relative.casefold():
+            continue
+        try:
+            stat = path.stat()
+            size = stat.st_size
+            modified = (
+                datetime.fromtimestamp(stat.st_mtime)
+                .astimezone()
+                .isoformat(timespec="seconds")
+            )
+        except OSError:
+            size = 0
+            modified = ""
+        matched.append(
+            {
+                "name": path.name,
+                "relative": relative,
+                "size": size,
+                "modified": modified,
+            }
+        )
+    return matched[: max(1, int(limit or 80))], len(matched)
+
+
+def list_inbox_tree(
+    target: str = "",
+    subdir: str = "",
+    keyword: str = "",
+    limit: int = 80,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """收件箱目录树：顶层子目录 + 根目录散放文件，可按目录/关键词下钻。"""
+    base = get_project_root(root)
+    ensure_project_layout(base)
+    wanted = clean_text(target).lower()
+    if wanted in {"", "all", "*"}:
+        keys = ["to_extract", "to_translate"]
+    else:
+        keys = [_inbox_dir(target, base)[0]]
+    scope = clean_text(subdir)
+    payload: dict[str, Any] = {
+        "ok": True,
+        "target": keys[0] if len(keys) == 1 else "",
+        "targets": keys,
+        "supported_suffixes": list(UPLOAD_SUFFIXES),
+    }
+    for key in keys:
+        folder = input_extract_dir(base) if key == "to_extract" else input_translate_dir(base)
+        index = _inbox_task_index(key, base)
+        dirs: list[dict[str, Any]] = []
+        root_files: list[dict[str, Any]] = []
+        if folder.is_dir():
+            for child in sorted(folder.iterdir(), key=lambda item: item.name):
+                if child.is_dir() and not child.name.startswith("."):
+                    dirs.append(_inbox_dir_summary(folder, child, index))
+                elif child.is_file() and not child.name.startswith("."):
+                    if child.suffix.lower() not in UPLOAD_SUFFIXES:
+                        continue
+                    relative = child.relative_to(folder).as_posix()
+                    try:
+                        stat = child.stat()
+                        size = stat.st_size
+                        modified = (
+                            datetime.fromtimestamp(stat.st_mtime)
+                            .astimezone()
+                            .isoformat(timespec="seconds")
+                        )
+                    except OSError:
+                        size = 0
+                        modified = ""
+                    root_files.append(
+                        {
+                            "name": child.name,
+                            "relative": relative,
+                            "size": size,
+                            "modified": modified,
+                            "existing_task_id": index["by_file"].get(relative, ""),
+                        }
+                    )
+        block: dict[str, Any] = {
+            "label": INBOX_LABELS[key],
+            "folder": str(folder),
+            "dirs": dirs,
+            "root_files": root_files,
+            "dir_count": len(dirs),
+            "root_file_count": len(root_files),
+            "total_files": sum(int(item["file_count"]) for item in dirs)
+            + len(root_files),
+        }
+        if key == keys[0] or scope or clean_text(keyword):
+            target_dir: Path | None
+            if scope == "__root__":
+                target_dir = folder
+                recursive = False
+            elif scope:
+                candidate = (folder / scope).resolve()
+                try:
+                    candidate.relative_to(folder.resolve())
+                except ValueError:
+                    raise _error(f"非法子目录：{scope}")
+                if not candidate.is_dir():
+                    raise _error(f"子目录不存在：{scope}")
+                target_dir = candidate
+                recursive = True
+            else:
+                target_dir = folder
+                # 仅给关键词时全树搜索，方便在上万原稿中定位文件
+                recursive = bool(clean_text(keyword))
+            if target_dir is not None:
+                files, total = _inbox_file_rows(
+                    folder, target_dir, keyword=keyword, limit=limit, recursive=recursive
+                )
+                for row in files:
+                    row["existing_task_id"] = index["by_file"].get(row["relative"], "")
+                block["scope"] = scope or "__root__"
+                block["files"] = files
+                block["total_matched"] = total
+                block["truncated"] = total > len(files)
+            else:
+                block["files"] = []
+                block["total_matched"] = 0
+                block["truncated"] = False
+        payload[key] = block
+    payload["revision"] = current_revision(base)
+    return payload
 
 
 def upload_inbox_files(

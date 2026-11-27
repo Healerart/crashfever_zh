@@ -14,12 +14,19 @@ input/to_translate/*
 !input/to_translate/.gitkeep
 data/staging/*
 !data/staging/.gitkeep
+# 共享草稿批次：允许团队整体同步（每人写自增批次文件，避免合并冲突）
+!data/staging/batches/
+!data/staging/batches/.gitkeep
+!data/staging/batches/*.json
 data/tasks/*
 !data/tasks/.gitkeep
 data/runtime/*
 !data/runtime/.gitkeep
 output/translations/*
 !output/translations/.gitkeep
+# 个人命中报告（体检单）属于本地输出，不污染公开同步仓库
+output/checkups/*
+!output/checkups/.gitkeep
 
 # 临时/本地配置
 .env
