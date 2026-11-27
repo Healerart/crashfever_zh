@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrashFever 专项翻译 · 后端就绪</title>
+<style>
+  :root{color-scheme:dark;--bg:#0d1119;--panel:#151b28;--line:#263043;--text:#e6edf7;--muted:#94a3b8;--ok:#34d399;--accent:#818cf8}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(60% 60% at 50% 0%,#1a2335 0%,var(--bg) 70%);color:var(--text);font:15px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  main{width:min(680px,92vw);padding:32px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#171f2e,#121826);box-shadow:0 24px 60px -30px #000}
+  h1{margin:0 0 6px;font-size:22px;letter-spacing:.02em}
+  p{margin:0;color:var(--muted)}
+  .pill{display:inline-flex;align-items:center;gap:8px;margin-bottom:18px;padding:4px 12px;border-radius:999px;border:1px solid #2b4a3e;background:#122521;color:var(--ok);font-size:12px;letter-spacing:.08em}
+  .pill i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.15)}
+  dl{display:grid;grid-template-columns:110px 1fr;gap:10px 16px;margin:22px 0 0;padding:18px;border:1px solid var(--line);border-radius:12px;background:#101521}
+  dt{color:var(--muted)}
+  dd{margin:0;color:var(--text);word-break:break-all}
+  code{color:var(--accent);font-family:ui-monospace,Consolas,monospace}
+  .apis{margin-top:18px;font-size:13px;color:var(--muted)}
+  .apis span{display:inline-block;margin:4px 6px 0 0;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:#0f1522;color:#b9c6da;font-family:ui-monospace,Consolas,monospace}
+  footer{margin-top:22px;color:#64748b;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <div class="pill"><i></i>PHASE 1 · 纯 MCP 后端</div>
+  <h1>CrashFever 专项翻译 · 后端已就绪</h1>
+  <p>当前为阶段 1 的轻量占位页：完整的高颜值管理台将在阶段 2 落地。所有能力均已通过本地 JSON API 提供。</p>
+  <dl>
+    <dt>服务状态</dt><dd id="status">正在连接…</dd>
+    <dt>数据根目录</dt><dd id="root">—</dd>
+    <dt>当前 revision</dt><dd><code id="revision">—</code></dd>
+    <dt>端口</dt><dd id="port">—</dd>
+  </dl>
+  <div class="apis">
+    <span>/api/health</span><span>/api/staging</span><span>/api/release/summary</span>
+    <span>/api/tasks</span><span>/api/translations</span><span>/api/prompts</span>
+  </div>
+  <footer>提示：前端入口仅用于确认服务与路由可用；业务操作请通过 MCP 工具完成。</footer>
+</main>
+<script>
+async function load(){
+  const status = document.getElementById('status');
+  try{
+    const health = await (await fetch('/api/health', {cache:'no-store'})).json();
+    const revision = await (await fetch('/api/revision', {cache:'no-store'})).json();
+    status.textContent = '正常 · ' + (health.service || 'cf-translate-ui');
+    status.style.color = '#34d399';
+    document.getElementById('root').textContent = health.root || '—';
+    document.getElementById('port').textContent = String(health.port ?? '—');
+    document.getElementById('revision').textContent = String(revision.revision ?? health.revision ?? '—');
+  }catch(error){
+    status.textContent = '连接失败：' + error.message;
+    status.style.color = '#f87171';
+  }
+}
+load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>
