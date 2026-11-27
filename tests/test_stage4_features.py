@@ -498,3 +498,23 @@ def test_http_routes_stage4(running_server, project_root: Path) -> None:
 
     extract = _post(base, "/api/tasks/extract/init", {"source_files": "界面"})
     assert extract["task_name"] == "界面"
+
+
+def test_app_html_stage4b_features() -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    html = (repo_root / "src" / "cf_translate" / "web" / "app.html").read_text(encoding="utf-8")
+    for tab in ("progress", "staging", "release", "translations", "prompts", "sync"):
+        assert f'data-tab="{tab}"' in html
+        assert f'id="view-{tab}"' in html
+    assert 'id="reportModal"' in html
+    assert "autoSizeTextarea" in html
+    assert "overflow:hidden" in html.replace(" ", "")
+    assert "translation_note" in html
+    assert "/api/inbox/tree" in html
+    assert "/api/tasks/extract/init" in html
+    assert "/api/tasks/translate/init" in html
+    assert "/api/git/status" in html
+    assert "/api/git/pull" in html
+    assert "/api/git/push" in html
+    assert "http://" not in html and "https://" not in html
+

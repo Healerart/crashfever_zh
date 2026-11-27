@@ -192,6 +192,8 @@ def _character_row(item: dict[str, Any]) -> dict[str, Any]:
         "ambiguous": bool(item.get("ambiguous")),
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
         "note": clean_text(item.get("note")),
+        # 翻译备注：前端词库卡片需要回显，且只注入翻译流程、不展示给人工备注区。
+        "translation_note": translation_note_of(item),
         "row_id": f"角色::{clean_text(item.get('canonical'))}",
     }
 
@@ -208,6 +210,8 @@ def _term_row(item: dict[str, Any]) -> dict[str, Any]:
         "ambiguous": bool(item.get("ambiguous")),
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
         "note": clean_text(item.get("note")),
+        # 翻译备注：前端词库卡片需要回显，且只注入翻译流程、不展示给人工备注区。
+        "translation_note": translation_note_of(item),
         "row_id": f"{domain}::{clean_text(item.get('src'))}",
     }
 

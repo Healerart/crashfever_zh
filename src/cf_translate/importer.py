@@ -906,6 +906,7 @@ def import_terms(
                 "src": record["src"],
                 "target": record["target"],
                 "note": record["note"],
+                "translation_note": record.get("translation_note", ""),
                 "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
                 "related": record["related"],

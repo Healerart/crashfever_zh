@@ -6,619 +6,263 @@
 <title>CrashFever 专项翻译与术语提炼 · 架构与使用规范</title>
 <style>
 :root{
-  --bg:#f4f6fa;--paper:#ffffff;--ink:#172033;--muted:#6a768d;--line:#dde3ee;
-  --brand:#2f6fed;--brand-2:#6746d9;--soft:#edf3ff;--warn:#b45309;--code:#101827;
-  --ok:#147d64;--shadow:0 12px 34px rgba(26,38,66,.08);
+  --bg:#0d1119;--paper:#141a26;--panel:#192131;--ink:#e5ecf8;--muted:#9aa7bd;--line:rgba(148,163,184,.18);
+  --brand:#818cf8;--brand-2:#38bdf8;--ok:#34d399;--warn:#fbbf24;--code:#090d14;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:linear-gradient(180deg,#f7f9fd 0,#f1f4f9 100%);color:var(--ink);
-  font:15px/1.8 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif}
-a{color:var(--brand);text-decoration:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif}
+a{color:#a5b4fc;text-decoration:none}
 a:hover{text-decoration:underline}
-header.hero{background:radial-gradient(900px 380px at 85% -20%,rgba(103,70,217,.35),transparent 62%),
-  radial-gradient(700px 340px at 12% -10%,rgba(47,111,237,.38),transparent 65%),#10182b;color:#fff;
-  padding:44px 24px 38px}
+header.hero{background:radial-gradient(900px 340px at 85% -20%,rgba(129,140,248,.22),transparent 62%),
+  radial-gradient(700px 300px at 12% -10%,rgba(56,189,248,.16),transparent 65%),#101624;
+  border-bottom:1px solid var(--line);padding:38px 24px 32px}
 .hero-inner,.shell{max-width:1240px;margin:0 auto}
-.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#9db4e0}
-h1{font-size:clamp(26px,4vw,42px);line-height:1.25;margin:10px 0 8px;letter-spacing:.01em}
-.hero p{color:#c7d3ea;margin:0;max-width:840px}
-.hero .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-.pill{display:inline-flex;gap:6px;align-items:center;border:1px solid rgba(255,255,255,.2);
-  background:rgba(255,255,255,.08);border-radius:999px;padding:5px 11px;font-size:12px;color:#dbe5f7}
-.shell{display:grid;grid-template-columns:245px minmax(0,1fr);gap:28px;padding:28px 24px 60px}
-nav.toc{position:sticky;top:18px;align-self:start;background:var(--paper);border:1px solid var(--line);
-  border-radius:16px;box-shadow:var(--shadow);padding:16px 14px;max-height:calc(100vh - 40px);overflow:auto}
-nav.toc strong{display:block;font-size:12px;letter-spacing:.12em;color:var(--muted);margin:0 6px 10px;text-transform:uppercase}
-nav.toc a{display:block;padding:6px 9px;border-radius:8px;color:#3f4c63;font-size:13px;line-height:1.5}
-nav.toc a:hover{background:var(--soft);text-decoration:none;color:var(--brand)}
-nav.toc .toc-sub{padding-left:18px;font-size:12.5px}
+.kicker{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#93c5fd}
+h1{font-size:clamp(24px,3.6vw,38px);line-height:1.25;margin:10px 0 8px}
+.hero p{color:#c7d3ea;margin:0;max-width:860px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.pill{display:inline-flex;gap:6px;align-items:center;border:1px solid rgba(148,163,184,.28);
+  background:rgba(255,255,255,.05);border-radius:999px;padding:4px 11px;font-size:12px;color:#dbe5f7}
+.top-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+button.export{border:1px solid rgba(129,140,248,.45);border-radius:10px;background:rgba(129,140,248,.18);
+  color:#eef2ff;font:inherit;font-size:13px;font-weight:600;padding:7px 14px;cursor:pointer}
+button.export:hover{background:rgba(129,140,248,.3)}
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);gap:24px;padding:24px 24px 56px}
+nav.toc{position:sticky;top:16px;align-self:start;background:var(--paper);border:1px solid var(--line);
+  border-radius:14px;padding:14px 12px;max-height:calc(100vh - 36px);overflow:auto}
+nav.toc strong{display:block;font-size:11px;letter-spacing:.12em;color:var(--muted);margin:0 6px 8px;text-transform:uppercase}
+nav.toc a{display:block;padding:5px 9px;border-radius:8px;color:#c7d3ea;font-size:13px;line-height:1.5}
+nav.toc a:hover{background:rgba(129,140,248,.12);text-decoration:none;color:#fff}
 article.guide{min-width:0}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
-  padding:26px 30px;margin-bottom:20px}
-h2{font-size:24px;line-height:1.35;margin:2px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-h3{font-size:18px;margin:24px 0 8px;line-height:1.45}
-h4{font-size:15.5px;margin:18px 0 6px}
-p{margin:9px 0;color:#334158}
-ul,ol{margin:8px 0 12px;padding-left:24px}
-li{margin:4px 0;color:#334158}
-code{font-family:"Cascadia Code","Consolas","SFMono-Regular",monospace;font-size:.9em;
-  background:#eef2f8;border:1px solid #e0e7f2;border-radius:5px;padding:1px 5px;color:#1e3a5f}
-pre{background:var(--code);color:#dce7f5;border-radius:12px;padding:16px 18px;overflow:auto;
-  border:1px solid #23324b;line-height:1.6;font-size:13px;margin:12px 0 16px}
-pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;white-space:pre}
-.note{border-left:4px solid var(--brand);background:#f3f7ff;border-radius:0 10px 10px 0;
-  padding:12px 15px;margin:14px 0;color:#2c456b}
-.note.warn{border-left-color:var(--warn);background:#fff8ed;color:#6b4515}
-.note.ok{border-left-color:var(--ok);background:#f0faf6;color:#245c4d}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.mini{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfcff}
-.mini b{display:block;margin-bottom:4px}
-table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:13.5px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:24px 26px;margin-bottom:18px}
+h2{font-size:21px;line-height:1.35;margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid var(--line);color:#f1f5ff}
+h3{font-size:16.5px;margin:20px 0 8px;color:#c7d2fe}
+p{margin:8px 0;color:#cbd5e7}
+ul,ol{margin:8px 0 12px;padding-left:22px}
+li{margin:4px 0;color:#cbd5e7}
+code{font-family:"Cascadia Code","Consolas",monospace;font-size:.88em;background:rgba(129,140,248,.12);
+  border:1px solid rgba(129,140,248,.22);border-radius:5px;padding:1px 5px;color:#dbe4ff}
+pre{background:var(--code);color:#dce7f5;border-radius:11px;padding:14px 16px;overflow:auto;
+  border:1px solid var(--line);line-height:1.6;font-size:12.5px;margin:10px 0 14px;white-space:pre-wrap;word-break:break-word}
+pre code{background:none;border:0;padding:0;color:inherit}
+.note{border-left:3px solid var(--brand);background:rgba(129,140,248,.08);border-radius:0 9px 9px 0;padding:10px 14px;margin:12px 0;color:#d6e0f5}
+.note.ok{border-left-color:var(--ok);background:rgba(52,211,153,.08)}
+.note.warn{border-left-color:var(--warn);background:rgba(251,191,36,.08);color:#fde68a}
+table{width:100%;border-collapse:collapse;margin:10px 0 16px;font-size:13px}
 th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
-th{background:#f2f5fb;color:#263a5c;font-weight:700}
-tbody tr:nth-child(even){background:#fbfcff}
-.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
-.flow span{border:1px solid #ccdaf6;background:#f1f6ff;color:#234a89;border-radius:8px;padding:5px 9px;font-size:12.5px}
-.flow i{color:var(--muted);font-style:normal}
-.tree{font-family:"Cascadia Code","Consolas",monospace;font-size:12.8px;line-height:1.65;
-  background:#101827;color:#d5e2f2;border-radius:12px;padding:17px 19px;overflow:auto;white-space:pre}
-.tree .c{color:#7793b7}
-.tree .f{color:#8fd3ff}
-.badge{display:inline-block;border-radius:999px;background:var(--soft);color:#2451a3;
-  font-size:11.5px;padding:2px 9px;margin:0 3px 3px 0;border:1px solid #d3e2fc}
-button.export{border:0;border-radius:10px;background:linear-gradient(135deg,#4a7cff,#7653e6);
-  color:#fff;font:inherit;font-weight:700;padding:9px 15px;cursor:pointer;box-shadow:0 6px 16px rgba(70,95,220,.3)}
-button.export:hover{filter:brightness(1.06)}
-button.export:focus-visible{outline:3px solid #a9c1ff;outline-offset:3px}
-.top-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:20px}
-footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted);font-size:12.5px;
-  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.small{font-size:12.5px;color:var(--muted)}
-kbd{border:1px solid #c8d2e2;border-bottom-width:2px;border-radius:4px;background:#fff;
-  padding:1px 5px;font-size:.86em;font-family:inherit}
-@media(max-width:900px){
-  .shell{grid-template-columns:1fr;padding-top:18px}
-  nav.toc{position:static;max-height:none;order:-1}
-  nav.toc a{display:inline-block;margin:2px}
-  nav.toc strong{display:none}
-  .grid2{grid-template-columns:1fr}
-  .card{padding:20px 18px}
-}
-@media print{
-  body{background:#fff}
-  header.hero{background:#fff;color:#000;padding:18px 0}
-  .hero p,.kicker{color:#333}
-  .pill{border-color:#bbb;background:#fff;color:#333}
-  nav.toc,.top-actions,footer.page{display:none}
-  .shell{display:block;padding:0}
-  .card{box-shadow:none;border:0;padding:0;margin:0 0 24px}
-  a{color:#000}
-}
+th{background:rgba(255,255,255,.04);color:#e2e8f8;font-weight:600}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mini{border:1px solid var(--line);border-radius:11px;padding:13px 15px;background:var(--panel)}
+.mini b{display:block;color:#e8eeff;margin-bottom:4px}
+footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}nav.toc{position:static;max-height:none}}
 </style>
 </head>
 <body>
 <header class="hero">
   <div class="hero-inner">
-    <div class="kicker">CrashFever · ALICE · Local-first</div>
-    <h1>专项翻译与术语提炼<br>架构与使用规范</h1>
-    <p>一个可共享、可离线、零重型前后端框架的 CrashFever 日文→中文工作台：术语先提炼与审定，再发布为权威词库，翻译时逐句强制术语约束并运行确定性 QA。本页完整自包含，可直接双击打开。</p>
+    <div class="kicker">CrashFever Pure MCP Localization Toolkit</div>
+    <h1>CrashFever 专项翻译与术语提炼 · 架构与使用规范</h1>
+    <p>100% 纯 MCP 架构（零内置模型 API 密钥与第三方推理依赖），面向 CrashFever 日文到简体中文的术语提炼、权威词库维护、双层命中体检、正文翻译与多协作云端同步。</p>
     <div class="meta">
-      <span class="pill">版本 1.0.0</span>
-      <span class="pill">Python 3.12+ / uv</span>
-      <span class="pill">双 MCP（8 + 5 工具）</span>
-      <span class="pill">sudachipy 词边界</span>
-      <span class="pill">workspace.html 统一工作台</span>
+      <span class="pill">纯 MCP 双服务</span>
+      <span class="pill">3 类权威词库 + 正交多义</span>
+      <span class="pill">translation_note 翻译备注</span>
+      <span class="pill">自增共享草稿批次</span>
+      <span class="pill">6 页深色统一管理台</span>
+      <span class="pill">100% 离线单文件 HTML</span>
     </div>
     <div class="top-actions">
-      <button class="export" id="exportMd" type="button">导出本文 Markdown</button>
-      <span class="small" style="color:#b9c8e2">离线可用 · 无 CDN / 字体 / 遥测</span>
+      <button class="export" type="button" id="btnExportMd">⬇ 导出 Markdown 原文</button>
     </div>
   </div>
 </header>
 
 <div class="shell">
   <nav class="toc" aria-label="文档目录">
-    <strong>目录</strong>
-    <a href="#overview">1. 项目定位</a>
-    <a href="#architecture">2. 架构与数据流</a>
-    <a href="#layout">3. 目录结构</a>
-    <a href="#contracts">4. 数据契约</a>
-    <a class="toc-sub" href="#contract-merge">4.1 自动追加与合并</a>
-    <a class="toc-sub" href="#contract-release">4.2 发布规则</a>
-    <a href="#engine">5. 核心引擎</a>
-    <a class="toc-sub" href="#engine-parser">5.1 解析与保护</a>
-    <a class="toc-sub" href="#engine-matcher">5.2 术语匹配</a>
-    <a class="toc-sub" href="#engine-qa">5.3 确定性 QA</a>
-    <a href="#mcp">6. 双 MCP 与客户端配置</a>
-    <a href="#batch">7. 批量提炼与翻译</a>
-    <a class="toc-sub" href="#batch-cloud">7.1 云端 profile</a>
-    <a class="toc-sub" href="#batch-local">7.2 本地 profile</a>
-    <a href="#workspace">8. 统一工作台 workspace.html</a>
-    <a href="#ui-server">9. cf-ui 本地服务</a>
-    <a href="#style">10. 翻译与提炼规范</a>
-    <a href="#install">11. 安装、测试与验收</a>
-    <a href="#trouble">12. 常见问题</a>
+    <strong>文档导航</strong>
+    <a href="#overview">1. 核心定位与纯 MCP 原则</a>
+    <a href="#layout">2. 目录结构与共享边界</a>
+    <a href="#taxonomy">3. 词库分类、翻译备注与草稿批次</a>
+    <a href="#queues">4. 双队列手动初始化与命中报告</a>
+    <a href="#rules">5. 五份权威规则与提示词</a>
+    <a href="#ui">6. 六页统一管理台（cf-ui）</a>
+    <a href="#git">7. 安全 Git 云端同步</a>
+    <a href="#install">8. 启动入口与测试验证</a>
   </nav>
 
-  <article class="guide" id="guide">
-    <section class="card" id="overview">
-      <h2>1. 项目定位</h2>
-      <p>本项目是独立的 CrashFever 专项翻译与术语提炼系统，位于 <code>F:\crashfever\crashfever-专项翻译</code>。它在运行期<strong>不依赖</strong>旧工具 <code>F:\crashfever\localization-console</code>，也不会写入旧目录或旧 SQLite 数据库。旧库只在首次种子导入时以只读方式读取。</p>
-      <div class="grid2">
-        <div class="mini"><b>零重型框架</b>Python 标准库负责数据、HTML 与本地 HTTP；术语切词使用 sudachipy，HTTP 客户端使用 httpx，MCP 使用官方 mcp 包。</div>
-        <div class="mini"><b>可共享、可离线</b>数据是普通 JSON；唯一工作台是项目根目录的 <code>workspace.html</code>，内嵌完整数据快照，无外部 CDN、字体或脚本。</div>
-        <div class="mini"><b>全链路自动追加</b>提炼、翻译、发布都按业务键增量合并，绝不静默覆盖历史。每次写入自动重渲染工作台。</div>
-        <div class="mini"><b>人机协作</b>MCP 工具给 AI 客户端使用；工作台给人工审定、检索与逐句修订使用；两条路径共享同一份磁盘数据。</div>
-      </div>
-      <div class="flow" aria-label="核心流程">
-        <span>原稿</span><i>→</i><span>提炼 Staging</span><i>→</i><span>人工审定</span><i>→</i><span>发布 Release</span><i>→</i><span>逐句匹配 + 翻译</span><i>→</i><span>确定性 QA</span><i>→</i><span>翻译产物 / 对照导出</span>
-      </div>
-    </section>
+  <main class="guide">
+    <article>
+      <section class="card" id="overview">
+        <h2>1. 核心定位与纯 MCP 原则</h2>
+        <ul>
+          <li><strong>零内置 LLM API</strong>：不包含 <code>httpx</code>、<code>llm_client.py</code> 或 <code>llm.config.json</code>，所有推理均由外部 AI 客户端（Claude Desktop / Cursor / Codex / Antigravity 等）通过 MCP 协议驱动。</li>
+          <li><strong>仅 3 项核心运行时依赖</strong>：<code>mcp</code>、<code>sudachipy</code>、<code>sudachidict-core</code>，本地管理台完全基于 Python 标准库 <code>http.server</code>。</li>
+          <li><strong>3 个标准命令入口</strong>：<code>cf-translate-mcp</code>（正文翻译 MCP）、<code>cf-extract-mcp</code>（术语提炼 MCP）、<code>cf-ui</code>（本地 6 页深色管理台，Windows 可双击 <code>启动管理台.bat</code>）。</li>
+        </ul>
+      </section>
 
-    <section class="card" id="architecture">
-      <h2>2. 架构与数据流</h2>
-      <p>系统分为五层。所有层通过普通 JSON 文件解耦，没有数据库服务、消息队列或前端构建产物。</p>
-      <table>
-        <thead><tr><th>层</th><th>模块</th><th>职责</th></tr></thead>
-        <tbody>
-          <tr><td>解析层</td><td><code>parser.py</code></td><td>读取 JSON / Markdown / 文本；抽取可译单元；保护 URL、HTML、图片语法、变量占位符，并可无损还原。</td></tr>
-          <tr><td>词库引擎</td><td><code>matcher.py</code></td><td>用 sudachipy SplitMode.C 切词，在 Sudachi 形态学边界上做最长优先、变体容差匹配，输出术语约束。</td></tr>
-          <tr><td>编排层</td><td><code>extractor.py</code> / <code>translator.py</code></td><td>批量提炼与翻译、断点缓存、提示词注入、逐句 QA、增量落盘。</td></tr>
-          <tr><td>共享层</td><td><code>schema.py</code> / <code>store.py</code> / <code>html_views.py</code></td><td>统一数据契约、原子写、自动合并、发布、唯一工作台渲染。</td></tr>
-          <tr><td>接口层</td><td>双 MCP / <code>ui_server.py</code> / CLI</td><td>给 AI 客户端、人工工作台和批处理提供一致能力，全部共享底层存储。</td></tr>
-        </tbody>
-      </table>
-      <p>数据路径：<code>input/to_extract/</code> 的原稿由提炼端切成干净块，AI 产出候选术语；候选先进入 <code>data/staging/candidates.json</code>，人工在工作台审定后由 <code>publish_release()</code> 合并到 <code>data/release/</code>。翻译端读取 <code>input/to_translate/</code>，每句用权威词库匹配，注入风格规范和术语约束；译文与 QA 报告写入 <code>output/translations/&lt;doc_name&gt;.json</code>。</p>
-      <div class="note">运行期读取权威词库是翻译正确性的前置条件。尚未发布的草稿不会参与翻译匹配，避免未审定译名污染产物。</div>
-    </section>
+      <section class="card" id="layout">
+        <h2>2. 目录结构与共享边界</h2>
+        <pre><code>crashfever-专项翻译/
+├── rules/                      # 5 份权威规则与提示词（入库共享）
+│   ├── style_guide.md          # 文风总纲与固定句式（Aを Bでドロップ → 将[A]转为[B]掉落）
+│   ├── term_extraction.txt     # 术语提炼（仅输出 5 精简字段，后端自动补抓语境）
+│   ├── document_profile.txt    # 长剧情单轮档案提炼（技能/UI 自动跳过）
+│   ├── translation.txt         # 正文分组翻译提示词
+│   └── document_audit.txt      # >=3 组长剧情可选全文一致性审校
+├── data/
+│   ├── release/                # 权威发布词库（入库共享，唯一翻译约束源）
+│   │   ├── characters.json     # 角色 canonical + aliases
+│   │   ├── terms.json          # 机制 / 专名
+│   │   └── manifest.json       # 版本与规模统计
+│   ├── staging/
+│   │   └── batches/            # 自增共享草稿批次 batch_NNNN_YYYYMMDD_*.json（入库共享）
+│   ├── tasks/                  # 本地持久化任务状态机 ex_* / tr_*（Git 忽略）
+│   └── runtime/                # revision.txt 与实机注入样本（Git 忽略）
+├── input/
+│   ├── to_extract/             # 手动放入待提炼原稿/文件夹（Git 忽略）
+│   └── to_translate/           # 手动放入待翻译原稿/文件夹（Git 忽略）
+├── output/
+│   ├── checkups/               # 初始化自动生成的命中报告 *.json / *.md（Git 忽略）
+│   └── translations/           # 翻译结果与对照文档（Git 忽略）
+├── src/cf_translate/           # 核心引擎、双 MCP、本地 Web 与 Git 同步后端
+└── docs/架构与使用规范.html    # 本文档（离线 HTML5 + 内嵌 Markdown）</code></pre>
+      </section>
 
-    <section class="card" id="layout">
-      <h2>3. 目录结构</h2>
-      <div class="tree" role="img" aria-label="项目目录树"><span class="f">crashfever-专项翻译/</span>
-├─ pyproject.toml              <span class="c">依赖与 5 个 CLI 入口</span>
-├─ llm.config.example.json    <span class="c">cloud / local profile 模板</span>
-├─ workspace.html             <span class="c">唯一统一离线工作台（自动生成）</span>
-├─ README.md
-├─ docs/
-│  └─ 架构与使用规范.html     <span class="c">本页，离线自包含</span>
-├─ src/cf_translate/
-│  ├─ parser.py  matcher.py  qa.py
-│  ├─ llm_client.py  extractor.py  translator.py
-│  ├─ schema.py  store.py  noise.py  style.py
-│  ├─ mcp_translate.py  mcp_extract.py  cli.py
-│  ├─ html_views.py  ui_server.py
-│  └─ paths.py
-├─ input/
-│  ├─ to_extract/             <span class="c">只读原稿收件箱</span>
-│  └─ to_translate/           <span class="c">只读原稿收件箱</span>
-├─ rules/
-│  ├─ style_guide.md
-│  ├─ term_extraction.txt
-│  └─ term_extraction_review.txt
-├─ data/
-│  ├─ staging/candidates.json <span class="c">待审草稿</span>
-│  └─ release/                <span class="c">characters.json / terms.json / manifest.json</span>
-├─ output/translations/       <span class="c">&lt;doc&gt;.json / manifest.json</span>
-├─ scripts/import_seed_once.py
-└─ tests/                     <span class="c">pytest 全链路测试</span></div>
-      <p><code>input/</code> 两个目录是固定收件箱契约。系统只读取它们，不修改用户原稿；新增文件后重新运行对应批量命令或 MCP 工具即可。两个目录保留 <code>.gitkeep</code>，便于共享仓库保留空结构。</p>
-    </section>
+      <section class="card" id="taxonomy">
+        <h2>3. 词库分类、翻译备注与草稿批次</h2>
+        <div class="grid2">
+          <div class="mini">
+            <b>三大分类 + 正交多义</b>
+            <ul>
+              <li><code>角色</code>：存放于 <code>characters.json</code>，支持 <code>canonical</code> 与 <code>aliases[{src, target, kind}]</code>（简称 / 爱称 / 外号 / 组合）。</li>
+              <li><code>机制</code> 与 <code>专名</code>：存放于 <code>terms.json</code>，<code>domain</code> 严格限定二选一。</li>
+              <li><code>ambiguous</code> 与分类正交；非多义词强制保持 <code>ambiguous_reason == ""</code>。</li>
+            </ul>
+          </div>
+          <div class="mini">
+            <b>双备注严格隔离</b>
+            <ul>
+              <li><code>note</code>（📝 人工备注）：仅供人工审校记录出处与讨论，<strong>绝不注入翻译提示词</strong>。</li>
+              <li><code>translation_note</code>（🎯 翻译备注）：专供翻译流程使用，命中时由 <code>matcher.format_constraints()</code> 自动拼接为 <code>；翻译备注：...</code> 注入给模型。</li>
+            </ul>
+          </div>
+        </div>
+        <h3>自增共享草稿批次（<code>data/staging/batches/</code>）</h3>
+        <p>新提炼或手动导入到草稿区的词条会自动按编号递增写入 <code>data/staging/batches/batch_0001_YYYYMMDD_&lt;tag&gt;.json</code>，多人并行提炼后通过 Git 拉取不会在同一个 JSON 文件上发生合并冲突；读取草稿时后端自动扫描合并全部批次（兼容旧版 <code>candidates.json</code>），批准发布进 <code>data/release/</code> 后自动清理已清空的批次文件。</p>
+      </section>
 
-    <section class="card" id="contracts">
-      <h2>4. 数据契约</h2>
-      <p>所有 JSON 使用 UTF-8 编码、两空格缩进，写入采用“同目录临时文件 + fsync + 原子替换”。读取兼容 UTF-8 BOM。任何损坏的 JSON 会明确报错，而不是静默覆盖。</p>
-      <h3>4.1 <code>data/release/characters.json</code></h3>
-      <p>按角色本尊聚合，每项包含：</p>
-      <table>
-        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>canonical</code></td><td>string</td><td>日文核心本名，例如 <code>ケーター</code>。唯一键。</td></tr>
-          <tr><td><code>target</code></td><td>string</td><td>核准中文译名。</td></tr>
-          <tr><td><code>aliases</code></td><td>array</td><td>每项 <code>{"src","target","kind"}</code>，kind 为 <code>简称|爱称|外号|组合</code>。禁止 <code>src == canonical</code> 自指。</td></tr>
-          <tr><td><code>note</code></td><td>string</td><td>审校说明、约束或出处。</td></tr>
-          <tr><td><code>status</code></td><td>string</td><td>发布词条固定为 <code>approved</code>。</td></tr>
-        </tbody>
-      </table>
-      <h3><code>data/release/terms.json</code></h3>
-      <p>每项包含 <code>src</code>、<code>target</code>、<code>domain</code>（<code>专名</code> 或 <code>机制</code>）、<code>ambiguous</code>（bool）、<code>ambiguous_reason</code>、<code>note</code>、<code>status</code>。多义词会跳过强制译名 QA，并在术语约束中提示消歧。</p>
-      <h3><code>data/release/manifest.json</code></h3>
-      <p>包含 <code>version</code>（如 <code>1.0.0</code>）、<code>updated_at</code>、<code>character_count</code>、<code>alias_count</code>、<code>term_count</code>、<code>notes</code>。发布时版本按 <code>patch|minor|major</code> 递增，计数从实际数据重算。</p>
-      <h3><code>data/staging/candidates.json</code></h3>
-      <p>草稿条目包含唯一 <code>id</code>、<code>kind</code>（<code>character|alias|term</code>）、<code>src</code>、<code>target</code>、<code>related_character</code>、<code>domain</code>、<code>ambiguous</code>、<code>ambiguous_reason</code>、<code>note</code>、<code>contexts</code>（原句数组）、<code>source_doc</code>、<code>status</code>（<code>pending|approved|ignored</code>）、<code>created_at</code>、<code>updated_at</code>。别名额外保存 <code>alias_kind</code>，用于发布时映射为 <code>简称|爱称|外号|组合</code>。</p>
-      <h3><code>output/translations/&lt;doc_name&gt;.json</code></h3>
-      <p>文档级字段包括 <code>doc_name</code>、<code>source_file</code>、<code>scene</code>、<code>updated_at</code>、<code>units</code>、<code>qa_summary</code>。每个单元保存 <code>unit_id</code>、<code>source</code>、<code>translation</code>、<code>matched_terms</code>、<code>qa</code> 与时间戳；<code>qa.warnings</code> 由确定性规则产生。</p>
+      <section class="card" id="queues">
+        <h2>4. 双队列手动初始化与命中报告</h2>
+        <p>把原稿文件或整个子目录放入 <code>input/to_extract/</code> 或 <code>input/to_translate/</code> 后，无需等待外部命令行，可直接在「进度管理」页的收件箱目录树中按单文件、多文件或整目录一键初始化进度档案：</p>
+        <table>
+          <thead><tr><th>队列</th><th>入口目录</th><th>命中词库范围</th><th>初始化产物</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>术语提炼队列</td>
+              <td><code>input/to_extract/</code></td>
+              <td>同时匹配 <strong>已批准（release）</strong> + <strong>已提炼（staging 草稿）</strong> + 高频未收录预警</td>
+              <td>建立 <code>ext_*</code> 进度档案；自动输出 <code>output/checkups/extract_&lt;文件名&gt;_&lt;id&gt;.json</code> 与 <code>.md</code> 报告</td>
+            </tr>
+            <tr>
+              <td>正文翻译队列</td>
+              <td><code>input/to_translate/</code></td>
+              <td>严格仅匹配 <strong>已批准（release）</strong>（含多义消歧与 <code>translation_note</code>）+ 高频未收录预警，绝不混入未批准草稿</td>
+              <td>建立 <code>tr_*</code> 进度档案与初始译文骨架；自动输出 <code>output/checkups/translate_&lt;文件名&gt;_&lt;id&gt;.json</code> 与 <code>.md</code> 报告</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
 
-      <h3 id="contract-merge">4.1 自动追加与合并（严禁静默覆盖）</h3>
-      <ul>
-        <li><strong>提炼写入</strong>：<code>submit_candidates</code> 与 <code>cf-extract-batch</code> 按 <code>(kind, src)</code> 合并。新条目追加；已存在条目保留人工编辑的译名、关联角色、多义标记、备注等，只去重追加新的语境与来源文档，并刷新 <code>updated_at</code>。</li>
-        <li><strong>翻译写入</strong>：<code>save_translation</code> 与 <code>cf-translate-batch</code> 遇到同名文档默认 <code>mode="append"</code>：按 <code>unit_id</code> 增量追加或更新对应单元，保留同文档中其他已保存单元。显式 <code>mode="replace"</code> 才整篇替换。</li>
-        <li><strong>发布写入</strong>：<code>publish_release</code> 只读取 <code>staging</code> 中 <code>approved</code> 条目，增量合并到 <code>release</code>。已有词条不覆盖，别名必须挂到已存在的核心本名，绝不生成自指别名，版本号递增。</li>
-        <li><strong>工作台刷新</strong>：以上三类写入成功后统一调用 <code>render_workspace_html()</code>，原子更新根目录的 <code>workspace.html</code>。</li>
-      </ul>
+      <section class="card" id="rules">
+        <h2>5. 五份权威规则与提示词</h2>
+        <p>全部位于 <code>rules/</code> 目录，可在管理台「流程与提示词」页查看实时注入样本、在线编辑并自动校验占位符完整性：</p>
+        <ul>
+          <li><code>term_extraction.txt</code>：必需占位符 <code>{ref_glossary}</code>、<code>{text}</code>；</li>
+          <li><code>document_profile.txt</code>：必需占位符 <code>{chunk_text}</code>；</li>
+          <li><code>style_guide.md</code>：共享文风总纲，可独立编辑或在翻译提示词页联动编辑；</li>
+          <li><code>translation.txt</code>：必需占位符 <code>{style_guide}</code>、<code>{document_profile}</code>、<code>{terms}</code>、<code>{units_text}</code>；</li>
+          <li><code>document_audit.txt</code>：必需占位符 <code>{document_profile}</code>、<code>{style_guide}</code>、<code>{units_text}</code>。</li>
+        </ul>
+      </section>
 
-      <h3 id="contract-release">4.2 发布规则</h3>
-      <ol>
-        <li>角色草稿的 <code>src</code> 若已存在于 <code>characters.json</code>，跳过，不覆盖人工译名。</li>
-        <li>别名草稿的 <code>related_character</code> 必须能在权威角色库中解析；否则进入 <code>skipped</code> 列表，保留在 staging 供修正。</li>
-        <li>术语按 <code>src</code> 去重，已有条目不覆盖；<code>domain</code> 非法时归一为 <code>机制</code>。</li>
-        <li>发布会重新计算 manifest 计数，写入 UTC ISO 时间与本次新增数量说明。</li>
-      </ol>
-    </section>
+      <section class="card" id="ui">
+        <h2>6. 六页统一管理台（<code>cf-ui</code>）</h2>
+        <p>本地服务默认监听 <code>127.0.0.1:8765</code>（冲突自动递增），前端每 2.5 秒轮询 <code>/api/revision</code> 自动静默刷新。所有多行输入栏默认<strong>自动展开换行、不加内部滑动条</strong>。</p>
+        <ol>
+          <li><strong>进度管理</strong>：全局 KPI、收件箱目录树浏览（适配万级文件）、提炼/翻译双队列手动初始化、命中报告弹窗与 MD/JSON 导出、任务逐块矩阵。</li>
+          <li><strong>提炼审定</strong>：三栏卡片审校、自动抓语境展开、批量批准/忽略、角色别称归并、手动导入词库、一键发布版本。</li>
+          <li><strong>权威词库</strong>：角色/机制/专名分页检索、别称管理、多义消歧、双备注独立编辑与导出。</li>
+          <li><strong>翻译对照</strong>：原文与译文逐句并排、修改即直存与 QA 重算、初始化命中体检单与剧情档案切换、TXT/MD/JSON/HTML 导出。</li>
+          <li><strong>流程与提示词</strong>：交互式双线 SVG 泳道图、输出契约、实机注入样本与 <code>rules/</code> 模板校验写回。</li>
+          <li><strong>同步与状态</strong>：Git 云端拉取/白名单提交上传/冲突中止恢复，以及本地服务健康状态与核心只读 API 诊断。</li>
+        </ol>
+      </section>
 
-    <section class="card" id="engine">
-      <h2>5. 核心引擎</h2>
-      <h3 id="engine-parser">5.1 解析与保护</h3>
-      <p><code>parser.py</code> 支持 <code>.json</code>、<code>.md</code>、<code>.markdown</code>、<code>.txt</code>。JSON 会按字段名与文本特征抽取可译字符串，保留 <code>json_path</code> 以便重建；资源路径、ID、颜色、数字等字段跳过。Markdown 图片、HTML 标签、URL、<code>{0}</code>、<code>{{x}}</code>、<code>%s</code> 等占位符在送给模型前替换为内部保护标记，翻译完成后无损还原。</p>
-      <p><code>parse_document(path)</code> 返回单元列表；<code>extract_clean_chunks(path, max_chunk_chars=3000)</code> 按句子边界均衡切块，供提炼使用。</p>
+      <section class="card" id="git">
+        <h2>7. 安全 Git 云端同步</h2>
+        <div class="note ok">
+          白名单机制保证管理台内的「提交并上传」只会暂存与推送共享目录（<code>data/release/</code>、<code>data/staging/batches/</code>、<code>rules/</code>、<code>docs/</code>、<code>README.md</code>、<code>src/</code>、<code>tests/</code>、<code>pyproject.toml</code>、<code>uv.lock</code>、<code>启动管理台.bat</code>、<code>.gitignore</code>），绝不会误传个人 <code>input/</code> 原稿、<code>output/</code> 产物或 <code>data/tasks/</code> 本地进度。
+        </div>
+        <p>执行拉取（Pull）成功后后端自动递增 <code>revision</code> 触发界面刷新；若产生合并冲突会展示冲突文件并提供一键中止恢复（Abort）。所有 Git 子进程均禁用交互式凭据挂起（<code>GIT_TERMINAL_PROMPT=0</code>）。</p>
+      </section>
 
-      <h3 id="engine-matcher">5.2 术语匹配</h3>
-      <p><code>Matcher</code> 用 sudachipy 的 <code>SplitMode.C</code> 获得形态学分词边界，再加载 release 中的本名、别名与术语。匹配遵循最长优先，对中点 <code>・</code> 和长音 <code>ー</code> 提供容差。为了兼容 CrashFever 技能名中的片假名复合词，匹配器有两个关键行为：</p>
-      <ul>
-        <li><strong>边界内片假名原子词放行</strong>：当 <code>ハートパネル</code> 被 Sudachi 切成 <code>ハート + パネル</code>，词条本身的起止对齐词边界，则命中整个词条，即使左右还紧邻片假名。因此 <code>ハートパネル</code>、<code>プロテクトブレイク</code>、<code>フィーバータイム</code>、<code>ダメージパネルブレイク</code> 都能完整命中。</li>
-        <li><strong>未切开 token 的无缝覆盖</strong>：若 Sudachi 把 <code>ボムドロップ</code> 当成一个 token，匹配器用动态规划检查这个词表内已知词能否 100% 无缝覆盖整个 token（<code>ボム + ドロップ</code>）。能覆盖才放行组成词；<code>ハイドミラージュ</code> 只含 <code>ラー</code>、<code>ユニット</code> 只含 <code>ユニ</code> 这类半截情况会被严格拦截，不腰斩误伤。</li>
-      </ul>
-      <p><code>format_constraints(matched)</code> 生成模型可读的约束。普通本名只给出译名；命中别名时，若 <code>related_character</code> 未出现在 <code>src</code> 中，会追加关联角色说明，仅用于对齐口吻与设定，不改变本词译名。本名绝不输出自指关联。</p>
-      <pre><code>【CrashFever 术语约束】
-- ボム → 炸弹（机制，精确）
-- ケータ → 小凯（别名/简称）</code></pre>
-
-      <h3 id="engine-qa">5.3 确定性 QA</h3>
-      <p><code>check_translation(source, translation, matcher, scene="all")</code> 不调用 AI，规则固定可复现：</p>
-      <ul>
-        <li>命中的非多义精确术语，其核定译名必须出现在译文中（<code>term_missing</code>）。</li>
-        <li><code>+</code>、<code>&amp;</code>、<code>/</code> 连接符数量不得缺失（<code>connector_missing</code>）。</li>
-        <li><code>(大)</code>、<code>(特大)</code>、<code>(超大)</code> 等尺寸标记不得缺失或篡改（<code>size_marker_missing</code>）。</li>
-        <li>数字与百分比不得缺失或篡改（<code>number_mismatch</code>）；占位符变量单独校验（<code>placeholder_missing</code>）。</li>
-        <li><code>scene="skill"</code> 时检测译文是否误用主观第一人称“我 / 我们 / 咱们”（<code>skill_first_person</code>）。</li>
-      </ul>
-    </section>
-
-    <section class="card" id="mcp">
-      <h2>6. 双 MCP 与客户端配置</h2>
-      <p>两个 MCP 服务都以 stdio 运行，<strong>零 API Key 即可启动</strong>：MCP 本身只读写本地 JSON；只有显式运行批量命令时才读取 LLM 配置。任何支持 stdio MCP 的客户端都可接入。</p>
-      <table>
-        <thead><tr><th>服务</th><th>命令</th><th>工具</th></tr></thead>
-        <tbody>
-          <tr><td>翻译 MCP</td><td><code>cf-translate-mcp</code></td><td><code>list_inbox</code>、<code>prepare_translation</code>、<code>match_terms</code>、<code>lookup_character</code>、<code>lookup_term</code>、<code>get_style_guide</code>、<code>check_translation</code>、<code>save_translation</code></td></tr>
-          <tr><td>提炼 MCP</td><td><code>cf-extract-mcp</code></td><td><code>prepare_extraction</code>、<code>submit_candidates</code>、<code>list_staging</code>、<code>update_staging</code>、<code>publish_release</code></td></tr>
-        </tbody>
-      </table>
-      <h3>客户端配置示例</h3>
-      <p>把下面片段放入客户端的 MCP 配置（文件名因客户端而异，如 <code>mcp.json</code> 或桌面客户端的配置项），路径指向本项目绝对目录。使用 <code>uv --directory</code> 可在任意工作目录启动，并自动使用项目环境。</p>
-      <pre><code>{
-  "mcpServers": {
-    "cf-translate": {
-      "command": "uv",
-      "args": [
-        "--directory",
-        "F:\\crashfever\\crashfever-专项翻译",
-        "run",
-        "cf-translate-mcp"
-      ]
-    },
-    "cf-extract": {
-      "command": "uv",
-      "args": [
-        "--directory",
-        "F:\\crashfever\\crashfever-专项翻译",
-        "run",
-        "cf-extract-mcp"
-      ]
-    }
-  }
-}</code></pre>
-      <p>若客户端不继承 PATH，可改用虚拟环境内的可执行文件，无需 <code>args</code>：</p>
-      <pre><code>"command": "F:\\crashfever\\crashfever-专项翻译\\.venv\\Scripts\\cf-translate-mcp.exe"</code></pre>
-      <p>典型翻译流程：<code>list_inbox</code> → <code>prepare_translation</code>（拿逐句约束与风格规范）→ 模型翻译 → <code>check_translation</code> 修订 → <code>save_translation</code>。保存会自动匹配当前 release 术语、重跑 QA、补齐文档清单并刷新工作台。</p>
-      <div class="note">MCP 返回文本中的术语约束是权威数据的一部分。若客户端只使用单句工具，仍应在保存前跑 <code>check_translation</code>，避免漏掉连接符、尺寸与变量。</div>
-    </section>
-
-    <section class="card" id="batch">
-      <h2>7. 批量提炼与翻译</h2>
-      <p>批量命令扫描固定收件箱，并按文件/块保存断点。重复运行时跳过未变化的文件或已保存单元；加 <code>--force</code> 可强制重跑。每个块或单元完成即增量写盘并刷新 <code>workspace.html</code>，因此中途中断不会丢失已完成结果。</p>
-      <pre><code>uv sync --extra dev
-uv run cf-extract-batch --profile local --max-chunk-chars 3000
-uv run cf-translate-batch --profile cloud --scene auto
-uv run cf-translate-batch --profile cloud --limit 1 --limit-units 5  # 小流量验证</code></pre>
-      <h3 id="batch-cloud">7.1 云端 profile（OpenAI 兼容）</h3>
-      <p>复制模板并填写云端 API：</p>
-      <pre><code>Copy-Item llm.config.example.json llm.config.json
-# 编辑 llm.config.json 的 cloud 段
-{
-  "cloud": {
-    "base_url": "https://api.openai.com/v1",
-    "api_key": "sk-你的密钥",
-    "model": "gpt-4o-mini",
-    "temperature": 0.2,
-    "timeout": 120,
-    "max_tokens": 4096
-  }
-}</code></pre>
-      <p>所有 OpenAI 兼容网关均可使用，只需改 <code>base_url</code> 和模型名。环境变量 <code>CF_LLM_PROFILE</code>、<code>CF_LLM_BASE_URL</code>、<code>CF_LLM_API_KEY</code>、<code>CF_LLM_MODEL</code> 可覆盖配置；也可用 <code>OPENAI_BASE_URL</code> / <code>OPENAI_API_KEY</code> / <code>OPENAI_MODEL</code>。显式 <code>--profile cloud</code> 优先。</p>
-
-      <h3 id="batch-local">7.2 本地 profile（Ollama / LM Studio）</h3>
-      <p>模板中的 local 段默认指向 Ollama 的 OpenAI 兼容端口 <code>http://127.0.0.1:11434/v1</code>，<code>api_key</code> 为空字符串时客户端不会发送 Authorization 头，能直接连接本地服务。</p>
-      <pre><code># Ollama
-ollama serve
-ollama pull qwen2.5:7b
-uv run cf-extract-batch --profile local
-
-# LM Studio：启动 Local Server 后把 local 段改为
-{
-  "local": {
-    "base_url": "http://127.0.0.1:1234/v1",
-    "api_key": "",
-    "model": "实际加载的模型标识",
-    "temperature": 0.2,
-    "timeout": 300,
-    "max_tokens": 4096
-  }
-}</code></pre>
-      <div class="note warn">本地小模型容易在长 JSON 输出中漏括号。提炼端已内置容错 JSON 解析与一次自愈重试；仍建议首次用 <code>--limit 1</code> 验证模型是否遵守结构。提炼结果必须人工审定后再发布。</div>
-      <h3>断点位置</h3>
-      <table>
-        <thead><tr><th>流程</th><th>断点目录</th><th>粒度</th></tr></thead>
-        <tbody>
-          <tr><td>提炼</td><td><code>data/staging/.checkpoints/</code></td><td>每个原稿块；指纹依据文件大小与修改时间</td></tr>
-          <tr><td>翻译</td><td><code>output/translations/.checkpoints/</code></td><td>每个翻译单元；已落盘单元也可作为恢复依据</td></tr>
-        </tbody>
-      </table>
-      <p>两个断点目录均被 <code>.gitignore</code> 忽略，不会随共享数据发布。删除断点目录并加 <code>--force</code> 即可全量重跑。</p>
-    </section>
-
-    <section class="card" id="workspace">
-      <h2>8. 统一工作台 workspace.html</h2>
-      <p>项目根目录只有这一个统一网页。它不依赖服务器即可双击打开：HTML 是语义化静态概览，完整数据内嵌在 <code>&lt;script type="application/json" id="cf-data"&gt;</code> 中，包含 <code>staging</code>、<code>release</code>、<code>translations</code> 与 <code>data_revision</code>。任何后端写入都会原子重渲染该文件；刷新浏览器即可看到最新追加数据。</p>
-      <h3>Tab 1 · 提炼产物审定</h3>
-      <ul>
-        <li>统计待定/已批准/已忽略数量，支持全文搜索、类型与状态过滤、按关联角色分组。</li>
-        <li>行内编辑译名、关联角色、多义标记、消歧说明与备注；单条或勾选批量设为批准/忽略/待定。</li>
-        <li>导出当前审定数据 JSON；离线可导出，连接 <code>cf-ui</code> 后可一键保存到磁盘或发布到 <code>release/</code>。</li>
-      </ul>
-      <h3>Tab 2 · 权威发布词库</h3>
-      <ul>
-        <li>角色库按本名聚合展示，别名折叠在角色卡片中；术语库分专名与机制子视图。</li>
-        <li>支持关键词检索、领域过滤与整包 JSON 导出。</li>
-        <li>词库接近 2000 条，前端使用每页 60 条的分页渲染，切换页签不会一次创建全部 DOM。</li>
-      </ul>
-      <h3>Tab 3 · 翻译产物对照</h3>
-      <ul>
-        <li>左侧文档清单显示句数、QA 通过率、告警数与更新时间；右侧逐句左右对照原文与可编辑译文。</li>
-        <li>每句显示命中术语胶囊与 QA 告警高亮，支持“仅看告警”和全文搜索。</li>
-        <li>导出修订 JSON、双语 Markdown、纯译文；连接 <code>cf-ui</code> 时可保存当前文档。</li>
-      </ul>
-      <h3>自动同步</h3>
-      <p>通过 <code>cf-ui</code> 打开页面时，前端每 3 秒请求 <code>/api/revision</code>。发现版本变化后拉取 <code>/api/state</code>，合并刷新三块数据，并保留当前未保存的编辑，弹出轻提示。顶部“立即同步”可手动触发；离线模式下按钮自动隐藏，写盘操作不可用，避免误以为已保存。</p>
-      <div class="note">工作台内嵌快照只用于展示与离线编辑导出，权威数据始终是磁盘上的 JSON。网页直接修改不会自动落盘，除非连接 <code>cf-ui</code> 并点击保存。</div>
-    </section>
-
-    <section class="card" id="ui-server">
-      <h2>9. cf-ui 本地服务</h2>
-      <p><code>cf-ui</code> 仅使用 Python 标准库 <code>http.server.ThreadingHTTPServer</code>，默认绑定 <code>127.0.0.1:8765</code>，不引入 FastAPI、Uvicorn 或前端构建链。</p>
-      <pre><code>uv run cf-ui
-# 浏览器打开 http://127.0.0.1:8765/</code></pre>
-      <table>
-        <thead><tr><th>路由</th><th>方法</th><th>作用</th></tr></thead>
-        <tbody>
-          <tr><td><code>/</code>、<code>/workspace.html</code></td><td>GET</td><td>返回根目录统一工作台文件</td></tr>
-          <tr><td><code>/api/health</code></td><td>GET</td><td>服务健康检查，前端据此判断是否连接</td></tr>
-          <tr><td><code>/api/revision</code></td><td>GET</td><td>返回当前数据版本与修改时间，供 3 秒轮询</td></tr>
-          <tr><td><code>/api/state</code></td><td>GET</td><td>返回与内嵌快照相同结构的实时聚合数据</td></tr>
-          <tr><td><code>/api/staging/save</code></td><td>POST</td><td>更新草稿字段/状态，自动刷新工作台</td></tr>
-          <tr><td><code>/api/staging/publish</code></td><td>POST</td><td>发布已批准草稿并递增版本</td></tr>
-          <tr><td><code>/api/translation/save</code></td><td>POST</td><td>按 append/replace 保存翻译文档并重跑 QA</td></tr>
-        </tbody>
-      </table>
-      <p>服务只绑定回环地址，默认不提供远程访问、账号体系或 CORS。若机器上有其他本地进程，应视为同一信任边界。请求体上限 64 MB，按 JSON 返回错误。</p>
-    </section>
-
-    <section class="card" id="style">
-      <h2>10. 翻译与提炼规范</h2>
-      <p>项目内置三份 CrashFever 专项规则，均可直接编辑并以纯文本保存：</p>
-      <ul>
-        <li><code>rules/style_guide.md</code>：按 <code>story</code>（剧情对话）、<code>skill</code>（技能与机制）、<code>ui</code>（界面与活动）分章，覆盖 ALICE 世界观、适合者、人称、标点、占位符与连接符。</li>
-        <li><code>rules/term_extraction.txt</code>：提炼主提示词，明确只收四类词，严禁卡面称号、敬称、日常通用词、透明派生与泛称挂角色。</li>
-        <li><code>rules/term_extraction_review.txt</code>：对同一块做遗漏回查与去噪校准，输出新增、剔除与保留决定。</li>
-      </ul>
-      <h3>必须保持的格式</h3>
-      <ul>
-        <li><code>Aを Bでドロップ</code> 掉落句式按中文习惯重组，但不得丢掉 A、B 与掉落关系。</li>
-        <li><code>+</code>、<code>/</code>、<code>&amp;</code> 是机制连接符，保留原符号，不改成顿号或“和”。</li>
-        <li><code>(大)</code>、<code>(特大)</code>、<code>(超大)</code> 紧贴专名，不插入空格，不改成中文括号。</li>
-        <li>技能与机制文本禁用主观第一人称“我 / 我们 / 咱们”；剧情对话按角色口吻自然使用人称。</li>
-        <li>中文使用直角引号「」、省略号……、破折号——；URL、HTML、Markdown 图片与变量占位符原样保护。</li>
-      </ul>
-      <h3>提炼四类与六类禁令</h3>
-      <div class="grid2">
-        <div class="mini"><b>只收</b>① 角色核心本名；② 不含本名的简称、爱称、跨篇固定外号、正式双人/多人组合（用 <code>related_character</code> 挂回本名）；③ 作品专属专名；④ 原子机制词与非字面固定复合机制。</div>
-        <div class="mini"><b>严禁</b>① 卡面/换装限定称号+本名整串；② 称号硬截断出的半截修饰；③ 本名+常规敬称；④ 日常通用词；⑤ 颜色/属性/数值+已知词的透明派生；⑥ 给普通泛称词挂 <code>related_character</code>。</div>
-      </div>
-      <p>示例：<code>秀雅の郁香者 ケーター</code> 只提炼本名 <code>ケーター</code>；<code>鎌振の定貌者</code> 若只作为称号片段出现，不提炼；<code>ケーター卿</code> 不整体收，只保留核心名；<code>赤ボム</code> 与 <code>黄のヌルポン</code> 属于透明派生，不收录；<code>攻撃力UP</code> 同理。</p>
-    </section>
-
-    <section class="card" id="install">
-      <h2>11. 安装、测试与验收</h2>
-      <h3>安装</h3>
-      <pre><code>cd F:\crashfever\crashfever-专项翻译
+      <section class="card" id="install">
+        <h2>8. 启动入口与测试验证</h2>
+        <pre><code># 同步依赖
 uv sync --extra dev
-uv run pytest -v</code></pre>
-      <p>要求 Python 3.12 及以上。核心依赖为 <code>mcp</code>、<code>sudachipy</code>、<code>sudachidict-core</code>、<code>httpx</code>；开发依赖为 <code>pytest</code>。项目不会安装 FastAPI、Vue、Vite、Uvicorn 或 SQLite 向量库。</p>
-      <h3>五个 CLI 入口</h3>
-      <table>
-        <thead><tr><th>命令</th><th>入口</th></tr></thead>
-        <tbody>
-          <tr><td><code>cf-translate-mcp</code></td><td><code>cf_translate.mcp_translate:main</code></td></tr>
-          <tr><td><code>cf-extract-mcp</code></td><td><code>cf_translate.mcp_extract:main</code></td></tr>
-          <tr><td><code>cf-extract-batch</code></td><td><code>cf_translate.cli:extract_batch_main</code></td></tr>
-          <tr><td><code>cf-translate-batch</code></td><td><code>cf_translate.cli:translate_batch_main</code></td></tr>
-          <tr><td><code>cf-ui</code></td><td><code>cf_translate.ui_server:main</code></td></tr>
-        </tbody>
-      </table>
-      <h3>种子数据</h3>
-      <p>首次导入脚本只读旧库中 <code>project='CrashFever' AND status='已批准'</code> 的记录，转换为 release 三件套并渲染工作台。实际导入结果为 <strong>1787 个角色 + 182 个术语</strong>（角色别名 0 条，旧库 aliases 表为空）。脚本支持 <code>--dry-run</code>，目标 release 非空时必须加 <code>--force</code>。</p>
-      <pre><code>uv run python scripts/import_seed_once.py --dry-run
-uv run python scripts/import_seed_once.py
-# 旧库只读 URI：file:...glossary.sqlite?mode=ro</code></pre>
-      <h3>测试覆盖</h3>
-      <ul>
-        <li><code>test_matcher.py</code>：片假名边界、无缝切分、卡面称号与敬称、透明派生、变体、阻断半截误匹配、别名关联角色。</li>
-        <li><code>test_qa.py</code>：术语漏译、连接符、尺寸、数字、占位符、技能第一人称。</li>
-        <li><code>test_store_and_publish.py</code>：草稿增量合并、噪音门禁、发布版本递增与自指防护、翻译 append/replace。</li>
-        <li><code>test_html_views.py</code>：唯一工作台离线自包含、内嵌 JSON 无损回读、每次写入更新版本。</li>
-        <li><code>test_mcp_tools.py</code>：13 个 MCP 工具端到端与入口实例化。</li>
-        <li><code>test_batch_mock.py</code>：用 MockTransport 验证 cloud/local（空 api_key）批量流程与断点续跑。</li>
-        <li><code>test_ui_server.py</code>：健康、版本、状态、保存、发布接口。</li>
-      </ul>
-      <p>验收时运行 <code>uv run pytest -v</code>。测试只使用临时项目目录与合成 fixture，不写真实 release 数据，也不触碰旧目录。</p>
-    </section>
 
-    <section class="card" id="trouble">
-      <h2>12. 常见问题</h2>
-      <h4>启动 MCP 后客户端看不到工具？</h4>
-      <p>先用 <code>uv run cf-translate-mcp</code> 手工启动，确认没有 traceback；stdio 服务不应向 stdout 打印非协议文本。检查客户端配置的 <code>--directory</code> 是否为 Unicode 路径正确转义，或改用 venv 可执行文件的绝对路径。</p>
-      <h4>本地模型返回空结果或 JSON 解析失败？</h4>
-      <p>确认 Ollama / LM Studio 的 OpenAI 兼容服务已启动，<code>base_url</code> 含 <code>/v1</code>，模型名与实际加载模型一致，<code>api_key</code> 为空时不要发送占位符密钥。首次用 <code>--limit 1</code>，并查看终端中的重试信息。</p>
-      <h4>工作台修改没有保存？</h4>
-      <p>离线打开的 HTML 只是快照，不会写盘。启动 <code>cf-ui</code>，从 <code>http://127.0.0.1:8765/</code> 打开后再编辑并点击保存。页面顶部显示“已连接 cf-ui”才表示可以保存与自动同步。</p>
-      <h4>发布时某些别名被跳过？</h4>
-      <p>别名必须指向已存在的核心本名，且不能与本名相同。先批准并发布对应角色本名，再发布别名；修正 <code>related_character</code> 后重试。跳过条目不会被删除，会留在 staging。</p>
-      <h4>如何彻底重跑批量？</h4>
-      <p>删除对应的 <code>.checkpoints</code> 目录并加 <code>--force</code>。注意 <code>mode="append"</code> 会保留同文档其他单元，不会因重跑而清空人工修订；需要整篇重置时显式调用 replace。</p>
-      <h4>旧库会被修改吗？</h4>
-      <p>不会。导入脚本使用 SQLite <code>mode=ro</code> 打开数据库并设置只读查询；项目代码没有任何指向旧目录的写入路径。验收前可对比旧库的大小、修改时间与 SHA-256。</p>
-      <div class="note ok">本页不依赖任何外部资源；点击顶部按钮即可将全部正文导出为 Markdown，便于另存、评审或纳入团队知识库。</div>
-    </section>
-  </article>
+# 启动本地 6 页管理台（或直接双击 启动管理台.bat）
+uv run cf-ui
+
+# 运行全量自动化测试（Windows 建议指定项目内临时目录）
+uv run pytest -q --basetemp .pytest_tmp</code></pre>
+      </section>
+    </article>
+  </main>
 </div>
 
 <footer class="page">
-  <span>CrashFever 专项翻译与术语提炼 · 架构与使用规范 · 2026-11-27</span>
-  <span>离线 HTML5 · 无外部 CDN / 字体 / 脚本 · 本地优先</span>
+  <span>CrashFever 专项翻译与术语提炼 · 离线自包含文档</span>
+  <span>零外部 CDN · 人类与 AI 双重可读</span>
 </footer>
 
-<script type="application/json" id="doc-meta">
-{
-  "title": "CrashFever 专项翻译与术语提炼 · 架构与使用规范",
-  "version": "1.0.0",
-  "updated_at": "2026-11-27",
-  "audience": ["翻译审校", "MCP 客户端使用者", "维护者"],
-  "sections": [
-    {"id":"overview","title":"项目定位"},
-    {"id":"architecture","title":"架构与数据流"},
-    {"id":"layout","title":"目录结构"},
-    {"id":"contracts","title":"数据契约"},
-    {"id":"engine","title":"核心引擎"},
-    {"id":"mcp","title":"双 MCP 与客户端配置"},
-    {"id":"batch","title":"批量提炼与翻译"},
-    {"id":"workspace","title":"统一工作台"},
-    {"id":"ui-server","title":"cf-ui 本地服务"},
-    {"id":"style","title":"翻译与提炼规范"},
-    {"id":"install","title":"安装、测试与验收"},
-    {"id":"trouble","title":"常见问题"}
-  ],
-  "entrypoints": ["cf-translate-mcp","cf-extract-mcp","cf-extract-batch","cf-translate-batch","cf-ui"],
-  "routes": ["/api/health","/api/revision","/api/state","/api/staging/save","/api/staging/publish","/api/translation/save"]
-}
+<script type="text/markdown" id="rawMarkdown"># CrashFever 专项翻译与术语提炼 · 架构与使用规范
+
+## 1. 核心定位与纯 MCP 原则
+- 100% 纯 MCP 架构，零内置模型 API 密钥与第三方推理依赖。
+- 核心依赖：mcp、sudachipy、sudachidict-core。
+- 三大入口：cf-translate-mcp、cf-extract-mcp、cf-ui（双击 启动管理台.bat）。
+
+## 2. 词库分类、双备注与共享草稿批次
+- 角色（data/release/characters.json）与机制/专名（data/release/terms.json），ambiguous 与分类正交。
+- note 仅供人工查看，不注入翻译；translation_note 专供翻译流程看，命中时自动注入提示词约束。
+- 草稿采用 data/staging/batches/batch_NNNN_YYYYMMDD_*.json 自增批次文件，拉取自动合并、发布后清理空批次。
+
+## 3. 双队列手动初始化与命中报告
+- 提炼队列（input/to_extract/）：以文件名/目录名建立进度档案，同时输出命中的「已批准 + 已提炼」术语报告（output/checkups/extract_*.json/.md）。
+- 翻译队列（input/to_translate/）：以文件名/目录名建立进度档案与初始译文骨架，仅输出命中的「已批准」术语报告（output/checkups/translate_*.json/.md）。
+
+## 4. 六页统一管理台与安全 Git 同步
+- 6 个标签页：进度管理、提炼审定、权威词库、翻译对照、流程与提示词、同步与状态。
+- 全部多行输入栏默认自动展开换行、不加滑动条。
+- 同步与状态页提供白名单 Git Pull / Commit & Push / Abort 及本地服务状态诊断。
 </script>
 <script>
-(() => {
-  "use strict";
-  const meta = JSON.parse(document.getElementById("doc-meta").textContent);
-  const guide = document.getElementById("guide");
-
-  function inlineText(node) {
-    return (node.textContent || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
-  }
-
-  function mdEscape(text) {
-    return text.replace(/([\\`*_{}\[\]<>#+\-!|])/g, "\\$1");
-  }
-
-  function tableToMarkdown(table) {
-    const rows = Array.from(table.querySelectorAll("tr")).map(tr =>
-      Array.from(tr.children).map(cell => inlineText(cell).replace(/\|/g, "\\|"))
-    );
-    if (!rows.length) return "";
-    const width = Math.max(...rows.map(row => row.length));
-    const padded = rows.map(row => {
-      const copy = row.slice();
-      while (copy.length < width) copy.push("");
-      return copy;
-    });
-    const header = padded[0];
-    const lines = [
-      "| " + header.join(" | ") + " |",
-      "| " + header.map(() => "---").join(" | ") + " |"
-    ];
-    padded.slice(1).forEach(row => lines.push("| " + row.join(" | ") + " |"));
-    return lines.join("\n");
-  }
-
-  function blocksToMarkdown(root) {
-    const out = [];
-    const children = Array.from(root.children);
-    for (const el of children) {
-      const tag = el.tagName.toLowerCase();
-      if (tag === "h2") {
-        if (out.length) out.push("");
-        out.push("## " + inlineText(el), "");
-      } else if (tag === "h3") {
-        out.push("### " + inlineText(el), "");
-      } else if (tag === "h4") {
-        out.push("#### " + inlineText(el), "");
-      } else if (tag === "p") {
-        out.push(inlineText(el), "");
-      } else if (tag === "ul" || tag === "ol") {
-        const ordered = tag === "ol";
-        Array.from(el.children).forEach((li, index) => {
-          const nested = li.querySelector("ul,ol");
-          const clone = li.cloneNode(true);
-          clone.querySelectorAll("ul,ol").forEach(n => n.remove());
-          out.push((ordered ? `${index + 1}. ` : "- ") + inlineText(clone));
-          if (nested) {
-            Array.from(nested.children).forEach(nestedLi => {
-              out.push("  - " + inlineText(nestedLi));
-            });
-          }
-        });
-        out.push("");
-      } else if (tag === "pre") {
-        const code = el.querySelector("code");
-        const lang = (code && code.className) ? code.className.replace(/^language-/, "") : "";
-        out.push("```" + lang);
-        out.push((code ? code.textContent : el.textContent).replace(/\s+$/, ""));
-        out.push("```", "");
-      } else if (tag === "table") {
-        out.push(tableToMarkdown(el), "");
-      } else if (tag === "div") {
-        const nested = blocksToMarkdown(el);
-        if (nested.trim()) out.push(nested, "");
-      }
-    }
-    return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-  }
-
-  document.getElementById("exportMd").addEventListener("click", () => {
-    const body = blocksToMarkdown(guide);
-    const header = [
-      "# " + meta.title,
-      "",
-      `版本 ${meta.version} · 更新于 ${meta.updated_at}`,
-      "",
-      "> 本文由离线 HTML5 文档自动导出；入口：" + meta.entrypoints.map(x => "`" + x + "`").join("、") + "。",
-      ""
-    ].join("\n");
-    const blob = new Blob([header + body + "\n"], {type: "text/markdown;charset=utf-8"});
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "CrashFever-架构与使用规范.md";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  });
-})();
+document.getElementById('btnExportMd').addEventListener('click', function () {
+  var md = document.getElementById('rawMarkdown').textContent || '';
+  var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'CrashFever_架构与使用规范.md';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
 </script>
 </body>
 </html>

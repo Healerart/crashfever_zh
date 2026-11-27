@@ -136,7 +136,11 @@ code,.mono{font-family:var(--mono)}
 .sel{appearance:none;padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 .sel:hover,.inp:hover,.textarea:hover{border-color:rgba(148,163,184,.28)}
 .sel:focus,.inp:focus,.textarea:focus{outline:none;border-color:rgba(129,140,248,.6);box-shadow:0 0 0 3px rgba(129,140,248,.12)}
-.textarea{resize:vertical;line-height:1.6;min-height:64px}
+.textarea{line-height:1.6;min-height:64px}
+/* 全部输入栏默认展开自动换行、绝不出现滚动条（高度由 JS autoSizeTextarea 撑满真实内容）。 */
+.textarea,.prompt-editor,.tgt-input,.note-textarea,.trans-note-textarea,.amb-reason,.sg-textarea,#termPaste{
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow:hidden;resize:none;
+}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .field>span{font-size:10.5px;color:var(--muted);letter-spacing:.3px}
 .form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -155,6 +159,10 @@ code,.mono{font-family:var(--mono)}
 .toggle input:checked::after{transform:translateX(13px);background:#fff}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.035);font-size:10.5px;color:var(--muted)}
 .badge{padding:2px 7px;border-radius:6px;font-size:10px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.03);white-space:nowrap}
+.badge.ok{color:#6ee7b7;border-color:rgba(52,211,153,.42);background:rgba(52,211,153,.1)}
+.badge.warn{color:#fcd34d;border-color:rgba(251,191,36,.42);background:rgba(251,191,36,.1)}
+.badge.err{color:#fca5a5;border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.12)}
+.badge.info{color:#93c5fd;border-color:rgba(96,165,250,.42);background:rgba(96,165,250,.1)}
 .empty{padding:26px;text-align:center;color:var(--faint);font-size:12px;border:1px dashed rgba(148,163,184,.2);border-radius:var(--radius);background:rgba(255,255,255,.012)}
 .empty.compact{padding:16px}
 .skeleton{position:relative;overflow:hidden;background:rgba(255,255,255,.045);border-radius:6px;color:transparent!important;min-height:12px}
@@ -497,11 +505,11 @@ code,.mono{font-family:var(--mono)}
 .sg-editor{border:1px solid rgba(167,139,250,.3);background:rgba(167,139,250,.05);border-radius:10px;padding:10px}
 .sg-editor h4{font-size:11px;color:#ddd2ff;margin-bottom:6px;display:flex;align-items:center;gap:6px}
 .sg-textarea{min-height:120px;font-size:11px;font-family:var(--mono)}
-.prompt-editor-card{background:rgba(21,27,40,.85);border:1px solid var(--line);border-radius:11px;padding:11px;display:flex;flex-direction:column;gap:8px;position:sticky;top:74px}
+.prompt-editor-card{background:rgba(21,27,40,.85);border:1px solid var(--line);border-radius:11px;padding:11px;display:flex;flex-direction:column;gap:8px;position:static}
 .editor-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .editor-head .t{font-size:12px;font-weight:600;color:#e8edfb}
 .editor-meta{display:flex;gap:6px;flex-wrap:wrap}
-.prompt-editor{width:100%;min-height:390px;font-family:var(--mono);font-size:11.5px;line-height:1.65;background:#080c14;border:1px solid rgba(148,163,184,.16);border-radius:9px;padding:10px;color:#d6e0f2;resize:vertical}
+.prompt-editor{width:100%;min-height:220px;font-family:var(--mono);font-size:11.5px;line-height:1.65;background:#080c14;border:1px solid rgba(148,163,184,.16);border-radius:9px;padding:10px;color:#d6e0f2}
 .prompt-editor:focus{outline:none;border-color:rgba(129,140,248,.55);box-shadow:0 0 0 3px rgba(129,140,248,.1)}
 .editor-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .editor-actions .grow{flex:1}
@@ -561,6 +569,112 @@ code,.mono{font-family:var(--mono)}
 .inbox-file .sz{font-family:var(--mono);font-size:9px;color:var(--faint);white-space:nowrap}
 .prev-table-wrap{display:none}
 
+/* ---------- inbox manual init ---------- */
+.init-panel{background:linear-gradient(180deg,rgba(26,32,45,.94),rgba(21,27,40,.96));border:1px solid var(--line);border-radius:var(--radius);padding:13px;margin-bottom:18px}
+.init-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:10px}
+.init-head h3{font-size:13px;letter-spacing:.3px;color:#e8edf8}
+.init-head .grow{flex:1}
+.init-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.init-col{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:11px;background:rgba(0,0,0,.14);padding:10px;min-width:0}
+.init-col[data-init-col="to_extract"]{border-left:2px solid rgba(34,211,238,.4)}
+.init-col[data-init-col="to_translate"]{border-left:2px solid rgba(52,211,153,.4)}
+.init-col-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11.5px;color:#dbe3f2}
+.init-col-head b{font-family:var(--mono);color:#7dd3fc}
+.init-col[data-init-col="to_translate"] .init-col-head b{color:#6ee7b7}
+.init-col-head .grow{flex:1}
+.init-dirs{font-size:10px;color:var(--faint)}
+.init-search{display:flex;gap:6px}
+.init-search .inp{flex:1;min-width:0}
+.init-dirs-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto;padding-right:2px}
+.init-dir{border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.022);padding:7px 9px;display:flex;flex-direction:column;gap:6px}
+.init-dir:hover{border-color:rgba(129,140,248,.32)}
+.init-dir-name{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#dbe3f2;min-width:0}
+.init-dir-name .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.init-dir-name .badge{margin-left:auto}
+.init-dir-meta{display:flex;gap:10px;font-size:10px;color:var(--faint);font-family:var(--mono)}
+.init-dir-acts{display:flex;gap:6px;flex-wrap:wrap}
+.init-dir-acts .btn{font-size:10px;padding:3px 7px}
+.init-root-list{display:flex;flex-direction:column;gap:3px;margin-top:2px}
+.init-scope{border:1px solid rgba(129,140,248,.24);border-radius:10px;background:rgba(129,140,248,.045);padding:9px;display:flex;flex-direction:column;gap:7px}
+.init-scope-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11px;color:#c7d2fe}
+.init-scope-head .crumb{font-family:var(--mono);font-size:10px;color:var(--muted);word-break:break-all}
+.init-scope-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.init-scope-tools .inp{max-width:190px}
+.init-scope-tools .sel{max-width:110px}
+.init-scope-tools .grow{flex:1}
+.init-files{display:flex;flex-direction:column;gap:3px;max-height:300px;overflow:auto;padding-right:2px}
+.init-file{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:6px;border:1px solid transparent;font-size:10.5px;color:#c6d1e4}
+.init-file:hover{background:rgba(255,255,255,.035);border-color:var(--line)}
+.init-file .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono)}
+.init-file .sz{font-size:9px;color:var(--faint);white-space:nowrap}
+.init-file .btn{font-size:9.5px;padding:2px 6px}
+.init-file.has-task .nm{color:#6ee7b7}
+
+/* ---------- report modal ---------- */
+.report-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.report-kpi{border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.22);padding:8px 10px}
+.report-kpi .n{font-family:var(--mono);font-size:17px;color:#e8edfb}
+.report-kpi .l{font-size:9.5px;color:var(--faint)}
+.report-path{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.18);padding:8px 10px;font-size:10.5px;color:var(--muted)}
+.report-path .p{flex:1;min-width:0;font-family:var(--mono);font-size:10px;word-break:break-all;color:#a5b4fc}
+.report-table-wrap{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:9px}
+.report-table{width:100%;border-collapse:collapse;font-size:10.5px}
+.report-table th{position:sticky;top:0;background:#182030;color:var(--faint);font-weight:500;text-align:left;padding:5px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+.report-table td{padding:4px 7px;border-bottom:1px solid rgba(148,163,184,.07);color:#c3cee2;vertical-align:top}
+.report-table td.num{font-family:var(--mono);color:#c7d2fe;white-space:nowrap}
+.report-table td.note{max-width:240px;white-space:pre-wrap;word-break:break-word;color:#7dd3fc}
+.report-count{font-size:10px;color:var(--faint);margin-top:4px}
+
+/* ---------- sync & status ---------- */
+.sync-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
+.sync-card{display:flex;flex-direction:column;gap:11px}
+.card-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card-title h3{font-size:13.5px;color:#e8edf8;letter-spacing:.3px}
+.card-title .badge{margin-left:auto}
+.conflict-bar{display:flex;flex-direction:column;gap:7px;border:1px solid rgba(248,113,113,.45);border-left:3px solid var(--coral);border-radius:9px;background:rgba(248,113,113,.09);padding:9px 11px;font-size:11px;color:#fecaca}
+.conflict-bar .cf-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600}
+.git-meta{display:flex;flex-direction:column;gap:6px}
+.git-meta-row{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.git-meta-row b{color:#dbe3f2;font-weight:500}
+.git-meta-row .mono{font-family:var(--mono);font-size:10.5px;color:#a5b4fc;word-break:break-all}
+.git-count{font-family:var(--mono);font-size:10px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:#c7d2fe}
+.git-list{display:flex;flex-direction:column;gap:3px;max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.16);padding:5px}
+.git-item{display:flex;align-items:center;gap:7px;font-size:10.5px;color:#c6d1e4;padding:2px 4px;border-radius:5px}
+.git-item:hover{background:rgba(255,255,255,.04)}
+.git-item input{appearance:none;width:13px;height:13px;border-radius:3px;border:1px solid rgba(148,163,184,.4);background:rgba(0,0,0,.3);cursor:pointer;margin:0;position:relative;flex:0 0 auto}
+.git-item input:checked{background:rgba(129,140,248,.85);border-color:rgba(129,140,248,.9)}
+.git-item input:checked::after{content:"✓";position:absolute;inset:-2px 0 0 1px;font-size:10px;line-height:14px;color:#fff}
+.git-item .gp{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:10px}
+.git-item .gst{font-family:var(--mono);font-size:9px;color:#fcd34d;white-space:nowrap}
+.git-item.blocked .gp{color:var(--faint)}
+.git-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.git-actions .grow{flex:1}
+.sync-log{margin:0;max-height:220px;overflow:auto;background:#080c14;border:1px solid rgba(148,163,184,.16);border-radius:9px;padding:9px 10px;font-family:var(--mono);font-size:10.5px;line-height:1.6;color:#b9c8dd;white-space:pre-wrap;word-break:break-word}
+.health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.health-item{border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.2);padding:8px 10px;min-width:0}
+.health-item .l{font-size:9.5px;color:var(--faint);letter-spacing:.2px}
+.health-item .v{font-family:var(--mono);font-size:11.5px;color:#dbe3f2;margin-top:2px;word-break:break-all}
+.health-item.wide{grid-column:1/-1}
+.api-list{display:flex;flex-direction:column;gap:4px}
+.api-item{display:flex;align-items:center;gap:7px;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.16);padding:5px 8px;font-size:10.5px}
+.api-item .ap{font-family:var(--mono);font-size:10px;color:#a5b4fc;word-break:break-all}
+.api-item .al{color:var(--faint);font-size:10px}
+.api-item .grow{flex:1}
+.api-item .btn{font-size:9.5px;padding:2px 6px}
+.api-json{margin:4px 0 0;max-height:280px;overflow:auto;background:#080c14;border:1px solid rgba(148,163,184,.16);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:10px;line-height:1.55;color:#b9c8dd;white-space:pre-wrap;word-break:break-word}
+
+/* ---------- translation note（专供翻译流程看，与人工备注分离） ---------- */
+.trans-note-box{border-left:3px solid rgba(34,211,238,.65);background:linear-gradient(90deg,rgba(34,211,238,.09),rgba(129,140,248,.03));border-radius:0 9px 9px 0;padding:8px 10px}
+.trans-note-box .f-label{color:#7dd3fc;display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.trans-note-box .f-label em{font-style:normal;font-size:9px;padding:1px 6px;border-radius:99px;border:1px solid rgba(34,211,238,.4);background:rgba(34,211,238,.12);color:#a5f3fc;letter-spacing:0}
+.trans-note-textarea{font-size:11.5px;min-height:58px;border-color:rgba(34,211,238,.28);background:rgba(8,17,26,.72)}
+.trans-note-textarea:focus{border-color:rgba(34,211,238,.6);box-shadow:0 0 0 3px rgba(34,211,238,.12)}
+.trans-note-hidden{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:5px 8px;border:1px dashed rgba(34,211,238,.3);border-radius:8px;color:#7dd3fc;background:rgba(34,211,238,.04);font-size:10.5px;cursor:pointer}
+.trans-note-hidden:hover{background:rgba(34,211,238,.09);border-color:rgba(34,211,238,.5)}
+.trans-note-hidden .tn-note{color:var(--faint)}
+.tn-hint{font-size:9.5px;color:var(--faint);margin-top:4px;line-height:1.5}
+.note-hidden .nh-note{color:var(--faint)}
+
 /* ---------- animations / responsive ---------- */
 @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes modalIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
@@ -578,6 +692,7 @@ code,.mono{font-family:var(--mono)}
 @media (max-width:1180px){
   .trans-layout{grid-template-columns:250px minmax(0,1fr)}
   .kpi-wide{grid-column:span 1}
+  .init-split,.sync-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:980px){
   .trans-layout{grid-template-columns:minmax(0,1fr)}
@@ -626,6 +741,7 @@ code,.mono{font-family:var(--mono)}
       <button class="tab" type="button" data-tab="release" role="tab" aria-selected="false">权威词库</button>
       <button class="tab" type="button" data-tab="translations" role="tab" aria-selected="false">翻译对照</button>
       <button class="tab" type="button" data-tab="prompts" role="tab" aria-selected="false">流程与提示词</button>
+      <button class="tab" type="button" data-tab="sync" role="tab" aria-selected="false">同步与状态</button>
     </nav>
     <div class="conn" id="connPill" title="每 2.5 秒轮询 /api/revision">
       <span class="dot" id="connDot" aria-hidden="true"></span>
@@ -660,6 +776,44 @@ code,.mono{font-family:var(--mono)}
         </div>
       </div>
       <div class="kpi-grid" id="kpiGrid" aria-live="polite"></div>
+      <div class="init-panel" id="inboxInitPanel">
+        <div class="init-head">
+          <h3>📂 收件箱 · 手动初始化队列</h3>
+          <span class="muted tiny" id="initHint">按目录汇总加载中…</span>
+          <span class="grow"></span>
+          <button class="btn sm ghost" type="button" data-act="init-refresh">↻ 刷新目录</button>
+        </div>
+        <div class="init-split">
+          <section class="init-col" data-init-col="to_extract" aria-label="待提炼收件箱">
+            <header class="init-col-head">
+              <span>待提炼</span><b id="initExtractTotal">0</b><span>份</span>
+              <span class="init-dirs" id="initExtractDirs">0 目录</span>
+              <span class="grow"></span>
+              <span class="badge" id="initExtractBadge">根目录</span>
+            </header>
+            <div class="init-search">
+              <input class="inp" id="initExtractSearch" type="search" placeholder="搜索文件名 / 子目录，例：ケーター" aria-label="搜索待提炼原稿">
+              <button class="btn sm" type="button" data-act="init-search" data-target="to_extract">搜索</button>
+            </div>
+            <div class="init-dirs-list" id="initExtractDirsList"><div class="empty compact">正在载入目录…</div></div>
+            <div class="init-scope" id="initExtractScopeBox" hidden></div>
+          </section>
+          <section class="init-col" data-init-col="to_translate" aria-label="待翻译收件箱">
+            <header class="init-col-head">
+              <span>待翻译</span><b id="initTranslateTotal">0</b><span>份</span>
+              <span class="init-dirs" id="initTranslateDirs">0 目录</span>
+              <span class="grow"></span>
+              <span class="badge" id="initTranslateBadge">根目录</span>
+            </header>
+            <div class="init-search">
+              <input class="inp" id="initTranslateSearch" type="search" placeholder="搜索文件名 / 子目录，例：剧情" aria-label="搜索待翻译原稿">
+              <button class="btn sm" type="button" data-act="init-search" data-target="to_translate">搜索</button>
+            </div>
+            <div class="init-dirs-list" id="initTranslateDirsList"><div class="empty compact">正在载入目录…</div></div>
+            <div class="init-scope" id="initTranslateScopeBox" hidden></div>
+          </section>
+        </div>
+      </div>
       <div class="queue">
         <div class="queue-head">
           <div><h3>术语提炼任务队列</h3><span class="muted tiny" id="extractQueueMeta">加载中…</span></div>
@@ -718,7 +872,8 @@ code,.mono{font-family:var(--mono)}
           </label>
           <label class="field"><span>日文原词 / 原文</span><input class="inp" id="stAddSrc" placeholder="例：ボム"></label>
           <label class="field"><span>中文译名</span><input class="inp" id="stAddTarget" placeholder="可留空，审定后补"></label>
-          <label class="field wide"><span>备注（可选）</span><input class="inp" id="stAddNote" placeholder="译名依据、语气、禁用译法…"></label>
+          <label class="field wide"><span>📝 人工备注（仅人工查看，可选）</span><input class="inp" id="stAddNote" placeholder="译名依据、语气、禁用译法…"></label>
+          <label class="field wide"><span>🎯 翻译备注（注入翻译流程，可选）</span><input class="inp" id="stAddTransNote" placeholder="给模型看的提示，例：技能场景统一译作「洞察」；不加敬称"></label>
         </div>
         <div class="form-actions">
           <button class="btn ghost" type="button" data-act="close-add">取消</button>
@@ -999,6 +1154,67 @@ code,.mono{font-family:var(--mono)}
         </div>
       </div>
     </section>
+
+    <section id="view-sync" class="view" role="tabpanel" aria-label="同步与状态">
+      <div class="section-head">
+        <div>
+          <h2>同步与状态</h2>
+          <p class="lede">Git 云端同步只管白名单内的共享变更（词库、共享草稿批次、规则、文档与源码），本地私有配置永远不上传；右侧用于确认服务端口、数据根目录与接口健康度。</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn" type="button" data-act="git-refresh">↻ 刷新 Git 状态</button>
+          <button class="btn ghost" type="button" data-act="health-refresh">↻ 刷新服务状态</button>
+        </div>
+      </div>
+      <div class="sync-grid">
+        <div class="card sync-card">
+          <div class="card-title">
+            <h3>☁️ Git 云端同步</h3>
+            <span class="badge" id="gitRepoBadge">检测中…</span>
+          </div>
+          <div class="git-meta" id="gitMeta"></div>
+          <div id="gitConflictSlot"></div>
+          <div class="card-title">
+            <h3 style="font-size:12px">可同步共享变更（白名单内）</h3>
+            <span class="muted tiny" id="gitAllowedCount">0 项</span>
+            <span class="grow"></span>
+            <button class="btn sm ghost" type="button" data-act="git-all-on">全选</button>
+            <button class="btn sm ghost" type="button" data-act="git-all-off">全不选</button>
+          </div>
+          <div class="git-list" id="gitAllowedList"><div class="empty compact">尚未读取 Git 状态。</div></div>
+          <div class="hint" id="gitBlockedHint">已受保护的本地文件（不会上传）：</div>
+          <div class="git-list" id="gitBlockedList"><div class="empty compact">—</div></div>
+          <label class="field"><span>提交说明（Commit message）</span>
+            <input class="inp" id="gitCommitMsg" placeholder="例：更新权威词库与共享草稿批次">
+          </label>
+          <div class="git-actions">
+            <button class="btn" type="button" data-act="git-pull">⬇ 拉取云端更新 (Pull)</button>
+            <button class="btn primary" type="button" data-act="git-push">⬆ 提交并上传 (Commit &amp; Push)</button>
+            <span class="grow"></span>
+            <span class="muted tiny" id="gitSyncHint"></span>
+          </div>
+          <div>
+            <div class="card-title" style="margin-bottom:6px"><h3 style="font-size:12px">最近一次同步命令输出</h3></div>
+            <pre class="sync-log" id="gitLog">尚无同步记录。拉取或上传后会在此显示 git 命令输出。</pre>
+          </div>
+        </div>
+        <div class="card sync-card">
+          <div class="card-title">
+            <h3>🖥️ 本地服务状态与接口诊断</h3>
+            <span class="badge" id="healthBadge">检测中…</span>
+            <span class="grow"></span>
+            <button class="btn sm ghost" type="button" data-act="health-refresh">↻ 刷新</button>
+          </div>
+          <div class="health-grid" id="healthGrid"></div>
+          <div class="card-title" style="margin:2px 0 0">
+            <h3 style="font-size:12px">核心只读 JSON 接口</h3>
+            <span class="muted tiny">点「查看」展开原始 JSON，点「复制」拿到可直接调用的路径</span>
+          </div>
+          <div class="api-list" id="apiList"></div>
+          <pre class="api-json" id="apiJson" hidden></pre>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -1018,8 +1234,8 @@ code,.mono{font-family:var(--mono)}
       </div>
       <div class="file-chips" id="termFiles"></div>
       <label class="field">
-        <span>或粘贴多行 Excel / CSV 文本（每行：原文 [Tab/逗号] 译名 [Tab] 分类 [Tab] 备注）</span>
-        <textarea class="textarea" id="termPaste" placeholder="カラーゲイン	色珠恢复	机制&#10;クロックダウン	Count 减少	机制"></textarea>
+        <span>或粘贴多行 Excel / CSV 文本（每行：原文 [Tab/逗号] 译名 [Tab] 分类 [Tab] 人工备注 [Tab] 翻译备注）</span>
+        <textarea class="textarea" id="termPaste" placeholder="カラーゲイン	色珠恢复	机制	数值类	技能场景不加敬称&#10;クロックダウン	Count 减少	机制		注入翻译：保持英文 Count"></textarea>
       </label>
       <div class="form-row">
         <label class="field"><span>目标库</span>
@@ -1062,7 +1278,7 @@ code,.mono{font-family:var(--mono)}
       <button class="modal-close" type="button" data-act="close-modal" data-modal="inboxModal" aria-label="关闭">✕</button>
     </div>
     <div class="modal-body">
-      <div class="hint">把原文文件放进收件箱，再由 MCP 工具初始化提炼 / 翻译任务。支持 <b>.json</b>、<b>.md</b>、<b>.txt</b>，可多选或拖拽。</div>
+      <div class="hint">把原文文件放进收件箱，再由「进度管理 → 收件箱 · 手动初始化队列」按目录 / 单文件初始化提炼或翻译任务。支持 <b>.json</b>、<b>.md</b>、<b>.txt</b>，可多选或拖拽。下方清单按目录汇总（根目录散放文件单列），避免上万文件铺满页面。</div>
       <div class="dz" id="inboxDrop" tabindex="0" role="button" aria-label="选择或拖入原稿文件">
         <span class="dz-icon" aria-hidden="true">⬆</span>
         <span class="dz-main">拖拽原稿到这里，或点击选择</span>
@@ -1102,6 +1318,24 @@ code,.mono{font-family:var(--mono)}
   </div>
 </div>
 
+<div class="modal" id="reportModal" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+  <div class="modal-panel wide">
+    <div class="modal-head">
+      <div class="modal-title" id="reportTitle">📄 命中报告</div>
+      <button class="modal-close" type="button" data-act="close-modal" data-modal="reportModal" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body" id="reportBody">
+      <div class="empty compact">正在读取命中报告…</div>
+    </div>
+    <div class="modal-foot">
+      <span class="hint" id="reportHint">报告来源：output/checkups/</span>
+      <span class="grow"></span>
+      <span class="muted tiny" id="reportTaskId"></span>
+      <button class="btn ghost" type="button" data-act="close-modal" data-modal="reportModal">关闭</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="false"></div>
 <script>
 (function(){
@@ -1121,10 +1355,10 @@ const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({
 const clone = (o) => JSON.parse(JSON.stringify(o == null ? null : o));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const TABS = ['progress', 'staging', 'release', 'translations', 'prompts'];
+const TABS = ['progress', 'staging', 'release', 'translations', 'prompts', 'sync'];
 const TAB_LABEL = {
   progress: '进度管理', staging: '提炼审定', release: '权威词库',
-  translations: '翻译对照', prompts: '流程与提示词'
+  translations: '翻译对照', prompts: '流程与提示词', sync: '同步与状态'
 };
 const CATS = ['角色', '机制', '专名'];
 const CAT_CLASS = { '角色': 'role', '机制': 'mech', '专名': 'name' };
@@ -1163,7 +1397,15 @@ const S = {
   inboxFiles: [],
   termDryByFile: [],
   termPreviewData: null,
-  transBusy: false
+  transBusy: false,
+  init: {
+    to_extract: { tree: null, scope: null, sel: new Set(), busy: false, openKey: '', confirm: '' },
+    to_translate: { tree: null, scope: null, sel: new Set(), busy: false, openKey: '', confirm: '' }
+  },
+  git: null,
+  gitSel: new Set(),
+  health: null,
+  reportTask: ''
 };
 
 /* ------------------------------- utils ------------------------------- */
@@ -1215,10 +1457,9 @@ function statusInfo(row) {
 }
 function taskTitle(row) {
   if (row.kind === 'extract') {
-    const f = (row.source_files || [])[0];
-    return f ? basename(f) : '未命名原稿';
+    return row.task_name || basename((row.source_files || [])[0]) || '未命名原稿';
   }
-  return row.document_name || (row.source_files || [])[0] || '未命名文档';
+  return row.document_name || row.task_name || basename((row.source_files || [])[0]) || '未命名文档';
 }
 
 function toast(msg, kind) {
@@ -1266,6 +1507,34 @@ function debounce(fn, ms) {
     clearTimeout(t);
     t = setTimeout(() => fn.apply(self, args), ms);
   };
+}
+
+/* ------------------------ textarea auto-size（全展开无滚动条） ------------------------ */
+
+const AUTOSIZE_MIN = 44;
+
+function isVisible(el) {
+  if (!el || !el.getClientRects) return false;
+  if (el.offsetParent !== null) return true;
+  return el.getClientRects().length > 0;
+}
+
+function autoSizeTextarea(el) {
+  if (!el || el.tagName !== 'TEXTAREA') return;
+  if (!isVisible(el)) return;                 // 隐藏面板留到切 Tab / 展开时再撑
+  if (el.dataset.autosize === 'off') return;
+  const min = Math.max(AUTOSIZE_MIN, Number(el.dataset.minHeight) || 0);
+  el.style.height = 'auto';
+  const h = Math.max(el.scrollHeight, min);
+  el.style.height = h + 'px';
+  el.style.overflow = 'hidden';
+}
+
+function autoSizeAll(root) {
+  const scope = root || document;
+  const list = Array.from(scope.querySelectorAll ? scope.querySelectorAll('textarea') : []);
+  if (scope.tagName === 'TEXTAREA') list.unshift(scope);
+  list.forEach(autoSizeTextarea);
 }
 
 /* --------------------------- connection / poll --------------------------- */
@@ -1396,6 +1665,7 @@ async function switchTab(tab) {
   $$('.view').forEach((v) => v.classList.toggle('on', v.id === 'view-' + tab));
   hideBanner();
   if (!S.tabLoaded[tab]) await loadTab(tab);
+  autoSizeAll(document.getElementById('view-' + tab));
 }
 
 async function loadTab(tab, opts) {
@@ -1406,6 +1676,7 @@ async function loadTab(tab, opts) {
     else if (tab === 'release') await loadRelease();
     else if (tab === 'translations') await loadTranslations();
     else if (tab === 'prompts') await loadPrompts();
+    else if (tab === 'sync') await loadSync();
     S.tabLoaded[tab] = true;
   } catch (e) {
     console.error(e);
@@ -1495,7 +1766,11 @@ function renderProgress() {
     kpiCard({
       label: '收件箱 · 待处理原稿', tone: 'k-cyan',
       value: fmt((Number(ib.to_extract) || 0) + (Number(ib.to_translate) || 0)), unit: '份',
-      sub: '<span>待提炼 <b>' + fmt(ib.to_extract) + '</b></span><span>待翻译 <b>' + fmt(ib.to_translate) + '</b></span><span>词库版本 <b>v' + esc(rel.version || '—') + '</b></span>'
+      sub: '<span>待提炼 <b>' + fmt(ib.to_extract) + '</b>' +
+           '（<b>' + fmt(ib.to_extract_dirs) + '</b> 目录）</span>' +
+           '<span>待翻译 <b>' + fmt(ib.to_translate) + '</b>' +
+           '（<b>' + fmt(ib.to_translate_dirs) + '</b> 目录）</span>' +
+           '<span>词库版本 <b>v' + esc(rel.version || '—') + '</b></span>'
     })
   ].join('');
 
@@ -1503,6 +1778,185 @@ function renderProgress() {
     (S.taskFilter === 'done' ? r.status === 'completed' : r.status !== 'completed');
   renderQueue('extract', ex, keep);
   renderQueue('translate', tl, keep);
+  renderInitHeaders(ib);
+}
+
+/* ----------------------- 收件箱 · 手动初始化队列 ----------------------- */
+
+const INIT_KINDS = {
+  to_extract: { label: '待提炼', kind: 'extract', box: 'initExtractScopeBox', list: 'initExtractDirsList', total: 'initExtractTotal', dirs: 'initExtractDirs' },
+  to_translate: { label: '待翻译', kind: 'translate', box: 'initTranslateScopeBox', list: 'initTranslateDirsList', total: 'initTranslateTotal', dirs: 'initTranslateDirs' }
+};
+
+function renderInitHeaders(ib) {
+  const c = ib || (S.counts && S.counts.inbox) || {};
+  ['to_extract', 'to_translate'].forEach((target) => {
+    const cfg = INIT_KINDS[target];
+    const tot = $('#' + cfg.total);
+    const dirs = $('#' + cfg.dirs);
+    const badge = $(target === 'to_extract' ? '#initExtractBadge' : '#initTranslateBadge');
+    const st = S.init[target];
+    const tree = st && st.tree;
+    const total = Number(c[target]) || 0;
+    const dirCount = Number(c[target + '_dirs']) || 0;
+    if (tot) tot.textContent = fmt(total);
+    if (dirs) dirs.textContent = fmt(dirCount) + ' 目录';
+    if (badge) {
+      badge.className = 'badge ' + (st && st.scope ? 'info' : '');
+      badge.textContent = st && st.scope
+        ? (st.scope.subdir ? '下钻：' + (st.scope.subdir === '__root__' ? '根目录' : st.scope.subdir) : '搜索：' + st.scope.keyword)
+        : '根目录汇总';
+    }
+  });
+}
+
+async function loadInitTree(target, opts) {
+  const cfg = INIT_KINDS[target];
+  const st = S.init[target];
+  if (!st) return;
+  const o = opts || {};
+  const params = new URLSearchParams();
+  params.set('target', target);
+  if (o.subdir) params.set('subdir', o.subdir);
+  if (o.keyword) params.set('keyword', o.keyword);
+  params.set('limit', String(o.limit || 80));
+  st.busy = true;
+  const list = $('#' + cfg.list);
+  if (list && !o.silent) list.innerHTML = '<div class="empty compact">读取目录…</div>';
+  try {
+    const d = await api('/api/inbox/tree?' + params.toString());
+    // 注意：scope / files / total_matched / truncated 都在 target block 内部，
+    // 不在响应顶层（后端 payload[target] = block）。
+    const block = (d[target] || {});
+    st.tree = {
+      dirs: block.dirs || [],
+      root_files: block.root_files || [],
+      dir_count: block.dir_count,
+      root_file_count: block.root_file_count,
+      total_files: block.total_files
+    };
+    const wantsScope = !!(o.subdir || o.keyword);
+    st.scope = wantsScope
+      ? {
+          subdir: o.subdir || '',
+          keyword: o.keyword || '',
+          files: block.files || [],
+          total: block.total_matched != null ? block.total_matched : (block.files || []).length,
+          truncated: !!block.truncated
+        }
+      : null;
+    if (!o.keepScope) st.sel.clear();
+    renderInitCol(target);
+  } catch (e) {
+    if (list) list.innerHTML = '<div class="empty compact">目录读取失败：' + esc(e.message) + '</div>';
+    toast('收件箱目录读取失败：' + e.message, 'err');
+  } finally {
+    st.busy = false;
+  }
+}
+
+function initDirRowHtml(target, dir) {
+  const tasks = (dir.existing_tasks || []);
+  const archived = tasks.length
+    ? '<span class="badge ok" title="' + esc(tasks.map((t) => t.task_name || t.task_id).join('、')) + '">已有 ' + tasks.length + ' 档案</span>' +
+      '<button class="btn sm ghost" type="button" data-act="init-report" data-task="' + esc(tasks[0].task_id) + '" title="查看该目录已有档案的命中报告">📄</button>'
+    : '';
+  return '<div class="init-dir" data-dir-key="' + esc('dir:' + dir.path) + '">' +
+    '<div class="init-dir-name"><span aria-hidden="true">📂</span>' +
+      '<span class="nm" title="' + esc(dir.path) + '">' + esc(dir.name) + '</span>' + archived + '</div>' +
+    '<div class="init-dir-meta"><span>' + fmt(dir.file_count) + ' 份</span><span>' + bytes(dir.total_bytes) + '</span></div>' +
+    '<div class="init-dir-acts">' +
+      '<button class="btn sm ghost" type="button" data-act="init-open-dir" data-target="' + target + '" data-subdir="' + esc(dir.path) + '">📂 展开文件</button>' +
+      '<button class="btn sm" type="button" data-act="init-dir" data-target="' + target + '" data-subdir="' + esc(dir.path) + '" data-count="' + dir.file_count + '">⚡ 初始化整目录</button>' +
+    '</div>' +
+    '</div>';
+}
+
+function renderInitCol(target) {
+  const cfg = INIT_KINDS[target];
+  const st = S.init[target];
+  const list = $('#' + cfg.list);
+  const box = $('#' + cfg.box);
+  if (!list) return;
+  const tree = st.tree;
+  if (!tree) {
+    list.innerHTML = '<div class="empty compact">正在载入目录…</div>';
+    return;
+  }
+  const dirs = tree.dirs || [];
+  let html = dirs.map((d) => initDirRowHtml(target, d)).join('');
+  if (!dirs.length) {
+    html = '<div class="empty compact">该栏没有子目录原稿。根目录散放文件见下方。</div>';
+  } else if (tree.dir_count > dirs.length) {
+    html += '<div class="hint">仅显示文件数最多的 ' + dirs.length + ' / ' + fmt(tree.dir_count) + ' 个目录，可用搜索定位其它目录。</div>';
+  }
+  const roots = tree.root_files || [];
+  if (roots.length) {
+    html += '<div class="init-root-list"><div class="hint">根目录散放文件：' + roots.length + ' 个</div>' +
+      '<button class="btn sm ghost" type="button" data-act="init-open-root" data-target="' + target + '">📂 展开根目录文件</button>' +
+      '<div class="init-files" data-root-files="' + target + '"></div></div>';
+  } else {
+    html += '<div class="hint">根目录没有散放文件（全部按目录归档）。</div>';
+  }
+  list.innerHTML = html;
+  fillRootFiles(target);
+
+  // 下钻 / 搜索面板
+  if (box) {
+    if (!st.scope) {
+      box.hidden = true;
+      box.innerHTML = '';
+    } else {
+      box.hidden = false;
+      const files = st.scope.files || [];
+      box.innerHTML =
+        '<div class="init-scope-head"><span>🔎 ' + (st.scope.keyword ? '搜索结果' : '目录文件') + '</span>' +
+          '<span class="crumb">' + esc(st.scope.keyword || (st.scope.subdir === '__root__' ? '根目录' : st.scope.subdir)) + '</span>' +
+          '<span class="grow"></span>' +
+          '<button class="btn sm ghost" type="button" data-act="init-back" data-target="' + target + '">↩ 返回目录汇总</button></div>' +
+        '<div class="init-scope-tools">' +
+          '<input class="inp" data-init-name="' + target + '" placeholder="任务名（可留空，默认用目录/文件名）" aria-label="任务名">' +
+          (cfg.kind === 'translate'
+            ? '<select class="sel" data-init-scene="' + target + '" aria-label="翻译场景"><option value="auto">auto</option><option value="story">story</option><option value="skill">skill</option><option value="ui">ui</option></select>'
+            : '') +
+          '<span class="grow"></span>' +
+          '<button class="btn sm ghost" type="button" data-act="init-pick" data-target="' + target + '" data-what="all">全选</button>' +
+          '<button class="btn sm ghost" type="button" data-act="init-pick" data-target="' + target + '" data-what="none">清空</button>' +
+          '<button class="btn sm primary" type="button" data-act="init-selected" data-target="' + target + '">⚡ 初始化选中文件</button>' +
+          '<button class="btn sm" type="button" data-act="init-scope-all" data-target="' + target + '" data-count="' + files.length + '">⚡ 初始化本页全部</button>' +
+        '</div>' +
+        '<div class="init-files">' + (files.length
+          ? files.map((f) => initFileHtml(target, f)).join('')
+          : '<div class="empty compact">没有匹配的文件。</div>') + '</div>' +
+        (st.scope.truncated
+          ? '<div class="hint">命中 ' + fmt(st.scope.total) + ' 个，仅列出前 ' + files.length + ' 个（limit=80）；可加关键词缩小范围。</div>'
+          : (st.scope.total ? '<div class="hint">共 ' + fmt(st.scope.total) + ' 个匹配文件。</div>' : ''));
+      autoSizeAll(box);
+    }
+  }
+  autoSizeAll(list);
+  renderInitHeaders(S.counts && S.counts.inbox);
+}
+
+function initFileHtml(target, f) {
+  const checked = S.init[target].sel.has(f.relative) ? ' checked' : '';
+  const hasTask = f.existing_task_id || f.existing_tasks;
+  return '<label class="init-file' + (hasTask ? ' has-task' : '') + '">' +
+    '<input type="checkbox" data-init-file="' + target + '" value="' + esc(f.relative) + '"' + checked + '>' +
+    '<span class="nm" title="' + esc(f.relative) + '">' + esc(f.name) + '</span>' +
+    '<span class="sz">' + bytes(f.size) + '</span>' +
+    (hasTask ? '<span class="badge ok">已有档案</span>' : '') +
+    '<button class="btn sm" type="button" data-act="init-one" data-target="' + target + '" data-file="' + esc(f.relative) + '">⚡ 初始化</button>' +
+    '</label>';
+}
+
+function fillRootFiles(target) {
+  const holder = document.querySelector('[data-root-files="' + target + '"]');
+  if (!holder) return;
+  const tree = S.init[target].tree;
+  const roots = (tree && tree.root_files) || [];
+  holder.innerHTML = roots.length ? roots.slice(0, 80).map((f) => initFileHtml(target, f)).join('') : '';
+  autoSizeAll(holder);
 }
 
 function renderQueue(kind, rows, keep) {
@@ -1530,17 +1984,23 @@ function taskCardHtml(row) {
   const si = statusInfo(row);
   const id = esc(row.task_id);
   let meta = '';
+  const ms = row.match_summary || {};
   if (row.kind === 'extract') {
     meta = '<span>原稿 <b>' + fmt((row.source_files || []).length) + '</b> 份</span>' +
       '<span>分块 <b>' + fmt(row.total_chunks) + '</b></span>' +
       '<span>候选 <b>' + fmt(row.candidate_total) + '</b> 条</span>' +
-      '<span>完成 <b>' + fmt(p.done) + '</b> / ' + fmt(p.total) + '</span>';
+      '<span>完成 <b>' + fmt(p.done) + '</b> / ' + fmt(p.total) + '</span>' +
+      '<span>已批准命中 <b>' + fmt(ms.approved_unique) + '</b> 词 / <b>' + fmt(ms.approved_hits) + '</b> 次</span>' +
+      '<span>已提炼草稿命中 <b>' + fmt(ms.staging_unique) + '</b> 词 / <b>' + fmt(ms.staging_hits) + '</b> 次</span>' +
+      '<span>未收录 <b>' + fmt(ms.unlisted_count) + '</b> 词</span>';
   } else {
     meta = '<span>场景 <b>' + esc(row.scene || '—') + '</b></span>' +
       '<span>分组 <b>' + fmt(row.group_count) + '</b></span>' +
       '<span>句数 <b>' + fmt(row.unit_count) + '</b></span>' +
-      '<span>已译 <b>' + fmt(p.translated_count) + '</b> · 已确认 <b>' + fmt(p.confirmed_count) + '</b></span>';
+      '<span>已译 <b>' + fmt(p.translated_count) + '</b> · 已确认 <b>' + fmt(p.confirmed_count) + '</b></span>' +
+      '<span>已批准命中 <b>' + fmt(row.approved_unique != null ? row.approved_unique : ms.approved_unique) + '</b> 词 / <b>' + fmt(row.approved_hits != null ? row.approved_hits : ms.approved_hits) + '</b> 次</span>';
   }
+  const tid = enc(row.task_id || '');
   return '<article class="task-card" data-status="' + esc(row.status) + '">' +
     '<div class="task-top">' +
       '<div style="min-width:0">' +
@@ -1555,6 +2015,9 @@ function taskCardHtml(row) {
       '<span class="pct">' + percent + '%</span></div>' +
     matrixHtml(row, det) +
     '<div class="task-actions">' +
+      '<button class="btn sm" type="button" data-act="task-report" data-id="' + id + '">📄 查看命中报告</button>' +
+      '<a class="btn sm ghost" href="/api/tasks/' + tid + '/report?format=md&download=1" download>⬇ MD</a>' +
+      '<a class="btn sm ghost" href="/api/tasks/' + tid + '/report?format=json&download=1" download>⬇ JSON</a>' +
       '<button class="btn sm" type="button" data-act="task-checkup" data-id="' + id + '">🔎 查看命中体检单</button>' +
       '<button class="btn sm" type="button" data-act="task-trans" data-id="' + id + '">📖 打开翻译对照</button>' +
       '<button class="btn sm danger" type="button" data-act="task-del" data-id="' + id + '">🗑️ 删除任务记录</button>' +
@@ -1633,6 +2096,248 @@ async function loadProgress() {
   renderProgress();
   await hydrateTaskDetails(res[1].tasks || []);
   renderProgress();
+  if (!S.init.to_extract.tree) {
+    await Promise.all([
+      loadInitTree('to_extract', { silent: true }),
+      loadInitTree('to_translate', { silent: true })
+    ]);
+  }
+}
+
+/* ------------------- 手动初始化任务（提炼 / 翻译） ------------------- */
+
+async function initTasks(target, files, opts) {
+  const cfg = INIT_KINDS[target];
+  const st = S.init[target];
+  const o = opts || {};
+  const list = (files || []).filter(Boolean);
+  if (!list.length) { toast('请先选择文件或目录', 'warn'); return; }
+  if (st.busy) { toast('正在初始化，请稍候…', 'warn'); return; }
+  const btn = o.btn || null;
+  if (btn) btn.disabled = true;
+  st.busy = true;
+  try {
+    const nameEl = document.querySelector('[data-init-name="' + target + '"]');
+    const sceneEl = document.querySelector('[data-init-scene="' + target + '"]');
+    const taskName = String(o.taskName != null ? o.taskName : (nameEl ? nameEl.value : '') || '').trim();
+    const scene = String(o.scene || (sceneEl ? sceneEl.value : 'auto') || 'auto');
+    const body = { source_files: list, output_report: true };
+    if (taskName) body.task_name = taskName;
+    let res;
+    if (cfg.kind === 'extract') res = await post('/api/tasks/extract/init', body);
+    else { body.scene = scene; res = await post('/api/tasks/translate/init', body); }
+    const ms = res.match_summary || {};
+    toast('已初始化' + cfg.label + '任务 · 已批准命中 ' + (ms.approved_unique || 0) + ' 词', 'ok');
+    await refreshAfterInit();
+    if (res.task_id) openReport(res.task_id);
+  } catch (e) {
+    toast('初始化失败：' + e.message, 'err');
+  } finally {
+    st.busy = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function refreshAfterInit() {
+  try {
+    const res = await Promise.all([api('/api/counts'), api('/api/tasks')]);
+    S.counts = res[0];
+    S.tasks = res[1];
+    renderProgress();
+    await hydrateTaskDetails(S.tasks.tasks || []);
+    renderProgress();
+    ['to_extract', 'to_translate'].forEach((t) => {
+      const keep = S.init[t].scope;
+      if (keep) loadInitTree(t, { silent: true, subdir: keep.subdir || undefined, keyword: keep.keyword || undefined });
+      else loadInitTree(t, { silent: true });
+    });
+  } catch (e) {
+    toast('刷新任务队列失败：' + e.message, 'err');
+  }
+}
+
+async function initWholeDir(target, subdir, btn, count) {
+  const st = S.init[target];
+  const key = String(subdir);
+  if (Number(count) > 80 && st.confirm !== key) {
+    st.confirm = key;
+    toast('该目录有 ' + count + ' 个文件，再点一次「⚡ 初始化整目录」确认整批初始化', 'warn');
+    if (btn) {
+      btn.textContent = '⚡ 确认初始化 ' + count + ' 份？';
+      btn.classList.add('danger');
+    }
+    return;
+  }
+  st.confirm = '';
+  // 目录级初始化：把目录路径交给后端（_resolve_files 会递归收下全部原稿）
+  await initTasks(target, [subdir], { btn });
+}
+
+function initPanelRefresh() {
+  ['to_extract', 'to_translate'].forEach((t) => {
+    const s = S.init[t].scope;
+    if (s) loadInitTree(t, { subdir: s.subdir || undefined, keyword: s.keyword || undefined, silent: true });
+    else loadInitTree(t, { silent: true });
+  });
+  renderInitHeaders(S.counts && S.counts.inbox);
+}
+
+function initScopeFiles(target) {
+  const st = S.init[target];
+  if (st.scope) return (st.scope.files || []).map((f) => f.relative);
+  const tree = st.tree || {};
+  return (tree.root_files || []).map((f) => f.relative);
+}
+
+function initPickAll(target, on) {
+  const st = S.init[target];
+  if (!st) return;
+  initScopeFiles(target).forEach((rel) => {
+    if (on) st.sel.add(rel); else st.sel.delete(rel);
+  });
+  renderInitCol(target);
+}
+
+function initSelected(target) {
+  const st = S.init[target];
+  if (!st) return;
+  const list = Array.from(st.sel);
+  if (!list.length) { toast('请先勾选要初始化的文件', 'warn'); return; }
+  initTasks(target, list, {});
+}
+
+/* ---------------------------- 命中报告弹窗 ---------------------------- */
+
+const DRAFT_STATUS_LABEL = {
+  pending: '⏳ 待确认·不参与正文',
+  approved: '● 已确认·参与正文',
+  ignored: '已忽略'
+};
+
+async function openReport(taskId) {
+  if (!taskId) return;
+  S.reportTask = String(taskId);
+  const body = $('#reportBody');
+  const title = $('#reportTitle');
+  const tidEl = $('#reportTaskId');
+  if (title) title.textContent = '📄 命中报告 · ' + String(taskId);
+  if (tidEl) tidEl.textContent = String(taskId);
+  if (body) body.innerHTML = '<div class="empty compact">正在读取命中报告…</div>';
+  openModal('reportModal');
+  const tid = enc(taskId);
+  try {
+    const d = await api('/api/tasks/' + tid + '/report?format=json');
+    renderReport(d, '/api/tasks/' + tid + '/report?format=md&download=1',
+      '/api/tasks/' + tid + '/report?format=json&download=1');
+  } catch (e) {
+    if (body) body.innerHTML = '<div class="empty">报告读取失败：' + esc(e.message) + '</div>';
+    toast('命中报告读取失败：' + e.message, 'err');
+  }
+  autoSizeAll($('#reportModal'));
+}
+
+function reportKpi(n, label) {
+  return '<div class="report-kpi"><div class="n">' + fmt(n) + '</div><div class="l">' + esc(label) + '</div></div>';
+}
+
+function flatPath(p) {
+  return String(p || '').replace(/\\/g, '/');
+}
+
+function renderReport(d, mdHref, jsonHref) {
+  const body = $('#reportBody');
+  if (!body) return;
+  const rep = (d && d.report) || {};
+  const ms = rep.match_summary || {};
+  const kindLabel = rep.kind === 'extract' ? '术语提炼' : (rep.kind === 'translate' ? '正文翻译' : '任务');
+  const pmap = flatPath(d.path || (rep.report_files && rep.report_files.json));
+  const parts = [];
+
+  parts.push('<div class="report-summary">' +
+    reportKpi(ms.approved_unique, '已批准命中词条') +
+    reportKpi(ms.approved_hits, '已批准命中次数') +
+    (rep.kind === 'extract'
+      ? reportKpi(ms.staging_unique, '草稿命中词条') + reportKpi(ms.staging_hits, '草稿命中次数')
+      : '') +
+    reportKpi(ms.unlisted_count, '未收录疑似新词') +
+    reportKpi((rep.source_files || []).length, '原稿份数') +
+    '</div>');
+
+  parts.push('<div class="report-path"><span>输出文件</span><span class="p">' + esc(pmap || '（未生成）') + '</span>' +
+    '<a class="btn sm ghost" href="' + esc(mdHref) + '" download>⬇ MD</a>' +
+    '<a class="btn sm ghost" href="' + esc(jsonHref) + '" download>⬇ JSON</a></div>');
+
+  parts.push('<div class="report-path" style="background:transparent;border-style:dashed"><span>' + esc(kindLabel) + '</span>' +
+    '<span class="p" style="color:#dbe3f2">' + esc(rep.document_name || rep.task_name || rep.task_id || '') + '</span>' +
+    '<span>生成 ' + esc(relTime(rep.generated_at)) + '</span></div>');
+
+  if ((rep.source_files || []).length) {
+    parts.push('<div class="hint">原稿：' + esc(rep.source_files.join('、')) + '</div>');
+  }
+
+  parts.push('<div class="card-title"><h3 style="font-size:12px">已批准术语命中（权威词库 data/release）</h3>' +
+    '<span class="muted tiny">' + fmt(ms.approved_unique) + ' 词 / ' + fmt(ms.approved_hits) + ' 次</span></div>');
+  const approved = rep.approved_terms || [];
+  if (!approved.length) {
+    parts.push('<div class="empty compact">本次原稿没有命中权威词库条目。</div>');
+  } else {
+    parts.push('<div class="report-table-wrap"><table class="report-table"><thead><tr>' +
+      '<th>原词</th><th>译名</th><th>分类</th><th>类型</th><th>次数</th><th>多义 / 翻译备注</th></tr></thead><tbody>' +
+      approved.map((r) => '<tr>' +
+        '<td>' + esc(r.src || r.canonical || '') + '</td>' +
+        '<td>' + esc(r.target || r.character_target || '') + '</td>' +
+        '<td>' + esc(r.category || '') + '</td>' +
+        '<td>' + esc(r.kind === 'character' || r.kind === '角色' ? '角色' : (r.alias_kind ? '别名·' + r.alias_kind : (r.kind || ''))) + '</td>' +
+        '<td class="num">' + fmt(r.count) + '</td>' +
+        '<td class="note">' +
+          (r.ambiguous ? '<div>⚖️ ' + esc(r.ambiguous_reason || '存在多义，需按语境消歧') + '</div>' : '') +
+          (r.translation_note ? '<div>🎯 ' + esc(r.translation_note) + '</div>' : '') +
+          (!r.ambiguous && !r.translation_note ? '<span style="color:var(--faint)">—</span>' : '') +
+        '</td></tr>').join('') +
+      '</tbody></table></div>');
+    parts.push('<div class="report-count">多义提醒 ' + fmt((rep.ambiguous || []).length) + ' 条 · 翻译备注 ' +
+      fmt((rep.translation_notes || []).length) + ' 条</div>');
+  }
+
+  if (rep.kind === 'extract') {
+    parts.push('<div class="card-title" style="margin-top:4px"><h3 style="font-size:12px">已提炼草稿命中（data/staging）</h3>' +
+      '<span class="muted tiny">' + fmt(ms.staging_unique) + ' 词 / ' + fmt(ms.staging_hits) + ' 次</span></div>');
+    const staging = rep.staging_terms || [];
+    if (!staging.length) {
+      parts.push('<div class="empty compact">草稿库没有命中词条。</div>');
+    } else {
+      parts.push('<div class="report-table-wrap"><table class="report-table"><thead><tr>' +
+        '<th>原词</th><th>译名</th><th>分类</th><th>草稿状态</th><th>次数</th><th>翻译备注</th></tr></thead><tbody>' +
+        staging.map((r) => '<tr>' +
+          '<td>' + esc(r.src) + '</td>' +
+          '<td>' + esc(r.target || '') + '</td>' +
+          '<td>' + esc(r.category || '') + '</td>' +
+          '<td>' + esc(DRAFT_STATUS_LABEL[r.status] || r.status || '') + '</td>' +
+          '<td class="num">' + fmt(r.count) + '</td>' +
+          '<td class="note">' + (r.translation_note ? esc(r.translation_note) : '<span style="color:var(--faint)">—</span>') + '</td>' +
+          '</tr>').join('') +
+        '</tbody></table></div>');
+    }
+  }
+
+  parts.push('<div class="card-title" style="margin-top:4px"><h3 style="font-size:12px">高频未收录疑似新词</h3>' +
+    '<span class="muted tiny">建议补进草稿后重新提炼</span></div>');
+  const unlisted = rep.unlisted || [];
+  if (!unlisted.length) {
+    parts.push('<div class="empty compact">没有高频未收录候选。</div>');
+  } else {
+    parts.push('<div class="report-table-wrap"><table class="report-table"><thead><tr>' +
+      '<th>候选词</th><th>出现次数</th><th>样例语境</th></tr></thead><tbody>' +
+      unlisted.map((r) => '<tr>' +
+        '<td>' + esc(r.term || r.src || '') + '</td>' +
+        '<td class="num">' + fmt(r.count) + '</td>' +
+        '<td class="note">' + esc(r.sample || '') + '</td>' +
+        '</tr>').join('') +
+      '</tbody></table></div>');
+  }
+
+  body.innerHTML = parts.join('');
+  autoSizeAll(body);
 }
 
 /* --------------------------- task interactions --------------------------- */
@@ -1682,6 +2387,276 @@ async function deleteTask(taskId, btn) {
 
 /* `openDoc` / `loadTranslations` 等在第 3 段实现（函数声明提升）。 */
 window.__CF_APP__ = { S: S, api: api, toast: toast };
+/* ------------------------------ sync & status ------------------------------ */
+
+const API_DIAG = [
+  { path: '/api/health', label: '服务健康 · 端口 · 数据根目录' },
+  { path: '/api/counts', label: '词库 / 草稿 / 翻译 / 收件箱统计' },
+  { path: '/api/revision', label: '轮询用修订号（2.5s 自动刷新）' },
+  { path: '/api/tasks', label: '任务队列（提炼 + 翻译）' },
+  { path: '/api/inbox/tree', label: '收件箱目录树（手动初始化用）' },
+  { path: '/api/release/items', label: '权威词库分页条目' },
+  { path: '/api/staging', label: '审定草稿分页条目' },
+  { path: '/api/translations', label: '翻译文档清单' },
+  { path: '/api/prompts', label: '提示词模板与注入样本' },
+  { path: '/api/git/status', label: 'Git 同步状态' }
+];
+
+const GIT_STATUS_LABEL = {
+  M: '修改', A: '新增', D: '删除', R: '重命名', '??': '未跟踪',
+  U: '冲突', MM: '暂存+修改', AM: '新增+修改'
+};
+
+async function loadSync() {
+  await Promise.all([loadGitStatus(), loadHealth()]);
+}
+
+/* ------------------------------ Git 同步 ------------------------------ */
+
+async function loadGitStatus(opts) {
+  const o = opts || {};
+  try {
+    const d = await api('/api/git/status');
+    S.git = d;
+    const allow = (d.allowed || []).map((r) => r.path);
+    if (!o.keepSel) S.gitSel = new Set(allow);
+    else S.gitSel = new Set(Array.from(S.gitSel).filter((p) => allow.indexOf(p) >= 0));
+    renderGit();
+  } catch (e) {
+    const hold = $('#gitAllowedList');
+    if (hold) hold.innerHTML = '<div class="empty compact">Git 状态读取失败：' + esc(e.message) + '</div>';
+    toast('Git 状态读取失败：' + e.message, 'err');
+  }
+}
+
+function renderGit() {
+  const g = S.git;
+  const badge = $('#gitRepoBadge');
+  const meta = $('#gitMeta');
+  const conflictSlot = $('#gitConflictSlot');
+  const allowList = $('#gitAllowedList');
+  const blockList = $('#gitBlockedList');
+  const allowCount = $('#gitAllowedCount');
+  const blockHint = $('#gitBlockedHint');
+  const hint = $('#gitSyncHint');
+  if (!g) return;
+  if (!g.is_repo) {
+    if (badge) { badge.className = 'badge err'; badge.textContent = '非 Git 仓库'; }
+    if (meta) meta.innerHTML = '<div class="git-meta-row">当前工作目录还没有初始化 Git 仓库：' + esc(g.message || '') + '</div>' +
+      '<div class="hint">在目录里执行 git init 并配置 origin 后，这里的拉取 / 上传按钮才会生效。</div>';
+    if (conflictSlot) conflictSlot.innerHTML = '';
+    if (allowList) allowList.innerHTML = '<div class="empty compact">—</div>';
+    if (blockList) blockList.innerHTML = '<div class="empty compact">—</div>';
+    if (allowCount) allowCount.textContent = '0 项';
+    if (blockHint) blockHint.textContent = '已受保护的本地文件（不会上传）：';
+    if (hint) hint.textContent = '';
+    return;
+  }
+  const dirty = g.dirty;
+  if (badge) {
+    if (g.conflict) { badge.className = 'badge warn'; badge.textContent = '冲突待处理'; }
+    else if (dirty) { badge.className = 'badge info'; badge.textContent = (g.changed || []).length + ' 项改动'; }
+    else { badge.className = 'badge ok'; badge.textContent = '工作区干净'; }
+  }
+  if (meta) {
+    meta.innerHTML =
+      '<div class="git-meta-row"><span>分支</span><b>' + esc(g.branch || '—') + '</b>' +
+        '<span>上游</span><b class="mono">' + esc(g.upstream || '未跟踪远端') + '</b>' +
+        '<span class="git-count">ahead ' + fmt(g.ahead) + '</span>' +
+        '<span class="git-count">behind ' + fmt(g.behind) + '</span></div>' +
+      '<div class="git-meta-row"><span>远端</span><span class="mono">' + esc(g.remote_url || '未配置 origin') + '</span></div>' +
+      '<div class="git-meta-row"><span>本次可同步</span><b>' + fmt((g.allowed || []).length) + '</b><span>项</span>' +
+        '<span style="color:var(--faint)">·</span><span>受保护改动</span><b>' + fmt((g.blocked || []).length) + '</b><span>项</span></div>';
+  }
+  if (conflictSlot) conflictSlot.innerHTML = conflictHtml(g);
+  const allowed = g.allowed || [];
+  if (allowList) {
+    allowList.innerHTML = allowed.length
+      ? allowed.map((r) => '<label class="git-item"><input type="checkbox" data-git-path="' + esc(r.path) + '"' +
+          (S.gitSel.has(r.path) ? ' checked' : '') + '>' +
+          '<span class="gp" title="' + esc(r.path) + '">' + esc(r.path) + '</span>' +
+          '<span class="gst">' + esc(GIT_STATUS_LABEL[r.status] || r.status || '') + '</span></label>').join('')
+      : '<div class="empty compact">白名单内没有待提交改动。</div>';
+  }
+  if (allowCount) allowCount.textContent = fmt(allowed.length) + ' 项';
+  const blocked = g.blocked || [];
+  if (blockHint) blockHint.textContent = '已受保护的本地文件（不会上传，共 ' + blocked.length + ' 项）：';
+  if (blockList) {
+    blockList.innerHTML = blocked.length
+      ? blocked.map((r) => '<div class="git-item blocked"><span class="gp" title="' + esc(r.path) + '">' + esc(r.path) + '</span>' +
+          '<span class="gst">' + esc(GIT_STATUS_LABEL[r.status] || r.status || '') + '</span></div>').join('')
+      : '<div class="empty compact">没有白名单之外被改动的本地文件。</div>';
+  }
+  if (hint) {
+    hint.textContent = dirty
+      ? '勾选要上传的改动后点「提交并上传」'
+      : '没有可提交的改动，可直接拉取云端更新';
+  }
+  const log = $('#gitLog');
+  if (log) log.textContent = S.gitLog || '尚无同步记录。拉取或上传后会在此显示 git 命令输出。';
+}
+
+function conflictHtml(g) {
+  if (!g.conflict) return '';
+  const list = (g.conflicts || []);
+  return '<div class="conflict-bar">' +
+    '<div class="cf-head"><span>⚠️ 合并 / 变基存在冲突</span>' +
+      '<span class="grow"></span>' +
+      '<button class="btn sm danger" type="button" data-act="git-abort">↩ 中止合并/变基</button></div>' +
+    '<div class="hint">处理完冲突文件后重新提交；如要放弃本次合并，点右上角中止。</div>' +
+    (list.length
+      ? '<div class="git-list">' + list.map((p) => '<div class="git-item blocked"><span class="gp">' + esc(p) + '</span></div>').join('') + '</div>'
+      : '') +
+  '</div>';
+}
+
+async function gitAction(kind) {
+  const btnMap = { pull: 'git-pull', push: 'git-push', abort: 'git-abort' };
+  const btn = document.querySelector('[data-act="' + btnMap[kind] + '"]');
+  if (btn && btn.disabled) return;
+  if (btn) btn.disabled = true;
+  const log = $('#gitLog');
+  if (log) log.textContent = '正在执行 git ' + kind + '…';
+  try {
+    let res;
+    if (kind === 'pull') {
+      res = await post('/api/git/pull', {});
+    } else if (kind === 'abort') {
+      res = await post('/api/git/abort', {});
+    } else {
+      const msgEl = $('#gitCommitMsg');
+      const message = (msgEl && msgEl.value || '').trim();
+      const paths = Array.from(S.gitSel);
+      if (!paths.length) { toast('请至少勾选一个要上传的共享变更', 'warn'); if (btn) btn.disabled = false; return; }
+      res = await post('/api/git/push', message ? { message: message, paths: paths } : { paths: paths });
+    }
+    S.gitLog = '$ git ' + kind + '\n' + String(res.output || res.message || '').trim();
+    toast(res.message || ('git ' + kind + ' 完成'), res.ok === false ? 'err' : 'ok');
+    await loadGitStatus();
+    await syncRevision();
+  } catch (e) {
+    S.gitLog = '$ git ' + kind + '\n' + String(e.message || e);
+    toast('git ' + kind + ' 失败：' + e.message, 'err');
+    await loadGitStatus();
+  } finally {
+    if (btn) btn.disabled = false;
+    renderGit();
+    autoSizeAll($('#view-sync'));
+  }
+}
+
+function toggleGitSel(path, on) {
+  if (!path) return;
+  if (on) S.gitSel.add(path); else S.gitSel.delete(path);
+  const hint = $('#gitSyncHint');
+  if (hint) hint.textContent = '已勾选 ' + S.gitSel.size + ' 项共享变更';
+}
+
+function setAllGitSel(on) {
+  const g = S.git || {};
+  S.gitSel = new Set(on ? (g.allowed || []).map((r) => r.path) : []);
+  $$('[data-git-path]').forEach((el) => { el.checked = !!on; });
+  const hint = $('#gitSyncHint');
+  if (hint) hint.textContent = '已勾选 ' + S.gitSel.size + ' 项共享变更';
+}
+
+/* ------------------------- 本地服务状态与接口诊断 ------------------------- */
+
+async function loadHealth() {
+  try {
+    const res = await Promise.all([api('/api/health'), api('/api/counts')]);
+    S.health = { health: res[0], counts: res[1] };
+    renderHealth();
+  } catch (e) {
+    const grid = $('#healthGrid');
+    if (grid) grid.innerHTML = '<div class="empty compact">服务状态读取失败：' + esc(e.message) + '</div>';
+    toast('服务状态读取失败：' + e.message, 'err');
+  }
+}
+
+function renderHealth() {
+  const h = S.health;
+  const grid = $('#healthGrid');
+  const badge = $('#healthBadge');
+  const apiList = $('#apiList');
+  if (!h) return;
+  const svc = h.health || {};
+  const c = h.counts || {};
+  const rel = c.release || {};
+  const st = c.staging || {};
+  const tr = c.translations || {};
+  const ib = c.inbox || {};
+  if (badge) {
+    badge.className = 'badge ' + (svc.ok ? 'ok' : 'err');
+    badge.textContent = svc.ok ? '运行中' : '异常';
+  }
+  const item = (label, value, wide) => '<div class="health-item' + (wide ? ' wide' : '') + '">' +
+    '<div class="l">' + esc(label) + '</div><div class="v">' + esc(value == null ? '—' : value) + '</div></div>';
+  if (grid) {
+    grid.innerHTML =
+      item('服务', svc.service || 'cf-translate-ui') +
+      item('状态', svc.ok ? '正常' : '异常') +
+      item('监听端口', svc.port != null ? String(svc.port) : '—') +
+      item('服务 revision', svc.revision != null ? String(svc.revision) : '—') +
+      item('data_revision', svc.data_revision || c.revision || '—') +
+      item('数据根目录', flatPath(svc.root || ''), true) +
+      item('词库版本', 'v' + (rel.version || '—')) +
+      item('角色 / 机制 / 专名', fmt(rel.character_count) + ' / ' + fmt(rel.mechanism_count) + ' / ' + fmt(rel.proper_noun_count)) +
+      item('别名', fmt(rel.alias_count)) +
+      item('草稿 · 待确认', fmt(st.pending) + ' / 共 ' + fmt(st.total)) +
+      item('翻译文档 / 句数', fmt(tr.document_count) + ' / ' + fmt(tr.unit_count)) +
+      item('已确认 / 待确认句', fmt(tr.confirmed_count) + ' / ' + fmt(tr.pending_count)) +
+      item('收件箱 · 待提炼', fmt(ib.to_extract) + '（' + fmt(ib.to_extract_dirs) + ' 目录）') +
+      item('收件箱 · 待翻译', fmt(ib.to_translate) + '（' + fmt(ib.to_translate_dirs) + ' 目录）') +
+      item('服务端时间', relTime(svc.time));
+  }
+  if (apiList) {
+    apiList.innerHTML = API_DIAG.map((a) => '<div class="api-item" data-api="' + esc(a.path) + '">' +
+      '<span class="ap">' + esc(a.path) + '</span>' +
+      '<span class="al">' + esc(a.label) + '</span>' +
+      '<span class="grow"></span>' +
+      '<button class="btn sm ghost" type="button" data-act="api-view" data-path="' + esc(a.path) + '">查看 JSON</button>' +
+      '<button class="btn sm ghost" type="button" data-act="api-copy" data-path="' + esc(a.path) + '">复制路径</button>' +
+      '</div>').join('');
+  }
+}
+
+async function viewApiJson(path) {
+  const pre = $('#apiJson');
+  if (!pre) return;
+  pre.hidden = false;
+  pre.textContent = '读取 ' + path + ' …';
+  try {
+    const d = await api(path);
+    pre.textContent = JSON.stringify(d, null, 2);
+  } catch (e) {
+    pre.textContent = '读取失败：' + e.message;
+  }
+  autoSizeAll($('#view-sync'));
+}
+
+function copyText(text) {
+  const s = String(text == null ? '' : text);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(s).then(() => toast('已复制：' + s, 'ok'), () => fallbackCopy(s));
+      return;
+    }
+  } catch (e) { /* 落到兜底 */ }
+  fallbackCopy(s);
+}
+function fallbackCopy(s) {
+  const ta = document.createElement('textarea');
+  ta.value = s;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); toast('已复制：' + s, 'ok'); }
+  catch (e) { toast('复制失败，请手动选中', 'err'); }
+  ta.remove();
+}
+
 /* ------------------------------ term cards ------------------------------ */
 
 /* UI 草稿态（展开/编辑开关）与数据草稿态分开保存，避免把界面状态写进 rules。 */
@@ -1690,7 +2665,7 @@ S.ui = S.ui || new Map();
 function uiFor(key) {
   let u = S.ui.get(key);
   if (!u) {
-    u = { editSrc: false, ctxOpen: false, noteOpen: false, aliasTray: false, aliasEdit: -1, mergeOpen: false };
+    u = { editSrc: false, ctxOpen: false, noteOpen: false, transNoteOpen: false, aliasTray: false, aliasEdit: -1, mergeOpen: false };
     S.ui.set(key, u);
   }
   return u;
@@ -1833,11 +2808,24 @@ function renderTermCard(seed, mode) {
   const note = w.note == null ? '' : String(w.note);
   let noteZone;
   if (note || u.noteOpen) {
-    noteZone = '<div class="field"><span class="f-label">备注</span>' +
-      '<textarea class="textarea note-textarea" data-field="note" placeholder="补充译名依据、语气、禁用译法…">' +
+    noteZone = '<div class="field"><span class="f-label">📝 人工备注 <em style="font-style:normal;font-size:9px;color:var(--faint);letter-spacing:0">仅人工查看</em></span>' +
+      '<textarea class="textarea note-textarea" data-field="note" placeholder="补充译名依据、语气、禁用译法…（不会注入翻译流程）">' +
       esc(note) + '</textarea></div>';
   } else {
-    noteZone = '<button class="note-hidden" type="button" data-act="open-note">📝 备注 <span class="faint">+ 添加备注说明…</span></button>';
+    noteZone = '<button class="note-hidden" type="button" data-act="open-note">📝 人工备注 <span class="nh-note">+ 仅供人工查看的说明…</span></button>';
+  }
+
+  /* 翻译备注：独立于人工备注，只注入翻译流程。空时折叠成紧凑触发条。 */
+  const tn = w.translation_note == null ? '' : String(w.translation_note);
+  let transNoteZone;
+  if (tn || u.transNoteOpen) {
+    transNoteZone = '<div class="trans-note-box"><span class="f-label">🎯 翻译备注 <em>注入翻译</em></span>' +
+      '<textarea class="textarea trans-note-textarea" data-field="translation_note" ' +
+      'placeholder="给翻译模型看的提示，例：技能场景统一译作「洞察」；不加敬称；保留英文 Count">' +
+      esc(tn) + '</textarea>' +
+      '<div class="tn-hint">随术语表注入翻译提示词，只影响正文翻译，不进入人工备注区。</div></div>';
+  } else {
+    transNoteZone = '<button class="trans-note-hidden" type="button" data-act="open-trans-note">🎯 翻译备注 <span class="tn-note">+ 添加给翻译流程看的提示…</span></button>';
   }
 
   let ambZone = '';
@@ -1876,13 +2864,14 @@ function renderTermCard(seed, mode) {
         '" placeholder="填写中文译名…" aria-label="中文译名">' +
       '<button class="save-btn' + (dirty ? ' on' : '') + '" type="button" data-act="save-card" title="保存本条改动">💾 保存</button>' +
     '</div></div>' +
-    relZone + aliasZone + ctxZone + noteZone + ambZone + mergeZone + foot +
+    relZone + aliasZone + ctxZone + noteZone + transNoteZone + ambZone + mergeZone + foot +
   '</article>';
 }
 
 function renderCardsInto(container, items, mode) {
   container.innerHTML = '<div class="term-grid">' +
     items.map((seed) => renderTermCard(seed, mode)).join('') + '</div>';
+  autoSizeAll(container);
 }
 
 /* ------------------------------- staging ------------------------------- */
@@ -1944,6 +2933,7 @@ function renderStaging() {
     allBox.indeterminate = visible.length > 0 && !allChecked;
   }
   $('#stSelText').textContent = visible.length ? ('已选择 ' + visible.length + ' 条') : '未选择词条';
+  autoSizeAll($('#view-staging'));
 }
 
 async function saveDraftCard(key) {
@@ -1956,6 +2946,7 @@ async function saveDraftCard(key) {
     src: w.src,
     target: w.target,
     note: w.note || '',
+    translation_note: w.translation_note || '',
     ambiguous: !!w.ambiguous,
     ambiguous_reason: w.ambiguous ? String(w.ambiguous_reason || '') : '',
     status: seed.status || w.status || 'pending',
@@ -1987,7 +2978,8 @@ async function saveReleaseCard(key) {
       aliases: Array.isArray(w.aliases) ? w.aliases : [],
       ambiguous: !!w.ambiguous,
       ambiguous_reason: w.ambiguous ? String(w.ambiguous_reason || '') : '',
-      note: w.note || ''
+      note: w.note || '',
+      translation_note: w.translation_note || ''
     };
   } else {
     item = {
@@ -1997,7 +2989,8 @@ async function saveReleaseCard(key) {
       target: w.target || '',
       ambiguous: !!w.ambiguous,
       ambiguous_reason: w.ambiguous ? String(w.ambiguous_reason || '') : '',
-      note: w.note || ''
+      note: w.note || '',
+      translation_note: w.translation_note || ''
     };
   }
   await post('/api/release/save', { item });
@@ -2100,14 +3093,20 @@ async function addStagingCandidate() {
   const src = $('#stAddSrc').value.trim();
   const target = $('#stAddTarget').value.trim();
   const note = $('#stAddNote').value.trim();
+  const transNoteEl = $('#stAddTransNote');
+  const translationNote = transNoteEl ? transNoteEl.value.trim() : '';
   if (!src) { toast('请填写日文原词', 'err'); $('#stAddSrc').focus(); return; }
   try {
-    const res = await post('/api/staging/add', { category: category, src: src, target: target, note: note, status: 'pending' });
+    const res = await post('/api/staging/add', {
+      category: category, src: src, target: target, note: note,
+      translation_note: translationNote, status: 'pending'
+    });
     const added = res.candidate || res;
     toast('已新增待确认草稿：' + (added.src || src), 'ok');
     $('#stAddSrc').value = '';
     $('#stAddTarget').value = '';
     $('#stAddNote').value = '';
+    if (transNoteEl) transNoteEl.value = '';
     $('#stAddPanel').hidden = true;
     await syncRevision();
     await loadStaging();
@@ -2169,6 +3168,7 @@ function renderRelease() {
   $('#relPageInfo').textContent = d.page + ' / ' + d.page_count + ' 页 · 每页 ' + d.page_size;
   $('#relPrev').disabled = d.page <= 1;
   $('#relNext').disabled = d.page >= d.page_count;
+  autoSizeAll($('#view-release'));
 }
 
 function releaseAddPanelIsOpen() {
@@ -2185,7 +3185,8 @@ function openRelAdd(kind) {
     fields.innerHTML =
       '<label class="field"><span>角色本名（canonical）</span><input class="inp" id="relAddSrc" placeholder="例：ケーター"></label>' +
       '<label class="field"><span>中文译名</span><input class="inp" id="relAddTarget" placeholder="例：凯特"></label>' +
-      '<label class="field"><span>备注（可选）</span><input class="inp" id="relAddNote" placeholder="口吻、设定依据…"></label>';
+      '<label class="field"><span>📝 人工备注（仅人工查看，可选）</span><input class="inp" id="relAddNote" placeholder="口吻、设定依据…"></label>' +
+      '<label class="field wide"><span>🎯 翻译备注（注入翻译流程，可选）</span><input class="inp" id="relAddTransNote" placeholder="给模型看的提示，例：语气冷淡、不加敬称"></label>';
   } else {
     const cat = S.release.category === '角色' ? '专名' : S.release.category;
     $('#relAddTitle').textContent = '新增机制 / 专名';
@@ -2196,7 +3197,8 @@ function openRelAdd(kind) {
       '</select></label>' +
       '<label class="field"><span>日文原文</span><input class="inp" id="relAddSrc" placeholder="例：カラーゲイン"></label>' +
       '<label class="field"><span>中文译名</span><input class="inp" id="relAddTarget" placeholder="例：色珠恢复"></label>' +
-      '<label class="field wide"><span>备注（可选）</span><input class="inp" id="relAddNote" placeholder="触发条件、禁用译法…"></label>';
+      '<label class="field wide"><span>📝 人工备注（仅人工查看，可选）</span><input class="inp" id="relAddNote" placeholder="触发条件、禁用译法…"></label>' +
+      '<label class="field wide"><span>🎯 翻译备注（注入翻译流程，可选）</span><input class="inp" id="relAddTransNote" placeholder="例：数值场景译作「珠色增益」"></label>';
   }
   const first = fields.querySelector('input');
   if (first) setTimeout(() => first.focus(), 40);
@@ -2207,14 +3209,15 @@ async function submitRelAdd() {
   const src = ($('#relAddSrc') && $('#relAddSrc').value || '').trim();
   const target = ($('#relAddTarget') && $('#relAddTarget').value || '').trim();
   const note = ($('#relAddNote') && $('#relAddNote').value || '').trim();
+  const transNote = ($('#relAddTransNote') && $('#relAddTransNote').value || '').trim();
   if (!src) { toast('请填写原文 / 本名', 'err'); return; }
   try {
     if (kind === '角色') {
-      await post('/api/release/save', { item: { category: '角色', canonical: src, target: target, note: note } });
+      await post('/api/release/save', { item: { category: '角色', canonical: src, target: target, note: note, translation_note: transNote } });
       toast('已新增角色：' + src, 'ok');
     } else {
       const cat = $('#relAddCat') ? $('#relAddCat').value : '专名';
-      await post('/api/release/save', { item: { category: cat, src: src, target: target, note: note } });
+      await post('/api/release/save', { item: { category: cat, src: src, target: target, note: note, translation_note: transNote } });
       toast('已新增 ' + cat + '：' + src, 'ok');
       if (S.release.category !== cat) { S.release.category = cat; S.release.page = 1; }
     }
@@ -2487,6 +3490,7 @@ function renderUnits() {
   }).join('');
   box.innerHTML = html || '<div class="empty compact">' +
     (onlyWarn ? '没有告警句子。' : '文档里还没有句子。') + '</div>';
+  autoSizeAll(box);
 }
 
 function unitHtml(unit) {
@@ -3117,6 +4121,7 @@ function renderPromptEditor() {
   const ta = $('#promptTemplate');
   if (ta) ta.value = currentText;
   $('#promptChars').textContent = fmt(currentText.length) + ' 字符';
+  autoSizeAll($('#view-prompts'));
   validateCurrentPrompt();
 }
 
@@ -3189,7 +4194,9 @@ function resetCurrentPrompt() {
 
 function openModal(id) {
   const m = document.getElementById(id);
-  if (m) m.classList.add('open');
+  if (!m) return;
+  m.classList.add('open');
+  requestAnimationFrame(() => autoSizeAll(m));
 }
 function closeModal(id) {
   const m = document.getElementById(id);
@@ -3296,13 +4303,14 @@ async function runTermImport(dryRun) {
       }
       if (preview.length) {
         html += '<div class="table-wrap" style="margin-top:8px"><table class="table"><thead><tr>' +
-          '<th>动作</th><th>分类</th><th>原词</th><th>译名</th><th>备注 / 关联</th></tr></thead><tbody>' +
+          '<th>动作</th><th>分类</th><th>原词</th><th>译名</th><th>人工备注 / 关联</th><th>🎯 翻译备注</th></tr></thead><tbody>' +
           preview.map((r) => {
             const actCls = 'act-' + (r.action || 'added');
             const actTxt = ({ added: '新增', updated: '更新', skipped: '跳过', merged: '合并' })[r.action] || r.action;
             const extra = [r.note, (r.related || []).join('、'), (r.aliases || []).join('、')].filter(Boolean).join(' · ');
             return '<tr><td class="' + actCls + '">' + esc(actTxt) + '</td><td>' + esc(r.category) +
-              '</td><td>' + esc(r.src) + '</td><td>' + esc(r.target || '—') + '</td><td>' + esc(extra || '—') + '</td></tr>';
+              '</td><td>' + esc(r.src) + '</td><td>' + esc(r.target || '—') + '</td><td>' + esc(extra || '—') +
+              '</td><td style="color:#7dd3fc">' + esc(r.translation_note || '—') + '</td></tr>';
           }).join('') + '</tbody></table></div>';
       }
       $('#termPreview').innerHTML = html;
@@ -3345,19 +4353,39 @@ function renderInboxFileChips() {
 }
 
 async function refreshInbox() {
+  const cols = [
+    { target: 'to_extract', countSel: '#inboxExtractCount', listSel: '#inboxExtractFiles' },
+    { target: 'to_translate', countSel: '#inboxTranslateCount', listSel: '#inboxTranslateFiles' }
+  ];
   try {
-    const data = await api('/api/inbox');
-    S.inbox = data;
-    const renderCol = (info, countSel, listSel) => {
-      const files = (info && info.files) || [];
-      $(countSel).textContent = fmt(files.length);
-      $(listSel).innerHTML = files.length
-        ? files.map((f) => '<div class="inbox-file"><span class="nm" title="' + esc(f.relative || f.name) + '">' +
-            esc(f.relative || f.name) + '</span><span class="sz">' + bytes(f.size) + '</span></div>').join('')
-        : '<div class="hint">暂无文件</div>';
-    };
-    renderCol(data.to_extract, '#inboxExtractCount', '#inboxExtractFiles');
-    renderCol(data.to_translate, '#inboxTranslateCount', '#inboxTranslateFiles');
+    // 目录汇总视图：12,065+ 个文件不可能一次性铺进 DOM，只列目录 + 根目录散放文件。
+    const d = await api('/api/inbox/tree');
+    S.inboxTree = d;
+    cols.forEach((col) => {
+      const block = d[col.target] || {};
+      const dirs = block.dirs || [];
+      const roots = block.root_files || [];
+      const total = Number(block.total_files != null ? block.total_files : 0);
+      const cnt = $(col.countSel);
+      if (cnt) cnt.textContent = fmt(total);
+      let html = dirs.length
+        ? dirs.slice(0, 60).map((dir) => '<div class="inbox-file">' +
+            '<span class="nm" title="' + esc(dir.path) + '">📂 ' + esc(dir.name) + '</span>' +
+            '<span class="sz">' + fmt(dir.file_count) + ' 份 · ' + bytes(dir.total_bytes) + '</span></div>').join('')
+        : '<div class="hint">暂无子目录原稿</div>';
+      if (dirs.length > 60) {
+        html += '<div class="hint">…另有 ' + fmt(dirs.length - 60) + ' 个目录未列出</div>';
+      }
+      if (roots.length) {
+        html += '<div class="hint" style="margin-top:6px">根目录散放文件（' + roots.length + '）</div>' +
+          roots.slice(0, 30).map((f) => '<div class="inbox-file">' +
+            '<span class="nm" title="' + esc(f.relative || f.name) + '">' + esc(f.name) + '</span>' +
+            '<span class="sz">' + bytes(f.size) + '</span></div>').join('') +
+          (roots.length > 30 ? '<div class="hint">…另有 ' + (roots.length - 30) + ' 个根目录文件</div>' : '');
+      }
+      const listEl = $(col.listSel);
+      if (listEl) listEl.innerHTML = html;
+    });
   } catch (e) {
     toast('刷新收件箱失败：' + e.message, 'err');
   }
@@ -3394,7 +4422,10 @@ function rerenderCard(key) {
   const mode = key.indexOf('draft:') === 0 ? 'draft' : 'release';
   const tmp = document.createElement('div');
   tmp.innerHTML = renderTermCard(seed, mode);
-  if (tmp.firstElementChild) card.replaceWith(tmp.firstElementChild);
+  if (tmp.firstElementChild) {
+    card.replaceWith(tmp.firstElementChild);
+    autoSizeAll(tmp.firstElementChild);
+  }
 }
 
 function handleCardAction(act, btn, card) {
@@ -3442,6 +4473,13 @@ function handleCardAction(act, btn, card) {
     u.noteOpen = true;
     rerenderCard(key);
     const ta = $('[data-card="' + key + '"] .note-textarea');
+    if (ta) ta.focus();
+    return;
+  }
+  if (act === 'open-trans-note') {
+    u.transNoteOpen = true;
+    rerenderCard(key);
+    const ta = $('[data-card="' + key + '"] .trans-note-textarea');
     if (ta) ta.focus();
     return;
   }
@@ -3588,7 +4626,7 @@ function bindEvents() {
     const card = btn.closest('[data-card]');
     if (card && [
       'edit-src', 'save-card', 'del-card', 'set-cat', 'toggle-amb', 'open-note',
-      'toggle-ctx', 'rel-del', 'alias-tray', 'alias-edit', 'alias-cancel',
+      'open-trans-note', 'toggle-ctx', 'rel-del', 'alias-tray', 'alias-edit', 'alias-cancel',
       'alias-del', 'alias-confirm', 'merge', 'merge-cancel', 'merge-confirm'
     ].indexOf(act) >= 0) {
       handleCardAction(act, btn, card);
@@ -3663,10 +4701,75 @@ function bindEvents() {
         S.inboxFiles.splice(Number(btn.dataset.idx), 1);
         renderInboxFileChips();
         break;
+
+      /* ---- 收件箱手动初始化 ---- */
+      case 'init-refresh': initPanelRefresh(); break;
+      case 'init-search': {
+        const target = btn.dataset.target;
+        const input = $(target === 'to_extract' ? '#initExtractSearch' : '#initTranslateSearch');
+        const kw = input ? input.value.trim() : '';
+        loadInitTree(target, kw ? { keyword: kw } : {});
+        break;
+      }
+      case 'init-open-dir':
+        loadInitTree(btn.dataset.target, { subdir: btn.dataset.subdir });
+        break;
+      case 'init-open-root':
+        loadInitTree(btn.dataset.target, { subdir: '__root__' });
+        break;
+      case 'init-back':
+        loadInitTree(btn.dataset.target, {});
+        break;
+      case 'init-pick':
+        initPickAll(btn.dataset.target, btn.dataset.what === 'all');
+        break;
+      case 'init-selected':
+        initSelected(btn.dataset.target);
+        break;
+      case 'init-scope-all': {
+        const files = initScopeFiles(btn.dataset.target);
+        if (!files.length) { toast('当前范围没有可初始化的文件', 'warn'); break; }
+        if (Number(btn.dataset.count) > 80 && btn.dataset.armed !== '1') {
+          btn.dataset.armed = '1';
+          btn.textContent = '⚡ 确认初始化 ' + files.length + ' 份？';
+          btn.classList.add('danger');
+          setTimeout(() => {
+            if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = '⚡ 初始化本页全部'; btn.classList.remove('danger'); }
+          }, 5000);
+          break;
+        }
+        delete btn.dataset.armed;
+        initTasks(btn.dataset.target, files, { btn: btn });
+        break;
+      }
+      case 'init-dir':
+        initWholeDir(btn.dataset.target, btn.dataset.subdir, btn, btn.dataset.count);
+        break;
+      case 'init-one':
+        initTasks(btn.dataset.target, [btn.dataset.file], { btn: btn });
+        break;
+      case 'init-report':
+      case 'task-report':
+        openReport(btn.dataset.task || btn.dataset.id);
+        break;
+
+      /* ---- Git 同步 ---- */
+      case 'git-refresh': loadGitStatus(); break;
+      case 'git-all-on': setAllGitSel(true); break;
+      case 'git-all-off': setAllGitSel(false); break;
+      case 'git-pull': gitAction('pull'); break;
+      case 'git-push': gitAction('push'); break;
+      case 'git-abort': gitAction('abort'); break;
+
+      /* ---- 服务状态与接口诊断 ---- */
+      case 'health-refresh': loadHealth(); break;
+      case 'api-view': viewApiJson(btn.dataset.path); break;
+      case 'api-copy': copyText(btn.dataset.path); break;
     }
   });
 
   document.addEventListener('input', (e) => {
+    if (e.target && e.target.tagName === 'TEXTAREA') autoSizeTextarea(e.target);
     const fieldEl = e.target.closest('[data-card] [data-field]');
     if (fieldEl) {
       const card = fieldEl.closest('[data-card]');
@@ -3714,6 +4817,19 @@ function bindEvents() {
 
   document.addEventListener('change', (e) => {
     const el = e.target;
+    if (el.dataset && el.dataset.initFile) {
+      const target = el.dataset.initFile;
+      const rel = el.value;
+      const st = S.init[target];
+      if (st) {
+        if (el.checked) st.sel.add(rel); else st.sel.delete(rel);
+      }
+      return;
+    }
+    if (el.dataset && el.dataset.gitPath) {
+      toggleGitSel(el.dataset.gitPath, !!el.checked);
+      return;
+    }
     if (el.dataset && el.dataset.act === 'sel') {
       const id = el.dataset.id;
       if (el.checked) S.selected.add(id); else S.selected.delete(id);
@@ -3757,6 +4873,8 @@ function bindEvents() {
 
 function init() {
   bindEvents();
+  const onResize = debounce(() => autoSizeAll(document.getElementById('view-' + S.tab)), 160);
+  window.addEventListener('resize', onResize);
   pollRevision(false);
   setInterval(() => { pollRevision(false); }, 2500);
 }
