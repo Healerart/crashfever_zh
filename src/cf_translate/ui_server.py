@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import importer, git_sync, store, tasks
+from . import contexts, importer, git_sync, store, tasks
 from .locks import mcp_write_lock
 from .paths import (
     ensure_project_layout,
@@ -80,12 +80,16 @@ class ApiHandler(BaseHTTPRequestHandler):
 
     def _json(self, payload: Any, status: int = 200) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # 浏览器切页 / 刷新会主动断开轮询请求，属正常现象，不该刷 500 日志。
+            pass
 
     def _html(self, body: bytes, status: int = 200) -> None:
         self.send_response(status)
@@ -132,6 +136,8 @@ class ApiHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         try:
             self._route_get(urlparse(self.path).path)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            return
         except Exception as error:  # noqa: BLE001
             status = self._error_status(error)
             self._json({"ok": False, "error": str(error), "status": status}, status)
@@ -140,6 +146,8 @@ class ApiHandler(BaseHTTPRequestHandler):
         try:
             with mcp_write_lock(self.root):
                 self._route_post(urlparse(self.path).path)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            return
         except Exception as error:  # noqa: BLE001
             status = self._error_status(error)
             self._json({"ok": False, "error": str(error), "status": status}, status)
@@ -182,6 +190,22 @@ class ApiHandler(BaseHTTPRequestHandler):
         if path == "/api/counts":
             self._json(store.data_counts(self.root))
             return
+        if path == "/api/formats":
+            # 导入格式的唯一事实来源：前端据此渲染提示，避免与后端校验脱节。
+            self._json(
+                {
+                    "ok": True,
+                    "inbox_suffixes": list(importer.UPLOAD_SUFFIXES),
+                    "term_suffixes": list(importer.TERM_IMPORT_SUFFIXES),
+                    "inbox_hint": " / ".join(
+                        s.lstrip(".").upper() for s in importer.UPLOAD_SUFFIXES
+                    ),
+                    "term_hint": " / ".join(
+                        s.lstrip(".").upper() for s in importer.TERM_IMPORT_SUFFIXES
+                    ),
+                }
+            )
+            return
         if path == "/api/inbox":
             self._json(importer.list_inbox_files(self.root))
             return
@@ -209,8 +233,10 @@ class ApiHandler(BaseHTTPRequestHandler):
                     keyword=query.get("keyword", ""),
                     origin=query.get("origin", ""),
                     sort=query.get("sort", "extract"),
+                    desc=str(query.get("desc", "")).lower() in {"1", "true", "yes"},
                     page=int(query.get("page", "1") or 1),
                     page_size=int(query.get("page_size", "100") or 100),
+                    diff=query.get("diff", "all") or "all",
                     root=self.root,
                 )
             )
@@ -238,6 +264,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     page=int(query.get("page", "1") or 1),
                     page_size=int(query.get("page_size", "100") or 100),
                     sort=str(query.get("sort") or "literal"),
+                    desc=str(query.get("desc", "")).lower() in {"1", "true", "yes"},
                     status=str(query.get("status") or ""),
                     root=self.root,
                 )
@@ -350,6 +377,97 @@ class ApiHandler(BaseHTTPRequestHandler):
         raise ApiError(404, f"未知接口：{path}")
 
     def _route_post(self, path: str) -> None:
+        if path == "/api/review/match-contexts":
+            # 语境匹配：全量扫描一遍，匹配前先排除语境已满的条目。
+            body = self._body()
+            refresh = _as_bool(body.get("refresh"), False)
+            rows = store.all_review_rows(self.root)
+            if not refresh:
+                # 已满 10 条的条目直接排除，不再参与扫描与统计。
+                rows = [
+                    row
+                    for row in rows
+                    if len(row.get("contexts") or []) < contexts.MAX_CONTEXTS_PER_TERM
+                ]
+            matched = contexts.match_contexts_for_terms(
+                rows, root=self.root, refresh=refresh
+            )
+
+            staging_updates: list[dict[str, Any]] = []
+            release_updates: list[dict[str, Any]] = []
+            # 匹配结果带回 row_id（如 角色::XX），据此定位到具体行。
+            by_row_id = {
+                str(row.get("row_id") or ""): row
+                for row in rows
+                if row.get("row_id")
+            }
+            for entry in matched.get("items") or []:
+                row = by_row_id.get(str(entry.get("row_id") or "")) or {}
+                origin = str(row.get("origin") or "")
+                if origin == "staging":
+                    staging_updates.append(
+                        {"id": str(row.get("id") or ""), "contexts": entry["contexts"]}
+                    )
+                elif origin == "history":
+                    release_updates.append(
+                        {
+                            "src": entry["src"],
+                            "category": entry.get("category") or "",
+                            "contexts": entry["contexts"],
+                            "context_sources": entry.get("context_sources") or {},
+                        }
+                    )
+
+            updated = 0
+            if staging_updates:
+                result = store.update_candidates(staging_updates, root=self.root)
+                updated += len(result.get("changed") or [])
+            if release_updates:
+                applied = store.apply_contexts(release_updates, root=self.root)
+                updated += int(applied.get("updated") or 0)
+
+            self._json(
+                {
+                    "ok": True,
+                    "scanned_terms": len(rows),
+                    "matched_terms": matched.get("matched_terms", 0),
+                    "total_contexts": matched.get("total_contexts", 0),
+                    "scanned_files": matched.get("scanned_files", 0),
+                    "skipped_full": matched.get("skipped_full", 0),
+                    "updated": updated,
+                    "refresh": refresh,
+                    "revision": current_revision(self.root),
+                }
+            )
+            return
+        if path == "/api/release/match-contexts":
+            # 语境匹配：从本地原稿按精确形态补抓真实原句。
+            # refresh=true 时丢弃现有语境重抓；否则只补不满 10 条的条目。
+            body = self._body()
+            term_rows = body.get("terms")
+            refresh = _as_bool(body.get("refresh"), False)
+            if not term_rows:
+                data = store.list_release_items(
+                    page_size=contexts.MAX_TERMS_PER_RUN, root=self.root
+                )
+                term_rows = list(data.get("items") or [])
+            matched = contexts.match_contexts_for_terms(
+                term_rows, root=self.root, refresh=refresh
+            )
+            applied = store.apply_contexts(matched.get("items") or [], root=self.root)
+            self._json(
+                {
+                    "ok": True,
+                    "matched_terms": matched.get("matched_terms", 0),
+                    "total_contexts": matched.get("total_contexts", 0),
+                    "scanned_files": matched.get("scanned_files", 0),
+                    "skipped_full": matched.get("skipped_full", 0),
+                    "updated": applied.get("updated", 0),
+                    "refresh": refresh,
+                    "revision": applied.get("revision"),
+                }
+            )
+            return
         if path == "/api/tasks/extract/init":
             body = self._body()
             source_files = body.get("source_files")
@@ -452,6 +570,18 @@ class ApiHandler(BaseHTTPRequestHandler):
             item = body.get("item") if isinstance(body.get("item"), dict) else body
             self._json(store.delete_review_item(item, self.root))
             return
+        if path == "/api/review/discard-edit":
+            # 撤销对历史条目的本地改动（含删除），回到词库原样。
+            body = self._body()
+            item = body.get("item") if isinstance(body.get("item"), dict) else body
+            self._json(
+                store.discard_edit(
+                    category=str(item.get("category") or ""),
+                    src=str(item.get("src") or item.get("canonical") or ""),
+                    root=self.root,
+                )
+            )
+            return
         if path == "/api/staging/add":
             body = self._body()
             items = body.get("items")
@@ -507,6 +637,16 @@ class ApiHandler(BaseHTTPRequestHandler):
             body = self._body()
             self._json(
                 store.merge_staging_into_release(
+                    root=self.root,
+                    include_pending=_as_bool(body.get("include_pending"), False),
+                )
+            )
+            return
+        if path == "/api/staging/merge-preview":
+            # 并入前的差异预览：只算不改，供二次确认。
+            body = self._body()
+            self._json(
+                store.preview_merge(
                     root=self.root,
                     include_pending=_as_bool(body.get("include_pending"), False),
                 )

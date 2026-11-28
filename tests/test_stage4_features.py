@@ -32,11 +32,10 @@ def test_layout_dirs_and_gitignore(project_root: Path) -> None:
     assert (project_root / "output" / "checkups").is_dir()
 
     ignores = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8")
-    # 入库边界：只有术语草稿与翻译词库进 Git
+    # 入库边界：只有翻译词库进 Git；草稿批次、原稿、产物、运行时全部本地
     for line in (
         "!data/staging/batches/",
         "!data/staging/batches/.gitkeep",
-        "!data/staging/batches/*.json",
         "input/**",
         "output/**",
         "data/tasks/*",
@@ -44,6 +43,8 @@ def test_layout_dirs_and_gitignore(project_root: Path) -> None:
         "data/profiles/*",
     ):
         assert line in ignores
+    # 草稿批次文件不得被放行：草稿含原文语境，只在本机流转。
+    assert "!data/staging/batches/*.json" not in ignores
     # 原稿与产物不得有任何放行例外（只允许把目录本身和 .gitkeep 解除忽略）
     for line in ignores.splitlines():
         text = line.strip()
@@ -417,7 +418,8 @@ def _make_repo(tmp_path: Path) -> tuple[Path, Path]:
 
 def test_git_allowlist_predicate() -> None:
     assert git_sync.is_allowed("data/release/terms.json")
-    assert git_sync.is_allowed("data/staging/batches/batch_0001_20260101_a.json")
+    # 草稿批次不入库：含原文语境摘录，只在本地流转。
+    assert not git_sync.is_allowed("data/staging/batches/batch_0001_20260101_a.json")
     assert git_sync.is_allowed("README.md")
     assert git_sync.is_allowed("src/cf_translate/store.py")
     assert not git_sync.is_allowed("input/to_extract/a.md")
@@ -610,3 +612,27 @@ def test_unit_id_is_sequential_number(tmp_path: Path) -> None:
     text_path.write_text("ジェリーが来た\n赤パネルを破壊\n", encoding="utf-8")
     text_units = parse_document(text_path)
     assert [unit["unit_id"] for unit in text_units] == ["1", "2"]
+
+
+def test_formats_endpoint_lists_supported_suffixes() -> None:
+    """导入格式接口要如实反映后端校验白名单。"""
+    from cf_translate import importer
+
+    assert importer.UPLOAD_SUFFIXES == (".json", ".md", ".txt")
+    assert importer.TERM_IMPORT_SUFFIXES == (".json", ".csv", ".tsv", ".txt")
+    # 两边都支持 JSON / TXT；词库导入额外支持 CSV / TSV 表格，原稿额外支持 Markdown。
+    assert {".json", ".txt"} <= set(importer.TERM_IMPORT_SUFFIXES)
+    assert ".csv" in importer.TERM_IMPORT_SUFFIXES
+    assert ".tsv" in importer.TERM_IMPORT_SUFFIXES
+
+
+def test_inbox_rejects_unsupported_suffix_with_explicit_hint() -> None:
+    """不支持的后缀要报错，且错误信息里写明支持哪些格式。"""
+    import pytest as _pytest
+
+    from cf_translate import importer
+
+    with _pytest.raises(ValueError) as exc:
+        importer.safe_upload_name("story.docx")
+    message = str(exc.value)
+    assert ".json" in message and ".md" in message and ".txt" in message

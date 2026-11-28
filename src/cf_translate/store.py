@@ -28,6 +28,7 @@ from .paths import (
     input_translate_dir,
     release_dir,
     staging_batches_dir,
+    staging_edits_path,
     tasks_dir,
     translations_dir,
     working_translations_dir,
@@ -44,10 +45,13 @@ from .schema import (
     clean_text,
     empty_manifest,
     empty_staging,
+    merge_contexts,
     now_iso,
     normalize_alias,
     normalize_candidate,
     normalize_character,
+    normalize_context_sources,
+    normalize_contexts,
     normalize_term,
     normalize_unit,
     summarize_units,
@@ -220,6 +224,12 @@ def _character_row(item: dict[str, Any]) -> dict[str, Any]:
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
         # 翻译备注：前端词库卡片需要回显，且只注入翻译流程。
         "translation_note": translation_note_of(item),
+        # 语境：仅供人工审核参考，不进翻译提示词。
+        "contexts": normalize_contexts(item.get("contexts")),
+        # 语境来源：原句 → 原稿路径，前端在每条语境下标注出处。
+        "context_sources": normalize_context_sources(
+            item.get("context_sources"), item.get("contexts")
+        ),
         "status": clean_text(item.get("status")) or "approved",
         "row_id": f"角色::{clean_text(item.get('canonical'))}",
     }
@@ -238,6 +248,12 @@ def _term_row(item: dict[str, Any]) -> dict[str, Any]:
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
         # 翻译备注：前端词库卡片需要回显，且只注入翻译流程。
         "translation_note": translation_note_of(item),
+        # 语境：仅供人工审核参考，不进翻译提示词。
+        "contexts": normalize_contexts(item.get("contexts")),
+        # 语境来源：原句 → 原稿路径，前端在每条语境下标注出处。
+        "context_sources": normalize_context_sources(
+            item.get("context_sources"), item.get("contexts")
+        ),
         "status": clean_text(item.get("status")) or "approved",
         "row_id": f"{domain}::{clean_text(item.get('src'))}",
     }
@@ -246,37 +262,43 @@ def _term_row(item: dict[str, Any]) -> dict[str, Any]:
 _RELEASE_CATEGORY_ORDER = {"角色": 0, "机制": 1, "专名": 2}
 
 
-def _sort_release_rows(rows: list[dict[str, Any]], sort: str) -> list[dict[str, Any]]:
+def _sort_release_rows(
+    rows: list[dict[str, Any]], sort: str, desc: bool = False
+) -> list[dict[str, Any]]:
     """翻译词库排序。
 
     所有模式都以「五十音顺序」作为同值时的稳定次序，避免同组内乱序抖动。
+    ``desc`` 反转整体顺序；``status`` / ``category`` 这类分组排序反转后
+    分组次序同样倒过来，符合「再次点击切换正倒序」的直觉。
     """
     if sort == "target":
-        return sorted(
+        ordered = sorted(
             rows,
             key=lambda row: (
                 _sort_key_literal(str(row.get("target") or "")),
                 _sort_key_literal(str(row.get("src") or "")),
             ),
         )
-    if sort == "status":
+    elif sort == "status":
         # 未审定排前面，方便先处理；approved 在后。
-        return sorted(
+        ordered = sorted(
             rows,
             key=lambda row: (
                 0 if str(row.get("status") or "approved") != "approved" else 1,
                 _sort_key_literal(str(row.get("src") or "")),
             ),
         )
-    if sort == "category":
-        return sorted(
+    elif sort == "category":
+        ordered = sorted(
             rows,
             key=lambda row: (
                 _RELEASE_CATEGORY_ORDER.get(str(row.get("category") or ""), 9),
                 _sort_key_literal(str(row.get("src") or "")),
             ),
         )
-    return sorted(rows, key=lambda row: _sort_key_literal(str(row.get("src") or "")))
+    else:
+        ordered = sorted(rows, key=lambda row: _sort_key_literal(str(row.get("src") or "")))
+    return list(reversed(ordered)) if desc else ordered
 
 
 def list_release_items(
@@ -285,6 +307,7 @@ def list_release_items(
     page: int = 1,
     page_size: int = 100,
     sort: str = "literal",
+    desc: bool = False,
     status: str = "",
     root: str | Path | None = None,
 ) -> dict[str, Any]:
@@ -330,7 +353,7 @@ def list_release_items(
                 for alias in row.get("aliases") or []
             )
         ]
-    rows = _sort_release_rows(rows, sort)
+    rows = _sort_release_rows(rows, sort, desc)
     page = max(1, int(page or 1))
     page_size = min(500, max(1, int(page_size or 100)))
     total = len(rows)
@@ -340,6 +363,7 @@ def list_release_items(
     return {
         "ok": True,
         "sort": sort,
+        "desc": bool(desc),
         "items": rows[start : start + page_size],
         "total": total,
         "all_total": len(all_rows),
@@ -516,6 +540,7 @@ def save_release_character(
                 ),
                 "translation_note": translation_note_of(item)
                 or translation_note_of(source_item),
+                "contexts": item.get("contexts", source_item.get("contexts")),
                 "status": item.get("status", source_item.get("status")),
             }
         )
@@ -621,6 +646,7 @@ def save_release_term(
                 ),
                 "translation_note": translation_note_of(item)
                 or translation_note_of(merged_source),
+                "contexts": item.get("contexts", merged_source.get("contexts")),
                 "status": item.get("status", merged_source.get("status")),
             }
         )
@@ -675,10 +701,13 @@ def save_review_item(
     item: dict[str, Any],
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """审定页统一保存：按 ``origin`` 分流到词库或草稿存储。
+    """审定页统一保存：按 ``origin`` 分流。
 
-    历史词库条目若跨大类改分类（角色 ↔ 术语），两种结构不兼容，
-    走「删旧 + 建新」迁移：先删除原条目，再以新分类落库。
+    * ``staging`` → 直接写草稿批次（本来就隔离）；
+    * ``history`` → **不写词库**，只把改动记进 ``data/staging/edits.json``。
+      词库 ``data/release/`` 是上游基线，并入时才应用改动。
+
+    历史条目跨大类改分类（角色 ↔ 术语）时，记成「删旧 + 建新」两条改动。
     """
     if not isinstance(item, dict):
         raise ValueError("词条必须为 JSON 对象")
@@ -689,36 +718,9 @@ def save_review_item(
     if not src:
         raise ValueError("原文不能为空")
     if origin == "history":
-        old_category = clean_text(item.get("old_category")) or category
-        crossed = bool(old_category) and old_category != category
-        if crossed:
-            delete_release_item(
-                kind=old_category,
-                src=old_src,
-                canonical=old_src if old_category == "角色" else "",
-                root=root,
-            )
-        payload: dict[str, Any] = {
-            "category": category,
-            "target": clean_text(item.get("target")),
-            "ambiguous": item.get("ambiguous"),
-            "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
-            "translation_note": translation_note_of(item),
-        }
-        if item.get("status"):
-            payload["status"] = clean_text(item["status"])
-        if category == "角色":
-            payload["canonical"] = src
-            payload["old_canonical"] = "" if crossed else old_src
-            payload["aliases"] = item.get("aliases") or []
-        else:
-            payload["src"] = src
-            payload["old_src"] = "" if crossed else old_src
-            payload["domain"] = category
-        result = save_release_item(payload, root=root)
-        if crossed:
-            result["migrated"] = {"from": old_category, "to": category, "src": old_src}
-        return result
+        return _record_history_edit(
+            item, category=category, src=src, old_src=old_src, root=root
+        )
     candidate_id = clean_text(item.get("id"))
     if not candidate_id:
         raise ValueError("草稿缺少 id")
@@ -743,18 +745,160 @@ def delete_review_item(
     item: dict[str, Any],
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """审定页统一删除：按 ``origin`` 分流。"""
+    """审定页统一删除：按 ``origin`` 分流。
+
+    历史条目**不直接删词库**，只记一条 ``delete`` 改动，并入时才真正移除。
+    """
     origin = clean_text(item.get("origin"))
     if origin == "history":
-        return delete_release_item(
-            kind=clean_text(item.get("category")),
-            src=clean_text(item.get("src")),
-            canonical=clean_text(item.get("canonical") or item.get("src"))
-            if clean_text(item.get("category")) == "角色"
-            else "",
+        category = clean_text(item.get("category"))
+        src = clean_text(item.get("canonical") or item.get("src"))
+        if not category or not src:
+            raise ValueError("缺少分类或原文，无法记录删除")
+        return record_edit(
+            category=category,
+            src=src,
+            action="delete",
+            before=_release_snapshot(category, src, root),
+            after=None,
             root=root,
         )
     return delete_candidate(clean_text(item.get("id")), root=root)
+
+
+def discard_edit(
+    category: str, src: str, root: str | Path | None = None
+) -> dict[str, Any]:
+    """撤销某条历史条目的本地改动（含删除），回到词库原样。"""
+    with _LOCK:
+        edits = load_edits(root)
+        category = clean_text(category)
+        src = clean_text(src)
+        removed = None
+        key = _edit_key(category, src)
+        if key in edits:
+            removed = edits.pop(key)
+        else:
+            # 改分类的条目记在新分类下，按 source_* 兜底找。
+            for k, v in list(edits.items()):
+                if (
+                    clean_text(v.get("source_category")) == category
+                    and clean_text(v.get("source_src")) == src
+                ):
+                    removed = edits.pop(k)
+                    break
+        if removed is None:
+            return {"ok": False, "message": "没有找到可撤销的改动"}
+        save_edits(edits, root)
+        bump_revision(get_project_root(root))
+        return {"ok": True, "discarded": removed, "count": len(edits)}
+
+
+def _release_snapshot(
+    category: str, src: str, root: str | Path | None = None
+) -> dict[str, Any] | None:
+    """取词库里某条目的当前值，作为改动的 ``before`` 基线。"""
+    release = load_release(root)
+    if category == "角色":
+        for row in release["characters"]:
+            if clean_text(row.get("canonical")) == src:
+                return dict(row)
+        return None
+    for row in release["terms"]:
+        if clean_text(row.get("src")) == src:
+            return dict(row)
+    return None
+
+
+def _record_history_edit(
+    item: dict[str, Any],
+    category: str,
+    src: str,
+    old_src: str,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """把一次历史条目编辑记成改动，不触碰 ``data/release/``。
+
+    改分类记成**一条** ``update``，``changes`` 里带 ``category`` 字段，
+    不再拆成「删旧 + 增新」——那样在视图里会变成两条互不相干的记录，
+    用户看不出「同一条目换了分类」。
+    """
+    old_category = clean_text(item.get("old_category")) or category
+    crossed = bool(old_category) and old_category != category
+    after: dict[str, Any] = {
+        "target": clean_text(item.get("target")),
+        "translation_note": translation_note_of(item),
+        "ambiguous": as_bool(item.get("ambiguous")),
+        "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
+    }
+    if item.get("status"):
+        after["status"] = clean_text(item["status"])
+    if category == "角色":
+        after["aliases"] = [
+            alias for alias in item.get("aliases") or [] if isinstance(alias, dict)
+        ]
+    else:
+        after["domain"] = category
+
+    before = _release_snapshot(old_category if crossed else category, old_src, root)
+    # 改动后归属的新分类，供并入时把条目搬到正确的列表。
+    after["_category"] = category
+    if crossed:
+        after["_old_category"] = old_category
+
+    # 连续改分类会不断换 key，导致同一原文留下多条记录（角色→机制→专名
+    # 会留下「角色→机制」和「机制→专名」两条）。这里先找出该原文此前的
+    # 改动，沿用最早的基线快照与最初来源分类，再把旧记录删掉。
+    origin_category = old_category if crossed else ""
+    origin_src = old_src if crossed else ""
+    with _LOCK:
+        edits = load_edits(root)
+        stale_keys = [
+            key
+            for key, row in edits.items()
+            if key != _edit_key(category, src)
+            and (
+                (clean_text(row.get("src")) == clean_text(src))
+                or (
+                    clean_text(row.get("source_src")) == clean_text(old_src)
+                    and clean_text(old_src)
+                )
+            )
+        ]
+        for key in stale_keys:
+            stale = edits[key]
+            # 最早的那份 before 才是相对词库基线的真实差异。
+            if stale.get("before") is not None:
+                before = stale["before"]
+            if clean_text(stale.get("source_category")):
+                origin_category = clean_text(stale["source_category"])
+                origin_src = clean_text(stale.get("source_src")) or old_src
+            elif clean_text(stale.get("category")) and crossed:
+                origin_category = clean_text(stale["category"])
+            edits.pop(key, None)
+        if stale_keys:
+            save_edits(edits, root)
+
+    # 改回原分类：来源分类与目标分类相同，等于「没有跨类」，
+    # 不能再带 source_category——否则 record_edit 的「改回原值即撤销」会被跳过。
+    if clean_text(origin_category) == clean_text(category):
+        origin_category = ""
+        origin_src = ""
+        after.pop("_old_category", None)
+
+    result = record_edit(
+        category=category,
+        src=src,
+        action="update",
+        before=before,
+        after=after,
+        root=root,
+        source_category=origin_category,
+        source_src=origin_src,
+    )
+    if crossed and origin_category:
+        result["migrated"] = {"from": old_category, "to": category, "src": old_src}
+    return result
 
 
 def save_release_item(
@@ -869,6 +1013,188 @@ def _write_staging_rows(path: Path, rows: list[dict[str, Any]]) -> None:
         return
     if path.exists():
         path.unlink()
+
+
+# ---------------------------------------------------------------------------
+# 历史词库条目的本地改动（文件隔离）
+# ---------------------------------------------------------------------------
+#
+# 设计要点：
+#   * ``data/release/`` 是上游拉取的基线，本地**永不直接写**；
+#   * 对历史条目的编辑 / 删除记在 ``data/staging/edits.json``；
+#   * 审定页读取时把 edits 叠加到基线上显示，看到的是改动后的值；
+#   * 只有「并入词库」才把 edits 应用到 ``data/release/`` 并清空；
+#   * 不保留历史版本：同一 ``(category, src)`` 只留最新一次改动。
+
+
+def _edit_key(category: str, src: str) -> str:
+    return f"{clean_text(category)}::{clean_text(src)}"
+
+
+def load_edits(root: str | Path | None = None) -> dict[str, dict[str, Any]]:
+    """读取历史条目改动表，键为 ``分类::原文``。"""
+    path = staging_edits_path(root)
+    payload = _read_json(path, {})
+    if not isinstance(payload, dict):
+        return {}
+    rows = payload.get("edits")
+    if not isinstance(rows, list):
+        return {}
+    result: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        category = clean_text(row.get("category"))
+        src = clean_text(row.get("src"))
+        if not category or not src:
+            continue
+        result[_edit_key(category, src)] = row
+    return result
+
+
+def save_edits(edits: dict[str, dict[str, Any]], root: str | Path | None = None) -> None:
+    """写回改动表；空表时删除文件，保持工作区干净。"""
+    path = staging_edits_path(root)
+    rows = [row for row in edits.values() if isinstance(row, dict)]
+    if not rows:
+        if path.is_file():
+            path.unlink()
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_json(path, {"edits": rows})
+
+
+def record_edit(
+    category: str,
+    src: str,
+    action: str,
+    before: dict[str, Any] | None,
+    after: dict[str, Any] | None,
+    root: str | Path | None = None,
+    source_category: str = "",
+    source_src: str = "",
+) -> dict[str, Any]:
+    """记录一条历史条目改动（同一原文只保留最新一次）。
+
+    ``action`` 为 ``update`` 或 ``delete``。``before`` 是改动前的值，
+    用于并入时对比；``after`` 是改动后的值（删除时为 None）。
+
+    ``source_category`` / ``source_src`` 用于「改分类」：改动记在新分类下，
+    但基线条目还在旧分类里，并入时据此找到并搬移原条目。
+    """
+    if action not in {"update", "delete"}:
+        raise ValueError("action 必须为 update 或 delete")
+    with _LOCK:
+        edits = load_edits(root)
+        key = _edit_key(category, src)
+        existing = edits.get(key) or {}
+        # 已有改动时沿用最初的 before，保证对比的是「相对上游基线」的差异。
+        baseline = existing.get("before") if existing.get("before") is not None else before
+        entry = {
+            "category": clean_text(category),
+            "src": clean_text(src),
+            "action": action,
+            "before": baseline,
+            "after": after,
+            "changed_at": now_iso(),
+        }
+        if source_category:
+            entry["source_category"] = clean_text(source_category)
+            entry["source_src"] = clean_text(source_src) or clean_text(src)
+        elif existing.get("source_category"):
+            entry["source_category"] = existing["source_category"]
+            entry["source_src"] = existing.get("source_src") or clean_text(src)
+        # 删除后又改回原值：撤销这条改动，回到干净状态。
+        if action == "update" and not entry.get("source_category") and _same_payload(baseline, after):
+            edits.pop(key, None)
+        else:
+            edits[key] = entry
+        save_edits(edits, root)
+        bump_revision(get_project_root(root))
+        return {"ok": True, "edit": entry, "count": len(edits)}
+
+
+def _same_payload(left: Any, right: Any) -> bool:
+    """比较两份词条内容是否一致。
+
+    只比较 ``right``（改动后）里出现的字段：``after`` 是精简后的字段集合，
+    若拿它跟完整词条比，``before`` 独有的 contexts / src 等会被误判成差异。
+    """
+    if not isinstance(left, dict) or not isinstance(right, dict):
+        return left == right
+    for key, b in right.items():
+        # 下划线开头的字段是内部标记（_category / _old_category），不参与内容比较。
+        if key.startswith("_") or key in {"updated_at", "row_id", "seq", "origin", "id", "alias_count"}:
+            continue
+        a = left.get(key)
+        if isinstance(a, list) or isinstance(b, list):
+            if _normalize_list(a) != _normalize_list(b):
+                return False
+        elif isinstance(a, bool) or isinstance(b, bool):
+            # 布尔字段不能走 clean_text：None→"" 与 False→"False" 会被误判成差异。
+            if as_bool(a) != as_bool(b):
+                return False
+        elif clean_text(a) != clean_text(b):
+            return False
+    return True
+
+
+def _normalize_list(value: Any) -> list[Any]:
+    """列表比较用的规范化：别称按 src 排序，避免顺序不同被当成改动。"""
+    items = list(value or [])
+    if items and all(isinstance(item, dict) for item in items):
+        return sorted(
+            (dict(item) for item in items),
+            key=lambda item: str(item.get("src") or ""),
+        )
+    return items
+
+
+def apply_edits_to_row(
+    row: dict[str, Any], edits: dict[str, dict[str, Any]]
+) -> dict[str, Any]:
+    """把改动叠加到一行审定视图上，返回叠加后的副本。
+
+    改分类的条目记在新分类下，但视图行还在旧分类里：先按本行
+    ``(分类, 原文)`` 精确命中，未命中再扫一遍找 ``source_category``
+    指向本行的改动（即「这条被改成别的分类了」）。
+    """
+    category = clean_text(row.get("category"))
+    src = clean_text(row.get("canonical") or row.get("src"))
+    edit = edits.get(_edit_key(category, src))
+    if not edit:
+        for candidate in edits.values():
+            if (
+                clean_text(candidate.get("source_category")) == category
+                and clean_text(candidate.get("source_src")) == src
+            ):
+                edit = candidate
+                break
+    if not edit:
+        return row
+    merged = dict(row)
+    merged["_edit_action"] = edit.get("action")
+    merged["_edit_before"] = edit.get("before")
+    merged["_edit_changed_at"] = edit.get("changed_at")
+    if edit.get("action") == "delete":
+        merged["_edit_deleted"] = True
+        return merged
+    after = edit.get("after") or {}
+    for field in ("target", "translation_note", "ambiguous", "ambiguous_reason", "status"):
+        if field in after:
+            merged[field] = after[field]
+    if isinstance(after.get("aliases"), list):
+        merged["aliases"] = after["aliases"]
+        merged["alias_count"] = len(after["aliases"])
+    # 改分类：行跟着搬到新分类，供前端显示「角色 → 机制」。
+    new_category = clean_text(after.get("_category")) or clean_text(edit.get("category"))
+    if new_category and new_category != category:
+        merged["category"] = new_category
+        merged["domain"] = new_category if new_category != "角色" else merged.get("domain")
+        merged["_edit_category_from"] = category
+        merged["row_id"] = f"{new_category}::{src}"
+        merged["id"] = f"rel::{new_category}::{src}"
+    return merged
 
 
 def load_staging(root: str | Path | None = None) -> dict[str, Any]:
@@ -1355,23 +1681,101 @@ def list_staging(
     }
 
 
+# ---------------------------------------------------------------------------
+# 审定行缓存
+# ---------------------------------------------------------------------------
+#
+# 审定列表每次请求都要把整个词库转成视图行。词库上万条时，这一步占了大头，
+# 而多数请求（翻页、切筛选、轮询）词库根本没变。这里按「数据文件指纹」缓存
+# 行结果：文件一动（mtime/size 变化）就自动失效，无需手工清缓存。
+#
+# 缓存的是只读投影，调用方拿到的是浅拷贝，可以随意改 ``seq`` 等字段。
+
+_ROW_CACHE: dict[tuple, list[dict[str, Any]]] = {}
+_ROW_CACHE_LIMIT = 8
+
+
+def _fingerprint(paths: list[Path]) -> tuple:
+    """文件指纹：路径 + 修改时间 + 大小，任一变化即视为失效。"""
+    parts = []
+    for path in paths:
+        try:
+            stat = path.stat()
+            parts.append((str(path), stat.st_mtime_ns, stat.st_size))
+        except OSError:
+            parts.append((str(path), 0, 0))
+    return tuple(parts)
+
+
+def _release_fingerprint(root: str | Path | None = None) -> tuple:
+    base = release_dir(root)
+    return (
+        "release",
+        _fingerprint(
+            [base / "characters.json", base / "terms.json", base / "manifest.json"]
+        ),
+        _fingerprint([staging_edits_path(root)]),
+    )
+
+
+def _staging_fingerprint(root: str | Path | None = None) -> tuple:
+    folder = staging_batches_dir(root)
+    files = sorted(folder.glob("batch_*.json")) if folder.is_dir() else []
+    return ("staging", _fingerprint(files))
+
+
+def _cache_rows(key: tuple, builder) -> list[dict[str, Any]]:
+    """按 key 取缓存，未命中则调用 builder 并写入。
+
+    返回**列表副本**：调用方常会往结果里 append（如 ``all_review_rows``
+    合并草稿与词库行），直接给缓存本体会被越写越长。
+    """
+    hit = _ROW_CACHE.get(key)
+    if hit is not None:
+        return list(hit)
+    rows = builder()
+    if len(_ROW_CACHE) >= _ROW_CACHE_LIMIT:
+        _ROW_CACHE.clear()
+    _ROW_CACHE[key] = rows
+    return list(rows)
+
+
+def clear_row_cache() -> None:
+    """清空审定行缓存（测试与写操作后兜底调用）。"""
+    _ROW_CACHE.clear()
+
+
 def _release_review_rows(root: str | Path | None = None) -> list[dict[str, Any]]:
-    """把翻译词库的已发布条目转成审定视图行（origin=history）。"""
+    """把翻译词库的已发布条目转成审定视图行（origin=history）。
+
+    本地改动叠加在基线上显示：编辑过的条目展示改动后的值并带 ``_edit_*``
+    标记，已删除的条目标 ``_edit_deleted`` 由调用方过滤。
+
+    结果按词库文件指纹缓存：翻页、切筛选、轮询都不会重复构建上万行。
+    """
+    return _cache_rows(
+        _release_fingerprint(root), lambda: _build_release_review_rows(root)
+    )
+
+
+def _build_release_review_rows(root: str | Path | None = None) -> list[dict[str, Any]]:
+    """实际构建历史词库的审定行（缓存未命中时才调用）。"""
     release = load_release(root)
+    edits = load_edits(root)
     rows: list[dict[str, Any]] = []
     for item in release["characters"]:
         row = _character_row(item)
+        # contexts 由 _character_row 带出，这里不能覆盖成空数组。
         row.update(
             {
                 "id": f"rel::{row['row_id']}",
                 "origin": "history",
                 "related": [],
-                "contexts": [],
                 "source_doc": "",
                 "task_id": "",
             }
         )
-        rows.append(row)
+        rows.append(apply_edits_to_row(row, edits))
     for item in release["terms"]:
         row = _term_row(item)
         row.update(
@@ -1379,12 +1783,11 @@ def _release_review_rows(root: str | Path | None = None) -> list[dict[str, Any]]
                 "id": f"rel::{row['row_id']}",
                 "origin": "history",
                 "related": [],
-                "contexts": [],
                 "source_doc": "",
                 "task_id": "",
             }
         )
-        rows.append(row)
+        rows.append(apply_edits_to_row(row, edits))
     return rows
 
 
@@ -1398,14 +1801,48 @@ def _sort_key_literal(text: str) -> tuple[str, str]:
     return (folded.casefold(), raw.casefold())
 
 
+def _row_matches(row: dict[str, Any], needle: str) -> bool:
+    """关键字是否命中该行（原文 / 译名 / 备注 / 别称 / 语境）。"""
+    if needle in str(row.get("src", "")).casefold():
+        return True
+    if needle in str(row.get("target", "")).casefold():
+        return True
+    if needle in str(row.get("translation_note", "")).casefold():
+        return True
+    for alias in row.get("aliases") or []:
+        if isinstance(alias, dict) and needle in str(alias.get("src", "")).casefold():
+            return True
+    for context in row.get("contexts") or []:
+        if needle in str(context).casefold():
+            return True
+    return False
+
+
+def _match_diff(row: dict[str, Any], diff: str) -> bool:
+    """判断一行是否属于某个变更类别（all / changed / added / deleted）。"""
+    if diff in {"", "all"}:
+        return True
+    deleted = bool(row.get("_edit_deleted"))
+    is_new = bool(row.get("_is_new"))
+    edited = clean_text(row.get("_edit_action")) == "update"
+    if diff == "deleted":
+        return deleted
+    if diff == "added":
+        return is_new
+    # changed = 真正的修改（不含新增与删除），与「变更 N」的语义一致。
+    return edited and not deleted
+
+
 def list_review_items(
     status: str = "",
     category: str = "",
     keyword: str = "",
     origin: str = "",
     sort: str = "extract",
+    desc: bool = False,
     page: int = 1,
     page_size: int = 100,
+    diff: str = "all",
     root: str | Path | None = None,
 ) -> dict[str, Any]:
     """提炼审定统一视图：历史词库（release）+ 新提炼（staging）。
@@ -1416,52 +1853,48 @@ def list_review_items(
     if sort not in {"extract", "literal"}:
         raise ValueError(f"不支持的排序方式：{sort}")
     staging_items = load_staging(root)["candidates"]
-    rows: list[dict[str, Any]] = []
-    for item in staging_items:
-        row = dict(item)
-        row["origin"] = "staging"
-        row.setdefault("canonical", clean_text(item.get("src")))
-        row.setdefault("aliases", [])
-        row.setdefault("alias_count", 0)
-        row.setdefault("source_doc", "")
-        row.setdefault("task_id", "")
-        row["seq"] = len(rows) + 1
-        rows.append(row)
-    history_rows = _release_review_rows(root)
-    for row in history_rows:
-        row["seq"] = len(rows) + 1
-    rows.extend(history_rows)
+    # 审定列表要显示「待删除」条目，让用户看得见也撤得回。
+    rows = all_review_rows(root, include_deleted=True)
 
     needle = clean_text(keyword).casefold()
+    # 变更筛选必须在后端做：只过滤当前页会漏掉排在后面的改动。
+    if diff not in {"all", "changed", "added", "deleted"}:
+        raise ValueError(f"不支持的变更筛选：{diff}")
+
+    # 一次遍历算齐所有计数，避免对同一批行反复扫描（上万行时差别明显）。
+    status_counts: Counter = Counter()
+    category_counts: Counter = Counter()
+    origin_counts: Counter = Counter()
+    diff_counts = {"changed": 0, "added": 0, "deleted": 0}
+    for row in rows:
+        status_counts[str(row.get("status") or "")] += 1
+        category_counts[str(row.get("category") or "")] += 1
+        origin_counts[str(row.get("origin") or "")] += 1
+        if row.get("_edit_deleted"):
+            diff_counts["deleted"] += 1
+        elif row.get("_is_new"):
+            diff_counts["added"] += 1
+        elif clean_text(row.get("_edit_action")) == "update":
+            diff_counts["changed"] += 1
+
     filtered = [
         row
         for row in rows
         if (not status or row.get("status") == status)
         and (not category or row.get("category") == category)
         and (not origin or row.get("origin") == origin)
-        and (
-            not needle
-            or needle in str(row.get("src", "")).casefold()
-            or needle in str(row.get("target", "")).casefold()
-            or needle in str(row.get("translation_note", "")).casefold()
-            or any(
-                needle in str(alias.get("src", "")).casefold()
-                for alias in row.get("aliases") or []
-                if isinstance(alias, dict)
-            )
-            or any(needle in str(context).casefold() for context in row.get("contexts") or [])
-        )
+        and _match_diff(row, diff)
+        and (not needle or _row_matches(row, needle))
     ]
 
-    status_counts = Counter(str(row.get("status") or "") for row in rows)
-    category_counts = Counter(str(row.get("category") or "") for row in rows)
-    origin_counts = Counter(str(row.get("origin") or "") for row in rows)
     staging_status = Counter(str(row.get("status") or "") for row in staging_items)
+    # 「待并入」要反映真正会改变词表的内容，而不是草稿区里躺着多少条 approved。
+    pending_diff = _pending_change_summary(root)
 
     if sort == "literal":
-        filtered.sort(key=lambda row: _sort_key_literal(str(row.get("src") or "")))
+        filtered.sort(key=lambda row: _sort_key_literal(str(row.get("src") or "")), reverse=desc)
     else:
-        filtered.sort(key=lambda row: int(row.get("seq") or 0))
+        filtered.sort(key=lambda row: int(row.get("seq") or 0), reverse=desc)
 
     page = max(1, int(page or 1))
     page_size = min(500, max(1, int(page_size or 100)))
@@ -1470,6 +1903,7 @@ def list_review_items(
     return {
         "ok": True,
         "sort": sort,
+        "desc": bool(desc),
         "items": filtered[start : start + page_size],
         "total": len(rows),
         "filtered": total,
@@ -1487,6 +1921,10 @@ def list_review_items(
             "approved": staging_status.get("approved", 0),
             "ignored": staging_status.get("ignored", 0),
         },
+        # 真正会改变词表的条数：新增 / 修改 / 删除 / 无变化。
+        "pending_diff": pending_diff,
+        "diff_counts": diff_counts,
+        "diff": diff,
         "origins": {
             "history": origin_counts.get("history", 0),
             "staging": origin_counts.get("staging", 0),
@@ -1540,6 +1978,174 @@ def _bump_version(version: str, bump: str) -> str:
     return f"{major}.{minor}.{patch}"
 
 
+def _apply_pending_edits(
+    characters: list[dict[str, Any]],
+    terms: list[dict[str, Any]],
+    root: str | Path | None = None,
+) -> dict[str, list[dict[str, Any]]]:
+    """把 ``edits.json`` 的改动应用到词库内存副本，返回变更清单。
+
+    只改传入的列表，不落盘——落盘由调用方在并入末尾统一执行。
+    返回 ``{"added": [...], "updated": [...], "deleted": [...]}``，
+    每项都带 ``old`` / ``new`` 便于前端对比。
+    """
+    edits = load_edits(root)
+    diff: dict[str, list[dict[str, Any]]] = {"added": [], "updated": [], "deleted": []}
+    if not edits:
+        return diff
+
+    char_index = {
+        clean_text(row.get("canonical")): row for row in characters if row.get("canonical")
+    }
+    term_index = {clean_text(row.get("src")): row for row in terms if row.get("src")}
+
+    for edit in edits.values():
+        category = clean_text(edit.get("category"))
+        src = clean_text(edit.get("src"))
+        action = clean_text(edit.get("action"))
+        if not category or not src:
+            continue
+        # 改分类时，基线条目还在旧分类里，先按 source_category 找原行。
+        source_category = clean_text(edit.get("source_category")) or category
+        source_src = clean_text(edit.get("source_src")) or src
+        crossed = source_category != category
+
+        source_list = characters if source_category == "角色" else terms
+        source_index = char_index if source_category == "角色" else term_index
+        target_list = characters if category == "角色" else terms
+        target_index = char_index if category == "角色" else term_index
+        existing = source_index.get(source_src)
+
+        if action == "delete":
+            if existing is None:
+                continue
+            source_list.remove(existing)
+            source_index.pop(source_src, None)
+            diff["deleted"].append(
+                {
+                    "category": category,
+                    "src": src,
+                    "old": edit.get("before") or {},
+                }
+            )
+            continue
+
+        after = edit.get("after") or {}
+
+        if crossed and existing is not None:
+            # 跨大类：把原条目从旧列表搬到新列表，记成一条「修改」而非「删+增」。
+            source_list.remove(existing)
+            source_index.pop(source_src, None)
+            moved = (
+                normalize_character(
+                    {
+                        "canonical": src,
+                        "target": clean_text(after.get("target")),
+                        "aliases": after.get("aliases") or [],
+                        "ambiguous": after.get("ambiguous"),
+                        "ambiguous_reason": after.get("ambiguous_reason"),
+                        "translation_note": clean_text(after.get("translation_note")),
+                        "status": clean_text(after.get("status")) or "approved",
+                    }
+                )
+                if category == "角色"
+                else normalize_term(
+                    {
+                        "src": src,
+                        "target": clean_text(after.get("target")),
+                        "domain": clean_text(after.get("domain")) or category,
+                        "ambiguous": after.get("ambiguous"),
+                        "ambiguous_reason": after.get("ambiguous_reason"),
+                        "translation_note": clean_text(after.get("translation_note")),
+                        "status": clean_text(after.get("status")) or "approved",
+                    }
+                )
+            )
+            target_list.append(moved)
+            target_index[src] = moved
+            diff["updated"].append(
+                {
+                    "category": category,
+                    "src": src,
+                    "old": edit.get("before") or {},
+                    "changes": [
+                        {"field": "category", "old": source_category, "new": category}
+                    ],
+                }
+            )
+            continue
+
+        if existing is None:
+            # 基线里没有这条：视为新增（历史条目被上游删掉等）。
+            new_row = (
+                normalize_character(
+                    {
+                        "canonical": src,
+                        "target": clean_text(after.get("target")),
+                        "aliases": after.get("aliases") or [],
+                        "ambiguous": after.get("ambiguous"),
+                        "ambiguous_reason": after.get("ambiguous_reason"),
+                        "translation_note": clean_text(after.get("translation_note")),
+                        "status": clean_text(after.get("status")) or "approved",
+                    }
+                )
+                if category == "角色"
+                else normalize_term(
+                    {
+                        "src": src,
+                        "target": clean_text(after.get("target")),
+                        "domain": clean_text(after.get("domain")) or category,
+                        "ambiguous": after.get("ambiguous"),
+                        "ambiguous_reason": after.get("ambiguous_reason"),
+                        "translation_note": clean_text(after.get("translation_note")),
+                        "status": clean_text(after.get("status")) or "approved",
+                    }
+                )
+            )
+            target_list.append(new_row)
+            target_index[src] = new_row
+            diff["added"].append({"category": category, "src": src, "new": after})
+            continue
+
+        old_snapshot = {
+            key: existing.get(key)
+            for key in ("target", "translation_note", "ambiguous", "ambiguous_reason", "status", "aliases")
+            if key in existing
+        }
+        changed_fields: list[dict[str, Any]] = []
+        for field in ("target", "translation_note", "ambiguous", "ambiguous_reason", "status"):
+            if field not in after:
+                continue
+            old_value = existing.get(field)
+            new_value = after[field]
+            if field == "ambiguous":
+                old_value, new_value = bool(old_value), bool(new_value)
+            if clean_text(old_value) != clean_text(new_value):
+                existing[field] = new_value
+                changed_fields.append(
+                    {"field": field, "old": old_value, "new": new_value}
+                )
+        if isinstance(after.get("aliases"), list) and after["aliases"] != existing.get("aliases"):
+            changed_fields.append(
+                {
+                    "field": "aliases",
+                    "old": existing.get("aliases") or [],
+                    "new": after["aliases"],
+                }
+            )
+            existing["aliases"] = after["aliases"]
+        if changed_fields:
+            diff["updated"].append(
+                {
+                    "category": category,
+                    "src": src,
+                    "old": old_snapshot,
+                    "changes": changed_fields,
+                }
+            )
+    return diff
+
+
 def _merge_approved_into_release(
     bump: str | None,
     note_override: str,
@@ -1561,11 +2167,19 @@ def _merge_approved_into_release(
         release = load_release(root)
         characters = release["characters"]
         terms = release["terms"]
+        # 先应用历史条目的本地改动（edits.json），再处理新提炼草稿。
+        # 这样草稿里对同一原文的修改能看到「已被人工改过」的基线。
+        edit_diff = _apply_pending_edits(characters, terms, root)
         manifest = release["manifest"] or empty_manifest()
         staging = load_staging(root)
         wanted = {"approved", "pending"} if include_pending else {"approved"}
         approved = [
             item for item in staging["candidates"] if item.get("status") in wanted
+        ]
+        # 语境合并独立于状态：pending 草稿虽不改译名，但它的语境仍应补进已有条目，
+        # 否则同一词第二次提炼出的新语境永远进不了词库。
+        all_drafts = [
+            item for item in staging["candidates"] if isinstance(item, dict)
         ]
         char_index = {
             clean_text(item.get("canonical")): item
@@ -1582,6 +2196,11 @@ def _merge_approved_into_release(
         added_chars = added_aliases = added_terms = 0
         # 「含待审定」并入过的 pending 条目，在草稿获批后原地升级，不重复计数。
         upgraded_characters = upgraded_terms = 0
+        # 仅补进语境、未改译名的条目数。
+        contexts_added = 0
+        # 草稿里对已有条目的修改（原先被直接跳过丢弃），并入时按差异更新并记录。
+        term_updates: list[dict[str, Any]] = []
+        char_updates: list[dict[str, Any]] = []
         skipped: list[dict[str, str]] = []
         merged_ids: set[str] = set()
         # 被跳过的草稿也要移出 staging：词库里已有同名条目，留着只会每次并入重复跳过。
@@ -1619,6 +2238,7 @@ def _merge_approved_into_release(
                         "ambiguous": item.get("ambiguous"),
                         "ambiguous_reason": item.get("ambiguous_reason"),
                         "translation_note": translation_note_of(item),
+                        "contexts": normalize_contexts(item.get("contexts")),
                         # pending 草稿入库后仍标 pending，Matcher 不加载它。
                         "status": clean_text(item.get("status")) or "approved",
                     }
@@ -1637,15 +2257,57 @@ def _merge_approved_into_release(
                 note = translation_note_of(item)
                 if note:
                     existing["translation_note"] = note
+                existing["contexts"] = merge_contexts(
+                    existing.get("contexts"), item.get("contexts")
+                )
                 upgraded_characters += 1
                 merged_ids.add(str(item.get("id")))
             elif clean_text(existing.get("target")) in {"", src} and target != src:
                 existing["target"] = target
                 if not clean_text(existing.get("translation_note")):
                     existing["translation_note"] = translation_note_of(item)
+                existing["contexts"] = merge_contexts(
+                    existing.get("contexts"), item.get("contexts")
+                )
                 merged_ids.add(str(item.get("id")))
             else:
-                skipped.append({"src": src, "reason": "角色已存在", "id": str(item.get("id"))})
+                # 条目已存在：译名有变化就更新（不再丢弃修改），语境始终合并。
+                updated_fields: list[dict[str, Any]] = []
+                old_target = clean_text(existing.get("target"))
+                if target and target != old_target:
+                    existing["target"] = target
+                    updated_fields.append(
+                        {"field": "target", "old": old_target, "new": target}
+                    )
+                note = translation_note_of(item)
+                if note and clean_text(existing.get("translation_note")) != note:
+                    updated_fields.append(
+                        {
+                            "field": "translation_note",
+                            "old": clean_text(existing.get("translation_note")),
+                            "new": note,
+                        }
+                    )
+                    existing["translation_note"] = note
+                merged_contexts = merge_contexts(
+                    existing.get("contexts"), item.get("contexts")
+                )
+                if merged_contexts != normalize_contexts(existing.get("contexts")):
+                    existing["contexts"] = merged_contexts
+                if updated_fields:
+                    char_updates.append(
+                        {
+                            "category": "角色",
+                            "src": src,
+                            "old": {"target": old_target},
+                            "changes": updated_fields,
+                        }
+                    )
+                    merged_ids.add(str(item.get("id")))
+                else:
+                    skipped.append(
+                        {"src": src, "reason": "角色已存在且无变化", "id": str(item.get("id"))}
+                    )
 
         # 第二轮：别称 / 组合归并到已存在的目标角色本尊。
         for item in alias_items:
@@ -1707,6 +2369,7 @@ def _merge_approved_into_release(
                         "ambiguous": item.get("ambiguous"),
                         "ambiguous_reason": item.get("ambiguous_reason"),
                         "translation_note": translation_note_of(item),
+                        "contexts": normalize_contexts(item.get("contexts")),
                         # pending 草稿入库后仍标 pending，Matcher 不加载它。
                         "status": clean_text(item.get("status")) or "approved",
                     }
@@ -1726,15 +2389,88 @@ def _merge_approved_into_release(
                 note = translation_note_of(item)
                 if note:
                     existing["translation_note"] = note
+                existing["contexts"] = merge_contexts(
+                    existing.get("contexts"), item.get("contexts")
+                )
                 upgraded_terms += 1
                 merged_ids.add(str(item.get("id")))
             elif clean_text(existing.get("target")) in {"", src} and target != src:
                 existing["target"] = target
                 if not clean_text(existing.get("translation_note")):
                     existing["translation_note"] = translation_note_of(item)
+                existing["contexts"] = merge_contexts(
+                    existing.get("contexts"), item.get("contexts")
+                )
                 merged_ids.add(str(item.get("id")))
             else:
-                skipped.append({"src": src, "reason": "术语已存在", "id": str(item.get("id"))})
+                # 条目已存在：译名有变化就更新（不再丢弃修改），语境始终合并。
+                updated_fields: list[dict[str, Any]] = []
+                old_target = clean_text(existing.get("target"))
+                if target and target != old_target:
+                    existing["target"] = target
+                    updated_fields.append(
+                        {"field": "target", "old": old_target, "new": target}
+                    )
+                note = translation_note_of(item)
+                if note and clean_text(existing.get("translation_note")) != note:
+                    updated_fields.append(
+                        {
+                            "field": "translation_note",
+                            "old": clean_text(existing.get("translation_note")),
+                            "new": note,
+                        }
+                    )
+                    existing["translation_note"] = note
+                merged_contexts = merge_contexts(
+                    existing.get("contexts"), item.get("contexts")
+                )
+                if merged_contexts != normalize_contexts(existing.get("contexts")):
+                    existing["contexts"] = merged_contexts
+                if updated_fields:
+                    term_updates.append(
+                        {
+                            "category": category,
+                            "src": src,
+                            "old": {"target": old_target},
+                            "changes": updated_fields,
+                        }
+                    )
+                    merged_ids.add(str(item.get("id")))
+                else:
+                    skipped.append(
+                        {"src": src, "reason": "术语已存在且无变化", "id": str(item.get("id"))}
+                    )
+
+        # 第四轮：语境补全。任何草稿（含 pending）命中已有条目时，把它的语境并进去；
+        # 只补语境，不动译名、不动状态，因此对已定稿条目也安全。
+        for item in all_drafts:
+            src = clean_text(item.get("src"))
+            contexts = normalize_contexts(item.get("contexts"))
+            if not src or not contexts:
+                continue
+            category = clean_text(item.get("category"))
+            if category == "角色":
+                target_item = char_index.get(src)
+                if target_item is None:
+                    # 别称：语境归到所属角色本尊上。
+                    related = [
+                        clean_text(value)
+                        for value in item.get("related") or []
+                        if clean_text(value)
+                    ]
+                    target_item = next(
+                        (char_index[name] for name in related if name in char_index), None
+                    )
+                if target_item is None:
+                    continue
+            else:
+                target_item = term_index.get(src)
+                if target_item is None:
+                    continue
+            merged_contexts = merge_contexts(target_item.get("contexts"), contexts)
+            if merged_contexts != normalize_contexts(target_item.get("contexts")):
+                target_item["contexts"] = merged_contexts
+                contexts_added += 1
 
         # 自指消除兜底。
         for character in characters:
@@ -1790,6 +2526,10 @@ def _merge_approved_into_release(
                 if str(item.get("id")) not in cleanup_ids
             ]
             _persist_staging(kept, root, touched=touched, bump=False)
+
+        # 改动已写进词库，清空 edits.json，工作区回到干净状态。
+        if edit_diff["added"] or edit_diff["updated"] or edit_diff["deleted"]:
+            save_edits({}, root)
     return {
         "ok": True,
         "version": version,
@@ -1799,7 +2539,21 @@ def _merge_approved_into_release(
         "added_terms": added_terms,
         "upgraded_characters": upgraded_characters,
         "upgraded_terms": upgraded_terms,
+        "contexts_added": contexts_added,
         "skipped": skipped,
+        # 历史条目的改动明细：前端据此展示「原来 → 现在」。
+        "edited": {
+            "added": edit_diff["added"],
+            "updated": edit_diff["updated"] + char_updates + term_updates,
+            "deleted": edit_diff["deleted"],
+        },
+        "edited_count": (
+            len(edit_diff["added"])
+            + len(edit_diff["updated"])
+            + len(edit_diff["deleted"])
+            + len(char_updates)
+            + len(term_updates)
+        ),
         "character_count": len(characters),
         "alias_count": sum(len(item.get("aliases") or []) for item in characters),
         "term_count": len(terms),
@@ -2592,6 +3346,295 @@ def _inbox_scan(folder: Path) -> tuple[int, int]:
         1 for child in folder.iterdir() if child.is_dir() and not child.name.startswith(".")
     )
     return count, dirs
+
+
+def apply_contexts(
+    updates: list[dict[str, Any]],
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """批量写入语境：只改 ``contexts``，不动译名与状态。
+
+    ``updates`` 每项形如 ``{"src": ..., "contexts": [...],
+    "context_sources": {原句: 原稿路径}}``；``category`` 可选，用于区分同名
+    角色与术语（缺省按角色 → 术语顺序匹配）。
+    """
+    if not updates:
+        return {"ok": True, "updated": 0, "revision": current_revision(root)}
+    with _LOCK:
+        release = load_release(root)
+        characters = release["characters"]
+        terms = release["terms"]
+        char_index = {clean_text(row.get("canonical")): row for row in characters}
+        term_index = {clean_text(row.get("src")): row for row in terms}
+
+        updated = 0
+        for entry in updates:
+            src = clean_text(entry.get("src"))
+            if not src:
+                continue
+            contexts = normalize_contexts(entry.get("contexts"))
+            if not contexts:
+                continue
+            category = clean_text(entry.get("category"))
+            if category == "角色":
+                target = char_index.get(src)
+            elif category in TERM_DOMAINS:
+                target = term_index.get(src)
+            else:
+                target = char_index.get(src) or term_index.get(src)
+            if target is None:
+                continue
+            sources = normalize_context_sources(
+                entry.get("context_sources"), contexts
+            )
+            same_contexts = normalize_contexts(target.get("contexts")) == contexts
+            same_sources = (
+                normalize_context_sources(
+                    target.get("context_sources"), target.get("contexts")
+                )
+                == sources
+            )
+            if same_contexts and same_sources:
+                continue
+            target["contexts"] = contexts
+            if sources:
+                target["context_sources"] = sources
+            updated += 1
+
+        if not updated:
+            return {"ok": True, "updated": 0, "revision": current_revision(root)}
+
+        manifest = _release_manifest(
+            release["manifest"],
+            characters,
+            terms,
+            "",
+            f"语境匹配：{updated} 条",
+        )
+        save_release(characters, terms, manifest, root, bump=True)
+        return {
+            "ok": True,
+            "updated": updated,
+            "revision": current_revision(root),
+            "manifest": manifest,
+        }
+
+
+def _staging_review_rows(root: str | Path | None = None) -> list[dict[str, Any]]:
+    """把待审定草稿转成审定视图行（origin=staging）。
+
+    草稿通常只有几百条，但同样按批次文件指纹缓存，避免每次请求都比对词库。
+    """
+    return _cache_rows(
+        _staging_fingerprint(root), lambda: _build_staging_review_rows(root)
+    )
+
+
+def _build_staging_review_rows(root: str | Path | None = None) -> list[dict[str, Any]]:
+    """实际构建草稿审定行（缓存未命中时才调用）。
+
+    额外标出 ``_is_new``：词库基线里没有这条原文，并入后是「新增」。
+    前端据此显示「✨ 新词条」，并区分「新增」与「修改」两种改动。
+    """
+    release = load_release(root)
+    edits = load_edits(root)
+    char_srcs = {
+        clean_text(row.get("canonical")) for row in release["characters"] if row.get("canonical")
+    }
+    term_srcs = {
+        clean_text(row.get("src")) for row in release["terms"] if row.get("src")
+    }
+    rows: list[dict[str, Any]] = []
+    for item in load_staging(root)["candidates"]:
+        row = dict(item)
+        row["origin"] = "staging"
+        row.setdefault("canonical", clean_text(item.get("src")))
+        row.setdefault("aliases", [])
+        row.setdefault("alias_count", 0)
+        row.setdefault("source_doc", "")
+        row.setdefault("task_id", "")
+        category = clean_text(item.get("category"))
+        src = clean_text(item.get("src"))
+        baseline = char_srcs if category == "角色" else term_srcs
+        # 基线里没有，且也没被本地改动补过 → 真正的新增。
+        row["_is_new"] = bool(src) and src not in baseline and _edit_key(category, src) not in edits
+        row["seq"] = len(rows) + 1
+        rows.append(row)
+    return rows
+
+
+def _pending_change_summary(root: str | Path | None = None) -> dict[str, int]:
+    """「待写入」统计（带缓存）：词库/草稿/改动任一变化才重算。"""
+    key = ("pending", _release_fingerprint(root), _staging_fingerprint(root))
+    hit = _ROW_CACHE.get(key)
+    if hit is not None:
+        return hit
+    result = _compute_pending_change_summary(root)
+    if len(_ROW_CACHE) >= _ROW_CACHE_LIMIT:
+        _ROW_CACHE.clear()
+    _ROW_CACHE[key] = result
+    return result
+
+
+def _compute_pending_change_summary(root: str | Path | None = None) -> dict[str, int]:
+    """统计「并入后词表会变多少」，供「待并入」提示使用。
+
+    三类来源：
+      * ``edits.json`` 里的历史条目改动（编辑 / 删除）；
+      * 草稿里词库没有的原文 → 新增；
+      * 草稿里词库有但内容不同的 → 修改。
+
+    只统计 ``approved`` 草稿；与词库完全一致的计为 ``unchanged``，
+    它们并入时会被清理掉但不改变词表。
+    """
+    release = load_release(root)
+    edits = load_edits(root)
+    staging = load_staging(root)
+
+    char_index = {
+        clean_text(row.get("canonical")): row
+        for row in release["characters"]
+        if row.get("canonical")
+    }
+    term_index = {
+        clean_text(row.get("src")): row for row in release["terms"] if row.get("src")
+    }
+
+    added = updated = deleted = unchanged = 0
+    for edit in edits.values():
+        if clean_text(edit.get("action")) == "delete":
+            deleted += 1
+        else:
+            updated += 1
+
+    for item in staging["candidates"]:
+        if clean_text(item.get("status")) != "approved":
+            continue
+        category = clean_text(item.get("category"))
+        src = clean_text(item.get("src"))
+        if not src:
+            continue
+        existing = (
+            char_index.get(src) if category == "角色" else term_index.get(src)
+        )
+        if existing is None:
+            added += 1
+            continue
+        if clean_text(existing.get("target")) != clean_text(item.get("target")):
+            updated += 1
+        else:
+            unchanged += 1
+
+    return {
+        "added": added,
+        "updated": updated,
+        "deleted": deleted,
+        "unchanged": unchanged,
+        "total": added + updated + deleted,
+    }
+
+
+def preview_merge(
+    root: str | Path | None = None,
+    include_pending: bool = False,
+) -> dict[str, Any]:
+    """预演一次并入：算清会改什么，但不写任何文件。
+
+    实现方式是「深拷贝词库 → 走一遍并入流程 → 只返回 diff」，所以预览
+    结果与实际并入完全一致，不会出现「预览说改 A、实际改了 B」。
+    """
+    release = load_release(root)
+    characters = [dict(item) for item in release["characters"]]
+    terms = [dict(item) for item in release["terms"]]
+    # 深拷贝 aliases，避免预演时的增删污染真实内存对象。
+    for item in characters:
+        item["aliases"] = [dict(a) for a in item.get("aliases") or []]
+
+    diff = _apply_pending_edits(characters, terms, root)
+    staging_diff = _preview_staging_changes(
+        characters, terms, root=root, include_pending=include_pending
+    )
+    for key in ("added", "updated", "deleted"):
+        diff[key].extend(staging_diff[key])
+    return {
+        "ok": True,
+        "edited": diff,
+        "edited_count": len(diff["added"]) + len(diff["updated"]) + len(diff["deleted"]),
+        "skipped": staging_diff["skipped"],
+        "include_pending": bool(include_pending),
+        "revision": current_revision(root),
+    }
+
+
+def _preview_staging_changes(
+    characters: list[dict[str, Any]],
+    terms: list[dict[str, Any]],
+    root: str | Path | None = None,
+    include_pending: bool = False,
+) -> dict[str, Any]:
+    """预演草稿并入的效果：新增 / 修改 / 跳过，不落盘。"""
+    staging = load_staging(root)
+    wanted = {"approved", "pending"} if include_pending else {"approved"}
+    char_index = {
+        clean_text(row.get("canonical")): row for row in characters if row.get("canonical")
+    }
+    term_index = {clean_text(row.get("src")): row for row in terms if row.get("src")}
+
+    added: list[dict[str, Any]] = []
+    updated: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
+
+    for item in staging["candidates"]:
+        if clean_text(item.get("status")) not in wanted:
+            continue
+        category = clean_text(item.get("category"))
+        src = clean_text(item.get("src"))
+        target = clean_text(item.get("target"))
+        if not src:
+            continue
+        if not target:
+            skipped.append({"src": src, "reason": "缺少译名 target，未写入"})
+            continue
+        existing = (
+            char_index.get(src) if category == "角色" else term_index.get(src)
+        )
+        if existing is None:
+            added.append(
+                {"category": category, "src": src, "new": {"target": target}}
+            )
+            continue
+        old_target = clean_text(existing.get("target"))
+        if target and target != old_target:
+            updated.append(
+                {
+                    "category": category,
+                    "src": src,
+                    "old": {"target": old_target},
+                    "changes": [{"field": "target", "old": old_target, "new": target}],
+                }
+            )
+        else:
+            skipped.append({"src": src, "reason": "已存在且无变化"})
+
+    return {"added": added, "updated": updated, "deleted": [], "skipped": skipped}
+
+
+def all_review_rows(
+    root: str | Path | None = None, include_deleted: bool = False
+) -> list[dict[str, Any]]:
+    """取全部审定视图行（草稿在前、历史在后，不分页）。
+
+    ``include_deleted=False`` 时跳过已记删除改动的条目，供语境匹配等批量
+    操作使用——已删除的条目不该再补语境。审定列表则传 ``True``，让这些
+    条目以「待删除」灰卡的形式留在页面上，用户可以看清并撤销。
+    """
+    rows = _staging_review_rows(root)
+    for row in _release_review_rows(root):
+        if row.get("_edit_deleted") and not include_deleted:
+            continue
+        row["seq"] = len(rows) + 1
+        rows.append(row)
+    return rows
 
 
 def data_counts(root: str | Path | None = None) -> dict[str, Any]:

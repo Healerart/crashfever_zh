@@ -507,3 +507,130 @@ def test_release_items_rejects_unknown_sort(project_root: Path) -> None:
 
     with _pytest.raises(ValueError):
         list_release_items(root=project_root, sort="bogus")
+
+
+def test_release_items_desc_reverses_order(project_root: Path) -> None:
+    from cf_translate.store import list_release_items
+
+    _seed_mixed_release(project_root)
+    asc = [r["src"] for r in list_release_items(root=project_root, sort="literal")["items"]]
+    desc = [
+        r["src"]
+        for r in list_release_items(root=project_root, sort="literal", desc=True)["items"]
+    ]
+    assert desc == list(reversed(asc))
+
+
+def test_release_items_reports_desc_flag(project_root: Path) -> None:
+    from cf_translate.store import list_release_items
+
+    assert list_release_items(root=project_root, desc=True)["desc"] is True
+    assert list_release_items(root=project_root)["desc"] is False
+
+
+def test_review_items_desc_reverses_order(project_root: Path) -> None:
+    from cf_translate.store import list_review_items
+
+    _seed_mixed_release(project_root)
+    asc = [r["src"] for r in list_review_items(sort="literal", root=project_root)["items"]]
+    desc = [
+        r["src"]
+        for r in list_review_items(sort="literal", desc=True, root=project_root)["items"]
+    ]
+    assert desc == list(reversed(asc))
+
+
+def test_normalize_contexts_caps_at_ten_and_dedupes() -> None:
+    from cf_translate.schema import normalize_contexts
+
+    many = [f"句子{i}" for i in range(15)] + ["句子0", "句子1"]
+    result = normalize_contexts(many)
+    assert len(result) == 10
+    assert len(set(result)) == 10
+    assert result[0] == "句子0"
+
+
+def test_normalize_contexts_truncates_long_sentence() -> None:
+    from cf_translate.schema import normalize_contexts
+
+    long_text = "あ" * 500
+    result = normalize_contexts([long_text])
+    assert len(result) == 1
+    assert len(result[0]) <= 321
+    assert result[0].endswith("…")
+
+
+def test_merge_contexts_keeps_order_and_dedupes() -> None:
+    from cf_translate.schema import merge_contexts
+
+    assert merge_contexts(["A", "B"], ["B", "C", "D"]) == ["A", "B", "C", "D"]
+    assert merge_contexts([], ["X"]) == ["X"]
+    assert merge_contexts(["A"], []) == ["A"]
+
+
+def test_release_term_carries_contexts(project_root: Path) -> None:
+    """并入词库时语境要一并写入，且只存原句不带来源。"""
+    from cf_translate.store import load_release, load_staging, merge_staging_into_release
+
+    append_candidates(
+        [
+            {
+                "category": "机制",
+                "src": "ポイズンブレイク",
+                "target": "毒珠破坏",
+                "contexts": ["お邪魔&ポイズンブレイク&ウィルス無効"],
+            }
+        ],
+        doc_name="a.json",
+        root=project_root,
+    )
+    draft = load_staging(project_root)["candidates"][0]
+    update_staging([{"id": draft["id"], "status": "approved"}], root=project_root)
+    merge_staging_into_release(root=project_root)
+
+    term = next(
+        t for t in load_release(project_root)["terms"] if t["src"] == "ポイズンブレイク"
+    )
+    assert term["contexts"] == ["お邪魔&ポイズンブレイク&ウィルス無効"]
+    assert all("source_doc" not in c for c in term["contexts"])
+
+
+def test_release_existing_term_merges_new_contexts(project_root: Path) -> None:
+    """已定稿条目再次并入时，新语境要追加进去，译名不变。"""
+    from cf_translate.store import load_release, load_staging, merge_staging_into_release
+
+    append_candidates(
+        [
+            {
+                "category": "机制",
+                "src": "ポイズンブレイク",
+                "target": "毒珠破坏",
+                "contexts": ["第一处语境"],
+            }
+        ],
+        doc_name="a.json",
+        root=project_root,
+    )
+    draft = load_staging(project_root)["candidates"][0]
+    update_staging([{"id": draft["id"], "status": "approved"}], root=project_root)
+    merge_staging_into_release(root=project_root)
+
+    append_candidates(
+        [
+            {
+                "category": "机制",
+                "src": "ポイズンブレイク",
+                "target": "毒珠破坏",
+                "contexts": ["第一处语境", "第二处语境"],
+            }
+        ],
+        doc_name="b.json",
+        root=project_root,
+    )
+    merge_staging_into_release(root=project_root)
+
+    term = next(
+        t for t in load_release(project_root)["terms"] if t["src"] == "ポイズンブレイク"
+    )
+    assert term["contexts"] == ["第一处语境", "第二处语境"]
+    assert term["target"] == "毒珠破坏"
