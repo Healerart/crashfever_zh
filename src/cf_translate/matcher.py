@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -37,8 +38,44 @@ def _get_tokenizer():
     return dictionary.Dictionary(dict="core").tokenizer()
 
 
+def _is_combining_mark(char: str) -> bool:
+    """是否为需要与前一字符合并的浊点 / 半浊点（含半角形式）。"""
+    if char in {"ﾞ", "ﾟ", "\u3099", "\u309a"}:
+        return True
+    folded = unicodedata.normalize("NFKC", char)
+    return bool(folded) and unicodedata.combining(folded[0]) != 0
+
+
+def _nfkc_stream(text: str) -> tuple[str, list[tuple[int, int]]]:
+    """把原文 NFKC 归一化，并记录每个归一化字符对应的原文区间。
+
+    半角片假名两字符（``ﾎ`` + ``ﾟ``）会折成一个（``ポ``），字符数不再一一对应，
+    所以必须带着区间映射走，命中后才能还原成原文里的真实切片。
+    """
+    chars: list[str] = []
+    spans: list[tuple[int, int]] = []
+    index = 0
+    length = len(text)
+    while index < length:
+        end = index + 1
+        # 吸收后续浊点 / 半浊点，保证 ﾎ+ﾟ 一起折成 ポ。
+        while end < length and _is_combining_mark(text[end]):
+            end += 1
+        for char in unicodedata.normalize("NFKC", text[index:end]):
+            chars.append(char)
+            spans.append((index, end))
+        index = end
+    return "".join(chars), spans
+
+
 def _normalize_variant(text: str) -> str:
-    return "".join(ch for ch in text if ch not in _VARIANT_DROP)
+    """归一化词条键：NFKC 折叠半角片假名，再去掉 ・ー 等可省略符号。
+
+    NFKC 会把半角片假名（``ﾎﾟｲｽﾞﾝ``）折成全角（``ポイズン``），
+    否则词库里写全角、原文写半角时永远匹配不上。
+    """
+    folded = unicodedata.normalize("NFKC", text or "")
+    return "".join(ch for ch in folded if ch not in _VARIANT_DROP)
 
 
 def _is_katakana_token(surface: str) -> bool:
@@ -60,6 +97,10 @@ class _Entry:
     ambiguous_reason: str = ""
     translation_note: str = ""
     priority: int = 0
+    # 归一化键（NFKC + 去 ・ー），用于索引与切分判断。
+    norm_src: str = ""
+    # 仅 NFKC、保留 ・ー 的形态，用于在归一化文本上定位真实结束位置。
+    norm_full: str = ""
     # 归一化后的键长，以及是否允许“省略 ー/・”的宽松匹配。
     # 短词条（如 リー/ムー/トール）归一化后只剩 1~2 个假名，
     # 绝不能把它们当成任意片假名词的一部分去命中，否则
@@ -107,6 +148,9 @@ class Matcher:
         key = _normalize_variant(entry.src)
         if not key:
             return
+        entry.norm_src = key
+        # 保留 ・ー 的 NFKC 形态：扫描流里长音符仍在，定位结束位置要用它。
+        entry.norm_full = unicodedata.normalize("NFKC", entry.src)
         entry.key_len = len(key)
         # 只对“去掉 ー/・ 后仍然足够长”的词条开放宽松匹配；
         # 短词条只接受与原文完全一致的整词命中，避免腰斩误伤。
@@ -266,27 +310,38 @@ class Matcher:
     def _scan(self, text: str) -> list[dict[str, Any]]:
         if not text:
             return []
-        morphs = self._tokenize(text)
-        boundaries = self._boundaries(morphs, len(text))
+        # 统一在 NFKC 归一化后的文本上切词与扫描，半角片假名因此能与全角词条对齐；
+        # spans 负责把归一化坐标映射回原文，返回的 surface 仍是原文切片。
+        norm, spans = _nfkc_stream(text)
+        if not norm:
+            return []
+        morphs = self._tokenize(norm)
+        boundaries = self._boundaries(morphs, len(norm))
         stream: list[tuple[str, int]] = []
-        for index, char in enumerate(text):
+        for index, char in enumerate(norm):
             if char in _VARIANT_DROP:
                 continue
             stream.append((char, index))
-        stream_index_of_original: dict[int, int] = {
+        stream_index_of_normalized: dict[int, int] = {
             original: stream_pos for stream_pos, (_, original) in enumerate(stream)
         }
 
+        def to_source(norm_start: int, norm_end: int) -> tuple[int, int]:
+            """归一化区间 → 原文区间（取首字符起点到末字符终点）。"""
+            first = spans[norm_start][0]
+            last = spans[norm_end - 1][1]
+            return first, last
+
         raw_matches: list[dict[str, Any]] = []
-        for start in range(len(text)):
-            stream_pos = stream_index_of_original.get(start)
+        for start in range(len(norm)):
+            stream_pos = stream_index_of_normalized.get(start)
             if stream_pos is None:
                 continue
             node = self._root
             pos = stream_pos
             consumed = 0
             while pos < len(stream) and consumed < self._max_key_len:
-                char, _original_index = stream[pos]
+                char, _norm_index = stream[pos]
                 node = node.children.get(char)
                 if node is None:
                     break
@@ -295,17 +350,21 @@ class Matcher:
                 if not node.entries:
                     continue
                 for entry in node.entries:
-                    end = self._entry_end(text, start, entry.src)
-                    if end is None:
+                    norm_end = self._entry_end(norm, start, entry.norm_full)
+                    if norm_end is None:
                         continue
-                    surface = text[start:end]
+                    src_start, src_end = to_source(start, norm_end)
+                    surface = text[src_start:src_end]
+                    norm_surface = _normalize_variant(norm[start:norm_end])
                     if not entry.loose_ok:
-                        # 短词条：只认原文完全一致的整词，且必须落在词边界上。
-                        if surface != entry.src:
+                        # 短词条：只认归一化后完全一致的整词，且必须落在词边界上。
+                        if norm_surface != entry.norm_src:
                             continue
-                        if start not in boundaries or end not in boundaries:
+                        if start not in boundaries or norm_end not in boundaries:
                             continue
-                    allowed, method = self._allowed(start, end, boundaries, morphs)
+                    allowed, method = self._allowed(
+                        start, norm_end, boundaries, morphs
+                    )
                     if not allowed:
                         continue
                     raw_matches.append(
@@ -323,8 +382,8 @@ class Matcher:
                             "ambiguous": entry.ambiguous,
                             "ambiguous_reason": entry.ambiguous_reason,
                             "translation_note": entry.translation_note,
-                            "start": start,
-                            "end": end,
+                            "start": src_start,
+                            "end": src_end,
                             "method": method,
                             "method_label": (
                                 "词边界"
@@ -332,12 +391,16 @@ class Matcher:
                                 else "片假名无缝拆分"
                             ),
                             "_priority": entry.priority,
-                            "_exact": surface == entry.src,
+                            # 归一化后（含 ー/・）完全一致：区分 ケーター 与 ケータ 这类
+                            # 去掉长音后同形的词条，避免本名抢走别称的命中。
+                            "_exact_full": norm[start:norm_end] == entry.norm_full,
+                            "_exact": norm_surface == entry.norm_src,
                             "_pattern_len": len(entry.src),
                         }
                     )
 
-        # 同一个 span 只保留最合适的一个条目；本名优先于别名/术语。
+        # 同一个 span 只保留最合适的一个条目：
+        # 完整形态（含 ー/・）一致者优先，其次本名优先于别名/术语。
         grouped: dict[tuple[int, int], list[dict[str, Any]]] = defaultdict(list)
         for match in raw_matches:
             grouped[(match["start"], match["end"])].append(match)
@@ -345,6 +408,7 @@ class Matcher:
         for items in grouped.values():
             items.sort(
                 key=lambda item: (
+                    not item["_exact_full"],
                     not item["_exact"],
                     item["_priority"],
                     -item["_pattern_len"],
@@ -373,7 +437,7 @@ class Matcher:
             occupied.append((match["start"], match["end"]))
         selected.sort(key=lambda item: item["start"])
         for item in selected:
-            for key in ("_priority", "_exact", "_pattern_len"):
+            for key in ("_priority", "_exact", "_exact_full", "_pattern_len"):
                 item.pop(key, None)
         return selected
 
