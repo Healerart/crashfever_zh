@@ -39,7 +39,7 @@ def test_staging_append_merges_without_overwriting_manual_edits(project_root: Pa
     candidates = list_staging(root=project_root)["items"]
     term = next(item for item in candidates if item["src"] == "ボム")
     update_staging(
-        [{"id": term["id"], "target": "爆弹（人工定稿）", "note": "人工备注"}],
+        [{"id": term["id"], "target": "爆弹（人工定稿）", "translation_note": "翻译备注"}],
         root=project_root,
     )
 
@@ -59,7 +59,8 @@ def test_staging_append_merges_without_overwriting_manual_edits(project_root: Pa
     candidates = list_staging(root=project_root)["items"]
     term = next(item for item in candidates if item["category"] != "角色" and item["src"] == "ボム")
     assert term["target"] == "爆弹（人工定稿）"
-    assert term["note"] == "人工备注"
+    assert term["translation_note"] == "翻译备注"
+    assert "note" not in term
     assert term["contexts"] == ["ボムを消す", "ボムを落とす"]
     assert term["source_doc"] == "a.txt；b.txt"
 

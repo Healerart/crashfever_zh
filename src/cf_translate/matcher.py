@@ -59,9 +59,14 @@ class _Entry:
     alias_kind: str = ""
     ambiguous: bool = False
     ambiguous_reason: str = ""
-    note: str = ""
     translation_note: str = ""
     priority: int = 0
+    # 归一化后的键长，以及是否允许“省略 ー/・”的宽松匹配。
+    # 短词条（如 リー/ムー/トール）归一化后只剩 1~2 个假名，
+    # 绝不能把它们当成任意片假名词的一部分去命中，否则
+    # リトルフレイム 会被拆成 リ(リー) + トル(トール) + フレイ + ム(ムー)。
+    key_len: int = 0
+    loose_ok: bool = True
 
 
 @dataclass
@@ -103,11 +108,16 @@ class Matcher:
         key = _normalize_variant(entry.src)
         if not key:
             return
+        entry.key_len = len(key)
+        # 只对“去掉 ー/・ 后仍然足够长”的词条开放宽松匹配；
+        # 短词条只接受与原文完全一致的整词命中，避免腰斩误伤。
+        entry.loose_ok = len(key) >= 3 or not any(ch in _VARIANT_DROP for ch in entry.src)
         node = self._root
         for char in key:
             node = node.children.setdefault(char, _Node())
         node.entries.append(entry)
-        self._keys.add(key)
+        if entry.loose_ok:
+            self._keys.add(key)
         self._entries.append(entry)
         self._max_key_len = max(self._max_key_len, len(key))
 
@@ -132,7 +142,6 @@ class Matcher:
                     character_target=target,
                     ambiguous=ambiguous,
                     ambiguous_reason=reason if ambiguous else "",
-                    note=str(character.get("note") or ""),
                     translation_note=str(character.get("translation_note") or "").strip(),
                     priority=0,
                 )
@@ -157,7 +166,6 @@ class Matcher:
                         alias_kind=str(alias.get("kind") or "简称"),
                         ambiguous=ambiguous,
                         ambiguous_reason=reason if ambiguous else "",
-                        note=str(alias.get("note") or ""),
                         translation_note=str(
                             alias.get("translation_note")
                             or character.get("translation_note")
@@ -187,7 +195,6 @@ class Matcher:
                     canonical=src,
                     ambiguous=ambiguous,
                     ambiguous_reason=reason if ambiguous else "",
-                    note=str(term.get("note") or "").strip(),
                     translation_note=str(term.get("translation_note") or "").strip(),
                     priority=2,
                 )
@@ -293,10 +300,16 @@ class Matcher:
                     end = self._entry_end(text, start, entry.src)
                     if end is None:
                         continue
+                    surface = text[start:end]
+                    if not entry.loose_ok:
+                        # 短词条：只认原文完全一致的整词，且必须落在词边界上。
+                        if surface != entry.src:
+                            continue
+                        if start not in boundaries or end not in boundaries:
+                            continue
                     allowed, method = self._allowed(start, end, boundaries, morphs)
                     if not allowed:
                         continue
-                    surface = text[start:end]
                     raw_matches.append(
                         {
                             "src": entry.src,
@@ -312,7 +325,6 @@ class Matcher:
                             "alias_kind": entry.alias_kind,
                             "ambiguous": entry.ambiguous,
                             "ambiguous_reason": entry.ambiguous_reason,
-                            "note": entry.note,
                             "translation_note": entry.translation_note,
                             "start": start,
                             "end": end,

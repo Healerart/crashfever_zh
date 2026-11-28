@@ -7,10 +7,14 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import secrets
+import shutil
+import subprocess
+import sys
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -48,9 +52,14 @@ TRANSLATE_PHASES = ("profiling", "translating", "auditing", "completed")
 # ---------------------------------------------------------------- 基础存取
 
 
-def _new_task_id(prefix: str) -> str:
+def _new_task_id(prefix: str, root: str | Path | None = None) -> str:
     stamp = datetime.now().strftime("%Y%m%d%H%M%S")
-    return f"{prefix}-{stamp}-{secrets.token_hex(3)}"
+    # 64 位随机后缀，并在项目内做一次存在性检查，避免极端同名覆盖。
+    for _ in range(100):
+        candidate = f"{prefix}-{stamp}-{secrets.token_hex(8)}"
+        if not _task_path(candidate, root).exists():
+            return candidate
+    raise RuntimeError("无法生成唯一的 task_id")
 
 
 def _task_path(task_id: str, root: str | Path | None = None) -> Path:
@@ -225,7 +234,6 @@ def _staging_hit_rows(texts: list[str], base: Path) -> list[dict[str, Any]]:
                 "status": clean_text(item.get("status")),
                 "count": count,
                 "translation_note": translation_note_of(item),
-                "note": clean_text(item.get("note")),
             }
         )
     return sorted(rows, key=lambda row: (-int(row["count"]), str(row["src"])))
@@ -245,92 +253,11 @@ def _match_summary(
     }
 
 
-def _report_markdown(report: dict[str, Any]) -> str:
-    kind_label = "术语提炼" if report.get("kind") == "extract" else "正文翻译"
-    lines = [
-        f"# {kind_label}命中报告",
-        "",
-        f"- 任务 ID：{report.get('task_id') or ''}",
-        f"- 文档名：{report.get('document_name') or report.get('task_name') or ''}",
-        f"- 原稿：{'、'.join(report.get('source_files') or []) or '（无）'}",
-        f"- 生成时间：{report.get('generated_at') or ''}",
-        "",
-        "## 汇总",
-        "",
-        "| 指标 | 数值 |",
-        "| --- | --- |",
-        f"| 已批准术语命中词条数 | {report.get('match_summary', {}).get('approved_unique', 0)} |",
-        f"| 已批准术语命中总次数 | {report.get('match_summary', {}).get('approved_hits', 0)} |",
-    ]
-    if report.get("kind") == "extract":
-        lines.append(
-            f"| 已提炼草稿命中词条数 | {report.get('match_summary', {}).get('staging_unique', 0)} |"
-        )
-        lines.append(
-            f"| 已提炼草稿命中总次数 | {report.get('match_summary', {}).get('staging_hits', 0)} |"
-        )
-    lines.append(f"| 高频未收录预警 | {report.get('match_summary', {}).get('unlisted_count', 0)} |")
-    lines += ["", "## 已批准术语命中（data/release）", ""]
-    approved = report.get("approved_terms") or []
-    if approved:
-        lines += [
-            "| 原文 | 译名 | 类型 | 分类 | 次数 | 翻译备注 |",
-            "| --- | --- | --- | --- | --- | --- |",
-        ]
-        for row in approved:
-            note = str(row.get("translation_note") or "").replace("|", "／")
-            lines.append(
-                f"| {row.get('src')} | {row.get('target')} | {row.get('kind')} | "
-                f"{row.get('category')} | {row.get('count')} | {note} |"
-            )
-    else:
-        lines.append("（无命中）")
-    if report.get("kind") == "extract":
-        lines += ["", "## 已提炼草稿命中（data/staging）", ""]
-        staging = report.get("staging_terms") or []
-        if staging:
-            lines += [
-                "| 原文 | 译名 | 分类 | 状态 | 次数 | 翻译备注 |",
-                "| --- | --- | --- | --- | --- | --- |",
-            ]
-            for row in staging:
-                note = str(row.get("translation_note") or "").replace("|", "／")
-                lines.append(
-                    f"| {row.get('src')} | {row.get('target')} | {row.get('category')} | "
-                    f"{row.get('status')} | {row.get('count')} | {note} |"
-                )
-        else:
-            lines.append("（无命中）")
-    lines += ["", "## 多义提醒", ""]
-    ambiguous = report.get("ambiguous") or []
-    if ambiguous:
-        lines += ["| 原文 | 译名 | 消歧说明 |", "| --- | --- | --- |"]
-        for row in ambiguous:
-            lines.append(
-                f"| {row.get('src')} | {row.get('target')} | {row.get('reason') or ''} |"
-            )
-    else:
-        lines.append("（无）")
-    lines += ["", "## 翻译备注提醒", ""]
-    notes = report.get("translation_notes") or []
-    if notes:
-        lines += ["| 原文 | 译名 | 翻译备注 |", "| --- | --- | --- |"]
-        for row in notes:
-            lines.append(
-                f"| {row.get('src')} | {row.get('target')} | {row.get('translation_note')} |"
-            )
-    else:
-        lines.append("（无）")
-    lines += ["", "## 高频未收录预警", ""]
-    unlisted = report.get("unlisted") or []
-    if unlisted:
-        lines += ["| 候选词 | 次数 |", "| --- | --- |"]
-        for row in unlisted:
-            lines.append(f"| {row.get('term') or row.get('src')} | {row.get('count')} |")
-    else:
-        lines.append("（无）")
-    lines.append("")
-    return "\n".join(lines)
+def _json_report_files(task: dict[str, Any]) -> dict[str, str]:
+    """只暴露 JSON 报告路径，兼容旧任务里遗留的 md 字段。"""
+    files = task.get("report_files") or {}
+    json_path = clean_text(files.get("json")) if isinstance(files, dict) else ""
+    return {"json": json_path} if json_path else {}
 
 
 def _write_report_files(
@@ -344,12 +271,12 @@ def _write_report_files(
     )
     task_id = str(task.get("task_id") or "task")
     json_path = folder / f"{kind}_{stem}_{task_id}.json"
-    md_path = folder / f"{kind}_{stem}_{task_id}.md"
+    # 命中报告只保留 JSON，不再生成重复的 Markdown 副本。
+    (folder / f"{kind}_{stem}_{task_id}.md").unlink(missing_ok=True)
     json_path.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    md_path.write_text(_report_markdown(report) + "\n", encoding="utf-8")
-    return {"json": str(json_path), "md": str(md_path)}
+    return {"json": str(json_path)}
 
 
 def _build_extract_report(
@@ -377,12 +304,22 @@ def _build_extract_report(
         for row in approved
         if row["translation_note"]
     ]
+    documents = [
+        {
+            "source_file": str(chunk.get("source_doc") or ""),
+            "chunk_id": str(chunk.get("chunk_id") or ""),
+            "text": str(chunk.get("text") or ""),
+        }
+        for chunk in task.get("chunks") or []
+        if str(chunk.get("text") or "").strip()
+    ]
     return {
         "task_id": task.get("task_id"),
         "kind": "extract",
         "task_name": task.get("task_name") or task.get("document_name") or "",
         "document_name": task.get("document_name") or task.get("task_name") or "",
         "source_files": task.get("source_files") or [],
+        "documents": documents,
         "generated_at": now_iso(),
         "match_summary": _match_summary(approved, staging, unlisted),
         "approved_terms": approved,
@@ -417,12 +354,22 @@ def _build_translate_report(
         for row in approved
         if row["translation_note"]
     ]
+    documents: list[dict[str, Any]] = []
+    by_doc: dict[str, list[str]] = {}
+    for unit in task.get("units") or []:
+        source = str(unit.get("source") or "")
+        if not source:
+            continue
+        by_doc.setdefault(str(unit.get("source_doc") or ""), []).append(source)
+    for source_doc, sources in by_doc.items():
+        documents.append({"source_file": source_doc, "text": "\n".join(sources)})
     return {
         "task_id": task.get("task_id"),
         "kind": "translate",
         "task_name": task.get("task_name") or task.get("document_name") or "",
         "document_name": task.get("document_name") or task.get("task_name") or "",
         "source_files": task.get("source_files") or [],
+        "documents": documents,
         "generated_at": now_iso(),
         "match_summary": _match_summary(approved, [], unlisted),
         "approved_terms": approved,
@@ -479,11 +426,21 @@ def get_task_report(
     kind = str(task.get("kind") or "")
     if kind not in {"extract", "translate"}:
         raise ValueError(f"任务类型不支持报告：{task_id}")
-    wanted = "md" if clean_text(fmt).lower() in {"md", "markdown"} else "json"
-    files = task.get("report_files") or {}
-    path_text = clean_text(files.get(wanted))
-    path = Path(path_text) if path_text else None
-    if path is None or not path.is_file():
+    if clean_text(fmt).lower() in {"md", "markdown"}:
+        raise ValueError("命中报告仅提供 JSON 格式")
+    files = _json_report_files(task)
+    json_text = clean_text(files.get("json"))
+    json_path = Path(json_text) if json_text else None
+    cached: dict[str, Any] | None = None
+    if json_path is not None and json_path.is_file():
+        try:
+            loaded = json.loads(json_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                cached = loaded
+        except (OSError, json.JSONDecodeError):
+            cached = None
+    # 旧版报告没有 documents（原稿内容）字段，按当前任务数据重建一次。
+    if cached is None or "documents" not in cached:
         if kind == "extract":
             texts = [str(chunk.get("text") or "") for chunk in task.get("chunks") or []]
             report = _build_extract_report(task, texts, base)
@@ -494,29 +451,42 @@ def get_task_report(
         task["report_files"] = files
         task["match_summary"] = report["match_summary"]
         _write_task(task, base)
-        path = Path(files[wanted])
-        payload = report
-    else:
-        payload = None
-    if wanted == "md":
-        return {
-            "ok": True,
-            "task_id": task_id,
-            "format": "md",
-            "path": str(path),
-            "content": path.read_text(encoding="utf-8"),
-        }
-    if payload is None:
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as error:
-            raise ValueError(f"命中报告损坏：{path.name}") from error
+        json_path = Path(files["json"])
+        cached = report
     return {
         "ok": True,
         "task_id": task_id,
         "format": "json",
-        "path": str(path),
-        "report": payload,
+        "path": str(json_path),
+        "report": cached,
+    }
+
+
+def _launch_folder(folder: Path) -> None:
+    """在系统文件管理器中打开目录；测试可 monkeypatch 此函数。"""
+    if sys.platform.startswith("win"):
+        os.startfile(str(folder))  # type: ignore[attr-defined]
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", str(folder)])
+    else:
+        subprocess.Popen(["xdg-open", str(folder)])
+
+
+def open_report_folder(task_id: str, root: str | Path | None = None) -> dict[str, Any]:
+    """打开任务 JSON 报告所在的 output/checkups 目录。"""
+    base = get_project_root(root)
+    report = get_task_report(task_id, root=base)
+    path = Path(str(report.get("path") or "")).resolve()
+    folder = path.parent
+    allowed = checkups_dir(base).resolve()
+    if folder != allowed and allowed not in folder.parents:
+        raise ValueError("报告路径不在 output/checkups 内")
+    _launch_folder(folder)
+    return {
+        "ok": True,
+        "task_id": task_id,
+        "path": str(folder),
+        "message": f"已在文件管理器中打开：{folder}",
     }
 
 
@@ -538,19 +508,108 @@ def _progress_percent(done: int, total: int) -> int:
 # ---------------------------------------------------------------- 提炼任务
 
 
+def _copy_extracted_sources_to_translate(
+    task: dict[str, Any], base: Path
+) -> dict[str, Any]:
+    """把提炼完成的原稿复制到翻译收件箱，保留相对目录结构。"""
+    extract_root = input_extract_dir(base).resolve()
+    translate_root = input_translate_dir(base).resolve()
+    copied: list[str] = []
+    skipped: list[str] = []
+    missing: list[str] = []
+    errors: list[dict[str, str]] = []
+    for relative in task.get("source_files") or []:
+        rel_path = Path(str(relative))
+        if rel_path.is_absolute() or ".." in rel_path.parts:
+            missing.append(str(relative))
+            continue
+        source = (extract_root / rel_path).resolve()
+        target = (translate_root / rel_path).resolve()
+        if extract_root not in source.parents and source != extract_root:
+            missing.append(str(relative))
+            continue
+        if translate_root not in target.parents and target != translate_root:
+            missing.append(str(relative))
+            continue
+        if not source.is_file():
+            missing.append(str(relative))
+            continue
+        if target.exists():
+            skipped.append(str(relative))
+            continue
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+        except OSError as exc:
+            errors.append({"file": str(relative), "error": str(exc)})
+            continue
+        copied.append(str(relative))
+    result = {
+        "copied": copied,
+        "skipped": skipped,
+        "missing": missing,
+        "errors": errors,
+    }
+    task["translate_copy"] = result
+    return result
+
+
 def _extract_progress(task: dict[str, Any]) -> dict[str, Any]:
     chunks = task.get("chunks") or []
     total = len(chunks)
     done = sum(1 for chunk in chunks if chunk.get("status") == "submitted")
+    claimed = sum(
+        1
+        for chunk in chunks
+        if chunk.get("status") != "submitted" and _claim_is_active(chunk)
+    )
     return {
         "total": total,
         "done": done,
+        "claimed": claimed,
         "remaining": total - done,
         "percent": _progress_percent(done, total),
         "step_index": int(task.get("step_index") or 0),
         "candidate_total": int(task.get("candidate_total") or 0),
         "phase": "extract" if task.get("status") != "completed" else "completed",
     }
+
+
+_CLAIM_MIN_TTL = 30
+_CLAIM_MAX_TTL = 24 * 3600
+
+
+def _claim_expiry(value: str) -> datetime | None:
+    """解析领取时间；无时区旧值按 UTC 处理。"""
+    text = clean_text(value)
+    if not text:
+        return None
+    try:
+        expires = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    return expires
+
+
+def _claim_is_active(chunk: dict[str, Any], at: datetime | None = None) -> bool:
+    expires = _claim_expiry(chunk.get("claim_expires_at"))
+    return bool(expires and expires > (at or datetime.now(timezone.utc)))
+
+
+def _claim_public(chunk: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "claim_token": chunk.get("claim_token") or "",
+        "claimed_by": chunk.get("claimed_by") or "",
+        "claimed_at": chunk.get("claimed_at") or "",
+        "claim_expires_at": chunk.get("claim_expires_at") or "",
+    }
+
+
+def _clear_claim(chunk: dict[str, Any]) -> None:
+    for field in ("claim_token", "claimed_by", "claimed_at", "claim_expires_at"):
+        chunk[field] = ""
 
 
 def init_extract_task(
@@ -588,13 +647,17 @@ def init_extract_task(
             chunk["accepted"] = 0
             chunk["merged"] = 0
             chunk["rejected"] = 0
+            chunk["claim_token"] = ""
+            chunk["claimed_by"] = ""
+            chunk["claimed_at"] = ""
+            chunk["claim_expires_at"] = ""
             chunks.append(chunk)
     if not chunks:
         raise ValueError("原文中没有可提炼的文本")
     for index, chunk in enumerate(chunks, start=1):
         chunk["chunk_id"] = f"chunk_{index:04d}"
     task = {
-        "task_id": _new_task_id("ext"),
+        "task_id": _new_task_id("ext", base),
         "kind": "extract",
         "status": "in_progress",
         "created_at": now_iso(),
@@ -662,7 +725,7 @@ def get_extract_task(task_id: str, root: str | Path | None = None) -> dict[str, 
         "status": task.get("status"),
         "task_name": task.get("task_name") or task.get("document_name") or "",
         "document_name": task.get("document_name") or task.get("task_name") or "",
-        "report_files": task.get("report_files") or {},
+        "report_files": _json_report_files(task),
         "match_summary": task.get("match_summary") or {},
         "created_at": task.get("created_at"),
         "updated_at": task.get("updated_at"),
@@ -678,11 +741,13 @@ def get_extract_task(task_id: str, root: str | Path | None = None) -> dict[str, 
                 "accepted": chunk.get("accepted", 0),
                 "merged": chunk.get("merged", 0),
                 "rejected": chunk.get("rejected", 0),
+                "claim": _claim_public(chunk),
                 "text": chunk.get("text", ""),
             }
             for chunk in task.get("chunks") or []
         ],
         "candidate_total": task.get("candidate_total", 0),
+        "translate_copy": task.get("translate_copy") or {},
     }
 
 
@@ -709,10 +774,11 @@ def list_extract_tasks(root: str | Path | None = None) -> dict[str, Any]:
                     or task.get("document_name")
                     or "",
                     "source_files": task.get("source_files") or [],
-                    "report_files": task.get("report_files") or {},
+                    "report_files": _json_report_files(task),
                     "match_summary": task.get("match_summary") or {},
                     "total_chunks": len(task.get("chunks") or []),
                     "candidate_total": task.get("candidate_total", 0),
+                    "translate_copy": task.get("translate_copy") or {},
                     "progress": _extract_progress(task),
                 }
             )
@@ -720,34 +786,116 @@ def list_extract_tasks(root: str | Path | None = None) -> dict[str, Any]:
     return {"tasks": tasks, "count": len(tasks)}
 
 
-def next_extract_step(task_id: str, root: str | Path | None = None) -> dict[str, Any]:
+def next_extract_step(
+    task_id: str,
+    root: str | Path | None = None,
+    agent_id: str = "",
+    claim_ttl_seconds: int = 900,
+    claim_token: str = "",
+) -> dict[str, Any]:
+    """领取下一个待提炼切块。
+
+    多代理并发时每个代理必须传不同的 ``agent_id``；返回的 ``claim_token``
+    要原样传回 ``submit_extract_step``。领取有 TTL，过期后其他代理可重新领取。
+    """
     base = get_project_root(root)
+    agent = clean_text(agent_id) or "default"
+    try:
+        ttl = int(claim_ttl_seconds)
+    except (TypeError, ValueError):
+        ttl = 900
+    ttl = max(_CLAIM_MIN_TTL, min(_CLAIM_MAX_TTL, ttl))
     with _TASK_LOCK:
         task = _read_task(task_id, base)
-    if task.get("kind") != "extract":
-        raise ValueError(f"不是术语提炼任务：{task_id}")
-    if task.get("status") == "completed":
-        return {
-            "ok": True,
-            "task_id": task_id,
-            "status": "completed",
-            "progress": _extract_progress(task),
-            "message": "全部切块已提炼完成，可进入候选审核与发布。",
-        }
-    progress = _extract_progress(task)
-    index = int(task.get("step_index") or 0)
-    chunks = task.get("chunks") or []
-    if index >= len(chunks):
-        task["status"] = "completed"
-        _write_task(task, base)
-        return {
-            "ok": True,
-            "task_id": task_id,
-            "status": "completed",
-            "progress": _extract_progress(task),
-            "message": "全部切块已提炼完成。",
-        }
-    chunk = chunks[index]
+        if task.get("kind") != "extract":
+            raise ValueError(f"不是术语提炼任务：{task_id}")
+        if task.get("status") == "completed":
+            return {
+                "ok": True,
+                "task_id": task_id,
+                "status": "completed",
+                "progress": _extract_progress(task),
+                "message": "全部切块已提炼完成，可进入候选审核与发布。",
+            }
+        chunks = task.get("chunks") or []
+        if not chunks or all(
+            chunk.get("status") == "submitted" for chunk in chunks
+        ):
+            task["status"] = "completed"
+            task["completed_at"] = now_iso()
+            copy_result = _copy_extracted_sources_to_translate(task, base)
+            revision = _write_task(task, base)
+            return {
+                "ok": True,
+                "task_id": task_id,
+                "status": "completed",
+                "progress": _extract_progress(task),
+                "translate_copy": copy_result,
+                "revision": revision,
+                "message": "全部切块已提炼完成。",
+            }
+        now = datetime.now(timezone.utc)
+        token_text = clean_text(claim_token)
+        selected: int | None = None
+        if token_text:
+            for position, chunk in enumerate(chunks):
+                if (
+                    chunk.get("claim_token") == token_text
+                    and chunk.get("status") != "submitted"
+                ):
+                    selected = position
+                    break
+            if selected is None:
+                raise ValueError("领取凭证无效或已过期")
+            claimed_by = clean_text(chunks[selected].get("claimed_by"))
+            if (
+                not _claim_is_active(chunks[selected], now)
+                and claimed_by not in {"", agent}
+            ):
+                raise ValueError("领取凭证已过期")
+        else:
+            start = int(task.get("step_index") or 0)
+            start = min(max(start, 0), len(chunks))
+            order = list(range(start, len(chunks))) + list(range(0, start))
+            for position in order:
+                chunk = chunks[position]
+                if chunk.get("status") == "submitted":
+                    continue
+                if (
+                    _claim_is_active(chunk, now)
+                    and clean_text(chunk.get("claimed_by")) not in {"", agent}
+                ):
+                    continue
+                selected = position
+                break
+            if selected is None:
+                return {
+                    "ok": True,
+                    "task_id": task_id,
+                    "status": "waiting",
+                    "progress": _extract_progress(task),
+                    "message": "当前所有待提炼切块均已被其他代理领取，请稍后重试。",
+                    "retry_after": 5,
+                }
+        chunk = chunks[selected]
+        if (
+            _claim_is_active(chunk, now)
+            and clean_text(chunk.get("claimed_by")) == agent
+        ):
+            token = clean_text(chunk.get("claim_token")) or secrets.token_hex(8)
+        else:
+            token = secrets.token_hex(8)
+            chunk["claimed_at"] = now_iso()
+        chunk["claim_token"] = token
+        chunk["claimed_by"] = agent
+        chunk["claim_expires_at"] = (
+            now + timedelta(seconds=ttl)
+        ).isoformat(timespec="seconds")
+        task["step_index"] = selected
+        if task.get("status") != "completed":
+            task["status"] = "in_progress"
+        revision = _write_task(task, base)
+        progress = _extract_progress(task)
     prompt = render_extraction_prompt(
         chunk.get("text", ""),
         chunk.get("reference_terms") or [],
@@ -763,15 +911,17 @@ def next_extract_step(task_id: str, root: str | Path | None = None) -> dict[str,
         meta={
             "task_id": task_id,
             "chunk_id": chunk.get("chunk_id"),
-            "step_index": index,
+            "step_index": selected,
             "source_doc": chunk.get("source_doc"),
+            "agent_id": agent,
+            "claim_token": token,
         },
     )
     return {
         "ok": True,
         "task_id": task_id,
         "status": task.get("status"),
-        "step_index": index,
+        "step_index": selected,
         "chunk_id": chunk.get("chunk_id"),
         "chunk": {
             "chunk_id": chunk.get("chunk_id"),
@@ -780,7 +930,16 @@ def next_extract_step(task_id: str, root: str | Path | None = None) -> dict[str,
             "text": chunk.get("text", ""),
             "reference_terms": chunk.get("reference_terms") or [],
         },
+        "claim": {
+            "token": token,
+            "agent_id": agent,
+            "expires_at": chunk.get("claim_expires_at"),
+        },
+        "claim_token": token,
+        "claimed_by": agent,
+        "claim_expires_at": chunk.get("claim_expires_at"),
         "progress": progress,
+        "revision": revision,
         "prompt_key": "term_extraction",
         "rules_path": "rules/term_extraction.txt",
         "output_contract": get_prompt_meta("term_extraction")["output_contract"],
@@ -799,6 +958,7 @@ def submit_extract_step(
     raw_response: str = "",
     force: bool = False,
     root: str | Path | None = None,
+    claim_token: str = "",
 ) -> dict[str, Any]:
     """提交当前块提炼结果：自动抓 contexts + 三道噪音门禁 + 增量入 staging。"""
     base = get_project_root(root)
@@ -817,9 +977,25 @@ def submit_extract_step(
                 "message": "任务已完成，无需继续提交。",
             }
         chunks = task.get("chunks") or []
-        index = int(task.get("step_index") or 0)
-        if index >= len(chunks):
-            raise ValueError("任务切块索引越界")
+        token_text = clean_text(claim_token)
+        if token_text:
+            index = next(
+                (
+                    position
+                    for position, candidate in enumerate(chunks)
+                    if candidate.get("claim_token") == token_text
+                    and candidate.get("status") != "submitted"
+                ),
+                None,
+            )
+            if index is None:
+                raise ValueError("领取凭证无效或已过期")
+        else:
+            index = int(task.get("step_index") or 0)
+            if index >= len(chunks):
+                raise ValueError("任务切块索引越界")
+            if _claim_is_active(chunks[index]):
+                raise ValueError("当前切块已被代理领取，请传入 next_extract_step 返回的 claim_token")
         chunk = chunks[index]
         normalized = normalize_extracted_items(
             rows,
@@ -844,6 +1020,7 @@ def submit_extract_step(
         )
     chunk["status"] = "submitted"
     chunk["submitted_at"] = now_iso()
+    _clear_claim(chunk)
     chunk["accepted"] = int(staging_result.get("added", 0))
     chunk["merged"] = int(staging_result.get("merged", 0))
     chunk["rejected"] = int(staging_result.get("filtered", 0))
@@ -871,8 +1048,10 @@ def submit_extract_step(
         task["step_index"] = len(chunks)
         task["status"] = "completed"
         task["completed_at"] = now_iso()
+        copy_result = _copy_extracted_sources_to_translate(task, base)
     else:
         task["step_index"] = next_index
+        copy_result = None
     revision = _write_task(task, base)
     return {
         "ok": True,
@@ -885,6 +1064,7 @@ def submit_extract_step(
         "contexts_saved": sum(len(item.get("contexts") or []) for item in normalized),
         "rejected_items": staging_result.get("rejected") or [],
         "progress": _extract_progress(task),
+        "translate_copy": copy_result,
         "next": (
             {"status": "completed"}
             if task.get("status") == "completed"
@@ -1230,7 +1410,7 @@ def init_translate_task(
         or derive_document_name(files, folder)
     )
     task = {
-        "task_id": _new_task_id("tr"),
+        "task_id": _new_task_id("tr", base),
         "kind": "translate",
         "status": "profiling" if flow["document_profile_enabled"] else "translating",
         "created_at": now_iso(),
@@ -1336,7 +1516,7 @@ def get_translate_task(task_id: str, root: str | Path | None = None) -> dict[str
         "updated_at": task.get("updated_at"),
         "source_files": task.get("source_files") or [],
         "document_name": task.get("document_name"),
-        "report_files": task.get("report_files") or {},
+        "report_files": _json_report_files(task),
         "approved_unique": int(
             (task.get("match_summary") or {}).get("approved_unique", 0)
         ),
@@ -1375,7 +1555,7 @@ def list_translate_tasks(root: str | Path | None = None) -> dict[str, Any]:
                     "updated_at": task.get("updated_at"),
                     "source_files": task.get("source_files") or [],
                     "document_name": task.get("document_name"),
-                    "report_files": task.get("report_files") or {},
+                    "report_files": _json_report_files(task),
                     "approved_unique": int(
                         (task.get("match_summary") or {}).get("approved_unique", 0)
                     ),

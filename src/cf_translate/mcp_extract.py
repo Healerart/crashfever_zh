@@ -1,15 +1,11 @@
-"""cf-extract-mcp：术语提炼的零散候选提交、草稿审核与发布。
+"""cf-extract-mcp：术语提炼任务状态机、零散候选提交、草稿审核与发布。
 
-对外正式工具清单固定为 5 个（与文档「双 MCP（8 + 5 工具）」一致）：
+对外工具分两层：
 
-- ``prepare_extraction``：零任务预览切块、命中参考词与提炼提示词；
-- ``submit_candidates``：极简 5 字段候选，程序自动抓 contexts 并过噪音门禁；
-- ``list_staging``：查询草稿与状态计数；
-- ``update_staging``：人工改译名 / 分类 / 状态 / 多义说明；
-- ``publish_release``：approved 草稿增量合入 release。
-
-任务状态机（init/next/submit_extract_step）不属于 MCP 工具面，仍以模块级
-函数保留，供 UI、脚本与单测直接调用。
+- 任务状态机：``init_extract_task`` / ``next_extract_step`` / ``submit_extract_step`` /
+  ``get_extract_task`` / ``list_extract_tasks``，供 AI 客户端按 task_id 逐块推进；
+- 零散工具：``prepare_extraction`` / ``submit_candidates`` / ``list_staging`` /
+  ``update_staging`` / ``publish_release``，用于无任务预览与词库维护。
 """
 
 from __future__ import annotations
@@ -25,6 +21,7 @@ from mcp.server.stdio import stdio_server
 
 from . import tasks
 from .extractor import candidates_from_payload, normalize_extracted_items, prepare_extraction_payload
+from .locks import mcp_write_lock
 from .store import (
     append_candidates as store_append_candidates,
     list_staging as store_list_staging,
@@ -84,7 +81,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
     },
     {
         "name": "update_staging",
-        "description": "更新草稿译名/分类/关联角色/多义/备注/状态。",
+        "description": "更新草稿译名/分类/关联角色/多义/翻译备注/状态。",
         "inputSchema": {
             "type": "object",
             "properties": {"updates": {"type": "array", "items": {"type": "object"}}},
@@ -103,17 +100,86 @@ TOOL_SPECS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "init_extract_task",
+        "description": "初始化术语提炼任务：清洗、均衡切块、双层词库命中报告，返回 task_id。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "source_files": {
+                    "anyOf": [
+                        {"type": "string"},
+                        {"type": "array", "items": {"type": "string"}},
+                    ],
+                    "default": "",
+                },
+                "max_chunk_chars": {"type": "integer", "default": 3000},
+                "recursive": {"type": "boolean", "default": True},
+                "task_name": {"type": "string", "default": ""},
+                "output_report": {"type": "boolean", "default": True},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "next_extract_step",
+        "description": "领取下一个待提炼切块：返回 chunk 与 claim_token；多代理并发时必须传不同的 agent_id，提交时回传 claim_token。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "task_id": {"type": "string"},
+                "agent_id": {"type": "string", "default": ""},
+                "claim_ttl_seconds": {"type": "integer", "default": 900},
+                "claim_token": {"type": "string", "default": ""},
+            },
+            "required": ["task_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "submit_extract_step",
+        "description": "提交当前切块的极简候选；必须回传 next_extract_step 返回的 claim_token（单代理也建议传），随后推进到下一块。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "task_id": {"type": "string"},
+                "items": _ITEMS_SCHEMA,
+                "raw_response": {"type": "string", "default": ""},
+                "force": {"type": "boolean", "default": False},
+                "claim_token": {"type": "string", "default": ""},
+            },
+            "required": ["task_id", "items"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_extract_task",
+        "description": "读取提炼任务详情、切块状态与进度。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"task_id": {"type": "string"}},
+            "required": ["task_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "list_extract_tasks",
+        "description": "列出全部术语提炼任务及进度。",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
 ]
 
 
 # ---------------------------------------------------------------- 任务状态机
-# 模块级函数：UI / 脚本 / 单测直接调用，不作为 MCP 工具暴露。
+# 模块级函数：UI / 脚本 / 单测可直接调用，同时注册为 MCP 任务状态机工具。
 
 
 def init_extract_task(
-    source_files: list[str] | None = None,
+    source_files: list[str] | str | None = None,
     max_chunk_chars: int = 3000,
     recursive: bool = True,
+    task_name: str = "",
+    output_report: bool = True,
     root: str | None = None,
 ) -> dict[str, Any]:
     return tasks.init_extract_task(
@@ -121,11 +187,25 @@ def init_extract_task(
         max_chunk_chars=max_chunk_chars,
         root=root,
         recursive=recursive,
+        task_name=task_name,
+        output_report=output_report,
     )
 
 
-def next_extract_step(task_id: str, root: str | None = None) -> dict[str, Any]:
-    return tasks.next_extract_step(task_id, root)
+def next_extract_step(
+    task_id: str,
+    root: str | None = None,
+    agent_id: str = "",
+    claim_ttl_seconds: int = 900,
+    claim_token: str = "",
+) -> dict[str, Any]:
+    return tasks.next_extract_step(
+        task_id,
+        root=root,
+        agent_id=agent_id,
+        claim_ttl_seconds=claim_ttl_seconds,
+        claim_token=claim_token,
+    )
 
 
 def submit_extract_step(
@@ -134,9 +214,15 @@ def submit_extract_step(
     raw_response: str = "",
     force: bool = False,
     root: str | None = None,
+    claim_token: str = "",
 ) -> dict[str, Any]:
     return tasks.submit_extract_step(
-        task_id, items, raw_response=raw_response, force=force, root=root
+        task_id,
+        items,
+        raw_response=raw_response,
+        force=force,
+        root=root,
+        claim_token=claim_token,
     )
 
 
@@ -218,6 +304,21 @@ TOOL_HANDLERS: dict[str, Callable[..., dict[str, Any]]] = {
     "list_staging": list_staging,
     "update_staging": update_staging,
     "publish_release": publish_release,
+    "init_extract_task": init_extract_task,
+    "next_extract_step": next_extract_step,
+    "submit_extract_step": submit_extract_step,
+    "get_extract_task": get_extract_task,
+    "list_extract_tasks": list_extract_tasks,
+}
+
+# 这些工具会写任务 JSON、staging 批次或 release，必须跨进程串行化。
+_WRITE_TOOLS = {
+    "submit_candidates",
+    "update_staging",
+    "publish_release",
+    "init_extract_task",
+    "next_extract_step",
+    "submit_extract_step",
 }
 
 
@@ -225,6 +326,9 @@ def _dispatch(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     handler = TOOL_HANDLERS.get(name)
     if handler is None:
         raise ValueError(f"未知工具：{name}")
+    if name in _WRITE_TOOLS:
+        with mcp_write_lock(arguments.get("root")):
+            return handler(**arguments)
     return handler(**arguments)
 
 

@@ -63,7 +63,6 @@ _HEADERS = {
     "src": ("src", "source", "原文", "日文", "日文原词", "日文原文", "canonical", "本名", "词条", "name"),
     "target": ("target", "tgt", "译名", "译文", "中文", "中文译名", "翻译", "translation"),
     "category": ("category", "kind", "domain", "分类", "类别", "类型", "归类"),
-    "note": ("note", "notes", "备注", "人工备注", "说明"),
     "translation_note": (
         "translation_note",
         "translate_note",
@@ -198,7 +197,7 @@ _POSITIONAL_FIELDS = (
     "src",
     "target",
     "category",
-    "note",
+    "translation_note",
     "ambiguous",
     "ambiguous_reason",
     "related",
@@ -365,7 +364,6 @@ def _record(row: dict[str, Any], hint: str, default_category: str) -> dict[str, 
         "alias_kind": alias_kind,
         "ambiguous": ambiguous,
         "ambiguous_reason": ambiguous_reason,
-        "note": _cell(row, "note"),
         "translation_note": _cell(row, "translation_note"),
         "status": _cell(row, "status"),
     }
@@ -402,8 +400,6 @@ def _parse_payload(
             for alias in record["aliases"]:
                 if alias["src"] not in existing_alias:
                     current["aliases"].append(alias)
-            if record["note"] and not current["note"]:
-                current["note"] = record["note"]
             if record.get("translation_note") and not current.get("translation_note"):
                 current["translation_note"] = record["translation_note"]
             warnings.append(f"同一文件内重复词条已合并：{record['src']}")
@@ -430,7 +426,6 @@ def _merge_release_term(existing: dict[str, Any], record: dict[str, Any]) -> dic
         "old_src": clean_text(existing.get("src")),
         "target": clean_text(existing.get("target")),
         "domain": clean_text(existing.get("domain")) or record["category"],
-        "note": clean_text(existing.get("note")),
         "translation_note": clean_text(existing.get("translation_note")),
         "ambiguous": bool(existing.get("ambiguous")),
         "ambiguous_reason": clean_text(existing.get("ambiguous_reason")),
@@ -438,9 +433,6 @@ def _merge_release_term(existing: dict[str, Any], record: dict[str, Any]) -> dic
     changed = False
     if _empty(existing.get("target")) and record["target"]:
         patch["target"] = record["target"]
-        changed = True
-    if _empty(existing.get("note")) and record["note"]:
-        patch["note"] = record["note"]
         changed = True
     if _empty(existing.get("translation_note")) and record.get("translation_note"):
         patch["translation_note"] = record["translation_note"]
@@ -462,7 +454,6 @@ def _merge_release_character(
         "canonical": clean_text(existing.get("canonical")),
         "old_canonical": clean_text(existing.get("canonical")),
         "target": clean_text(existing.get("target")),
-        "note": clean_text(existing.get("note")),
         "translation_note": clean_text(existing.get("translation_note")),
         "ambiguous": bool(existing.get("ambiguous")),
         "ambiguous_reason": clean_text(existing.get("ambiguous_reason")),
@@ -470,9 +461,6 @@ def _merge_release_character(
     changed = False
     if _empty(existing.get("target")) and record["target"]:
         patch["target"] = record["target"]
-        changed = True
-    if _empty(existing.get("note")) and record["note"]:
-        patch["note"] = record["note"]
         changed = True
     if _empty(existing.get("translation_note")) and record.get("translation_note"):
         patch["translation_note"] = record["translation_note"]
@@ -517,7 +505,6 @@ def _overwrite_character(existing: dict[str, Any], record: dict[str, Any]) -> di
         "old_canonical": canonical,
         "target": record["target"] or clean_text(existing.get("target")) or canonical,
         "aliases": list(known.values()),
-        "note": record["note"] or clean_text(existing.get("note")),
         "translation_note": record.get("translation_note")
         or clean_text(existing.get("translation_note")),
         "ambiguous": record["ambiguous"] or bool(existing.get("ambiguous")),
@@ -540,7 +527,6 @@ def _staging_alias_row(record: dict[str, Any], canonical: str, alias: dict[str, 
         "alias_kind": alias["kind"] or "简称",
         "ambiguous": False,
         "ambiguous_reason": "",
-        "note": "",
         "translation_note": translation_note_of(alias) or translation_note_of(record),
         "status": record["status"] or "pending",
     }
@@ -573,7 +559,6 @@ def _apply_staging(
                 "alias_kind": record["alias_kind"],
                 "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
-                "note": record["note"],
                 "translation_note": record.get("translation_note", ""),
                 "status": record["status"] or "pending",
             }
@@ -607,7 +592,6 @@ def _apply_staging(
                         "alias_kind": item["alias_kind"],
                         "ambiguous": item["ambiguous"],
                         "ambiguous_reason": item["ambiguous_reason"],
-                        "note": item["note"] or clean_text(current.get("note")),
                         "translation_note": item.get("translation_note")
                         or clean_text(current.get("translation_note")),
                         "status": item["status"],
@@ -616,7 +600,6 @@ def _apply_staging(
             else:  # merge：仅补空字段
                 for field in (
                     "target",
-                    "note",
                     "alias_kind",
                     "ambiguous_reason",
                     "translation_note",
@@ -749,7 +732,6 @@ def _apply_release(
                     "canonical": src,
                     "target": record["target"] or src,
                     "aliases": record["aliases"],
-                    "note": record["note"],
                     "translation_note": record.get("translation_note", ""),
                     "ambiguous": record["ambiguous"],
                     "ambiguous_reason": record["ambiguous_reason"],
@@ -804,7 +786,6 @@ def _apply_release(
                 "domain": category,
                 "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
-                "note": record["note"],
                 "translation_note": record.get("translation_note", ""),
             }
             if not dry_run:
@@ -827,7 +808,6 @@ def _apply_release(
                 "domain": category,
                 "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
-                "note": record["note"] or clean_text(existing_term.get("note")),
                 "translation_note": record.get("translation_note")
                 or clean_text(existing_term.get("translation_note")),
             }
@@ -905,7 +885,6 @@ def import_terms(
                 "kind": "character" if record["category"] == "角色" else "term",
                 "src": record["src"],
                 "target": record["target"],
-                "note": record["note"],
                 "translation_note": record.get("translation_note", ""),
                 "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],

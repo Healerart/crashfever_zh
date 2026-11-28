@@ -60,14 +60,12 @@ def project_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
                 "aliases": [
                     {"src": "ケータ", "target": "小凯", "kind": "爱称"}
                 ],
-                "note": "",
                 "status": "approved",
             },
             {
                 "canonical": "カグツチ",
                 "target": "迦具土",
                 "aliases": [],
-                "note": "",
                 "status": "approved",
             },
         ],
@@ -78,7 +76,6 @@ def project_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
                 "domain": "机制",
                 "ambiguous": False,
                 "ambiguous_reason": "",
-                "note": "",
                 "status": "approved",
             },
             {
@@ -87,7 +84,6 @@ def project_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
                 "domain": "机制",
                 "ambiguous": False,
                 "ambiguous_reason": "",
-                "note": "",
                 "status": "approved",
             },
         ],

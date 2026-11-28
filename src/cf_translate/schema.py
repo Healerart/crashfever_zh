@@ -93,7 +93,7 @@ def category_of(item: dict[str, Any]) -> str:
 
 
 def translation_note_of(item: dict[str, Any] | None) -> str:
-    """专属翻译备注：专门给翻译流程看，与人工内部 note 彻底分离。"""
+    """专属翻译备注：统一给翻译流程看的提示，不进入权威词库的普通说明字段。"""
     if not isinstance(item, dict):
         return ""
     for key in TRANSLATION_NOTE_KEYS:
@@ -157,7 +157,6 @@ def normalize_character(item: dict[str, Any]) -> dict[str, Any]:
         "aliases": _clean_aliases(item.get("aliases"), canonical, target or canonical),
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
-        "note": clean_text(item.get("note") or item.get("notes")),
         "translation_note": translation_note_of(item),
         "status": "approved",
     }
@@ -178,7 +177,6 @@ def normalize_term(item: dict[str, Any]) -> dict[str, Any]:
         "domain": domain,
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
-        "note": clean_text(item.get("note") or item.get("notes")),
         "translation_note": translation_note_of(item),
         "status": "approved",
     }
@@ -236,7 +234,6 @@ def normalize_candidate(
         "alias_kind": alias_kind,
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
-        "note": clean_text(item.get("note") or item.get("notes")),
         "translation_note": translation_note_of(item),
         "contexts": as_string_list(item.get("contexts") or item.get("context")),
         "source_doc": clean_text(item.get("source_doc")) or clean_text(doc_name),
@@ -267,7 +264,6 @@ def normalize_unit(
         "group_index": int(item.get("group_index", group_index) or 0),
         "matched_terms": item.get("matched_terms") or [],
         "qa": item.get("qa") or {},
-        "note": clean_text(item.get("note")),
         "updated_at": clean_text(item.get("updated_at")) or now_iso(),
     }
 

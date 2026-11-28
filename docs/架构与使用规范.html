@@ -24,10 +24,6 @@ h1{font-size:clamp(24px,3.6vw,38px);line-height:1.25;margin:10px 0 8px}
 .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .pill{display:inline-flex;gap:6px;align-items:center;border:1px solid rgba(148,163,184,.28);
   background:rgba(255,255,255,.05);border-radius:999px;padding:4px 11px;font-size:12px;color:#dbe5f7}
-.top-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
-button.export{border:1px solid rgba(129,140,248,.45);border-radius:10px;background:rgba(129,140,248,.18);
-  color:#eef2ff;font:inherit;font-size:13px;font-weight:600;padding:7px 14px;cursor:pointer}
-button.export:hover{background:rgba(129,140,248,.3)}
 .shell{display:grid;grid-template-columns:236px minmax(0,1fr);gap:24px;padding:24px 24px 56px}
 nav.toc{position:sticky;top:16px;align-self:start;background:var(--paper);border:1px solid var(--line);
   border-radius:14px;padding:14px 12px;max-height:calc(100vh - 36px);overflow:auto}
@@ -72,9 +68,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
       <span class="pill">自增共享草稿批次</span>
       <span class="pill">6 页深色统一管理台</span>
       <span class="pill">100% 离线单文件 HTML</span>
-    </div>
-    <div class="top-actions">
-      <button class="export" type="button" id="btnExportMd">⬇ 导出 Markdown 原文</button>
+      <a class="pill" href="MCP使用说明.html">📘 MCP 工具说明</a>
     </div>
   </div>
 </header>
@@ -119,16 +113,16 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 │   │   └── manifest.json       # 版本与规模统计
 │   ├── staging/
 │   │   └── batches/            # 自增共享草稿批次 batch_NNNN_YYYYMMDD_*.json（入库共享）
-│   ├── tasks/                  # 本地持久化任务状态机 ex_* / tr_*（Git 忽略）
-│   └── runtime/                # revision.txt 与实机注入样本（Git 忽略）
+│   ├── tasks/                  # 本地持久化任务状态机 ext-* / tr-*（Git 忽略）
+│   └── runtime/                # revision.txt、mcp-write.lock 与实机注入样本（Git 忽略）
 ├── input/
 │   ├── to_extract/             # 手动放入待提炼原稿/文件夹（Git 忽略）
 │   └── to_translate/           # 手动放入待翻译原稿/文件夹（Git 忽略）
 ├── output/
-│   ├── checkups/               # 初始化自动生成的命中报告 *.json / *.md（Git 忽略）
+│   ├── checkups/               # 初始化自动生成的命中报告 *.json（Git 忽略）
 │   └── translations/           # 翻译结果与对照文档（Git 忽略）
 ├── src/cf_translate/           # 核心引擎、双 MCP、本地 Web 与 Git 同步后端
-└── docs/架构与使用规范.html    # 本文档（离线 HTML5 + 内嵌 Markdown）</code></pre>
+└── docs/                     # 离线 HTML 文档（架构与使用规范、MCP 使用说明）</code></pre>
       </section>
 
       <section class="card" id="taxonomy">
@@ -143,10 +137,10 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
             </ul>
           </div>
           <div class="mini">
-            <b>双备注严格隔离</b>
+            <b>翻译备注</b>
             <ul>
-              <li><code>note</code>（📝 人工备注）：仅供人工审校记录出处与讨论，<strong>绝不注入翻译提示词</strong>。</li>
-              <li><code>translation_note</code>（🎯 翻译备注）：专供翻译流程使用，命中时由 <code>matcher.format_constraints()</code> 自动拼接为 <code>；翻译备注：...</code> 注入给模型。</li>
+              <li><code>translation_note</code>（🎯 翻译备注）：界面唯一保留的备注字段，专供翻译流程使用；命中时由 <code>matcher.format_constraints()</code> 自动拼接为 <code>；翻译备注：...</code> 注入给模型。</li>
+              <li>旧的 <code>note</code> 字段已彻底移除；历史数据中的该字段在迁移时清除，不再保留、不展示、不参与搜索或翻译提示词。</li>
             </ul>
           </div>
         </div>
@@ -157,6 +151,8 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
       <section class="card" id="queues">
         <h2>4. 双队列手动初始化与命中报告</h2>
         <p>把原稿文件或整个子目录放入 <code>input/to_extract/</code> 或 <code>input/to_translate/</code> 后，无需等待外部命令行，可直接在「进度管理」页的收件箱目录树中按单文件、多文件或整目录一键初始化进度档案：</p>
+        <p>也可以由支持 MCP 的 AI 客户端直接调用任务工具：提炼线 <code>init_extract_task → next_extract_step → submit_extract_step</code>，翻译线 <code>init_translate_task → next_translate_step → submit_profile_step / submit_translate_step / submit_audit_step</code>。管理台初始化与 MCP 初始化共用同一套 <code>task_id</code> 状态机。多个 MCP 子代理各自启动独立进程时，任务 JSON、staging 批次和 revision 的写操作通过 <code>data/runtime/mcp-write.lock</code> 串行化；<code>next_extract_step</code> 按 <code>agent_id</code> 抢占式领取并返回 <code>claim_token</code>（默认 900 秒 TTL），提交时必须回传该 token，避免多个子代理拿到同一块或错位提交。</p>
+        <p>提炼任务完成时会自动把原稿按原相对目录复制到 <code>input/to_translate/</code>（保留子目录结构；目标已存在则跳过），无需手动搬运即可进入翻译队列。</p>
         <table>
           <thead><tr><th>队列</th><th>入口目录</th><th>命中词库范围</th><th>初始化产物</th></tr></thead>
           <tbody>
@@ -164,13 +160,13 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
               <td>术语提炼队列</td>
               <td><code>input/to_extract/</code></td>
               <td>同时匹配 <strong>已批准（release）</strong> + <strong>已提炼（staging 草稿）</strong> + 高频未收录预警</td>
-              <td>建立 <code>ext_*</code> 进度档案；自动输出 <code>output/checkups/extract_&lt;文件名&gt;_&lt;id&gt;.json</code> 与 <code>.md</code> 报告</td>
+              <td>建立 <code>ext-*</code> 进度档案；自动输出 <code>output/checkups/extract_&lt;文件名&gt;_&lt;id&gt;.json</code> 报告</td>
             </tr>
             <tr>
               <td>正文翻译队列</td>
               <td><code>input/to_translate/</code></td>
               <td>严格仅匹配 <strong>已批准（release）</strong>（含多义消歧与 <code>translation_note</code>）+ 高频未收录预警，绝不混入未批准草稿</td>
-              <td>建立 <code>tr_*</code> 进度档案与初始译文骨架；自动输出 <code>output/checkups/translate_&lt;文件名&gt;_&lt;id&gt;.json</code> 与 <code>.md</code> 报告</td>
+              <td>建立 <code>tr_*</code> 进度档案与初始译文骨架；自动输出 <code>output/checkups/translate_&lt;文件名&gt;_&lt;id&gt;.json</code> 报告</td>
             </tr>
           </tbody>
         </table>
@@ -192,9 +188,9 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
         <h2>6. 六页统一管理台（<code>cf-ui</code>）</h2>
         <p>本地服务默认监听 <code>127.0.0.1:8765</code>（冲突自动递增），前端每 2.5 秒轮询 <code>/api/revision</code> 自动静默刷新。所有多行输入栏默认<strong>自动展开换行、不加内部滑动条</strong>。</p>
         <ol>
-          <li><strong>进度管理</strong>：全局 KPI、收件箱目录树浏览（适配万级文件）、提炼/翻译双队列手动初始化、命中报告弹窗与 MD/JSON 导出、任务逐块矩阵。</li>
+          <li><strong>进度管理</strong>：全局 KPI、收件箱目录树浏览（适配万级文件）、提炼/翻译双队列手动初始化、命中报告弹窗与「打开文件夹」、任务逐块矩阵。</li>
           <li><strong>提炼审定</strong>：三栏卡片审校、自动抓语境展开、批量批准/忽略、角色别称归并、手动导入词库、一键发布版本。</li>
-          <li><strong>权威词库</strong>：角色/机制/专名分页检索、别称管理、多义消歧、双备注独立编辑与导出。</li>
+          <li><strong>权威词库</strong>：全部/角色/机制/专名筛选、分页检索、别称管理、多义消歧、翻译备注编辑与导出。</li>
           <li><strong>翻译对照</strong>：原文与译文逐句并排、修改即直存与 QA 重算、初始化命中体检单与剧情档案切换、TXT/MD/JSON/HTML 导出。</li>
           <li><strong>流程与提示词</strong>：交互式双线 SVG 泳道图、输出契约、实机注入样本与 <code>rules/</code> 模板校验写回。</li>
           <li><strong>同步与状态</strong>：Git 云端拉取/白名单提交上传/冲突中止恢复，以及本地服务健康状态与核心只读 API 诊断。</li>
@@ -229,40 +225,5 @@ uv run pytest -q --basetemp .pytest_tmp</code></pre>
   <span>零外部 CDN · 人类与 AI 双重可读</span>
 </footer>
 
-<script type="text/markdown" id="rawMarkdown"># CrashFever 专项翻译与术语提炼 · 架构与使用规范
-
-## 1. 核心定位与纯 MCP 原则
-- 100% 纯 MCP 架构，零内置模型 API 密钥与第三方推理依赖。
-- 核心依赖：mcp、sudachipy、sudachidict-core。
-- 三大入口：cf-translate-mcp、cf-extract-mcp、cf-ui（双击 启动管理台.bat）。
-
-## 2. 词库分类、双备注与共享草稿批次
-- 角色（data/release/characters.json）与机制/专名（data/release/terms.json），ambiguous 与分类正交。
-- note 仅供人工查看，不注入翻译；translation_note 专供翻译流程看，命中时自动注入提示词约束。
-- 草稿采用 data/staging/batches/batch_NNNN_YYYYMMDD_*.json 自增批次文件，拉取自动合并、发布后清理空批次。
-
-## 3. 双队列手动初始化与命中报告
-- 提炼队列（input/to_extract/）：以文件名/目录名建立进度档案，同时输出命中的「已批准 + 已提炼」术语报告（output/checkups/extract_*.json/.md）。
-- 翻译队列（input/to_translate/）：以文件名/目录名建立进度档案与初始译文骨架，仅输出命中的「已批准」术语报告（output/checkups/translate_*.json/.md）。
-
-## 4. 六页统一管理台与安全 Git 同步
-- 6 个标签页：进度管理、提炼审定、权威词库、翻译对照、流程与提示词、同步与状态。
-- 全部多行输入栏默认自动展开换行、不加滑动条。
-- 同步与状态页提供白名单 Git Pull / Commit & Push / Abort 及本地服务状态诊断。
-</script>
-<script>
-document.getElementById('btnExportMd').addEventListener('click', function () {
-  var md = document.getElementById('rawMarkdown').textContent || '';
-  var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement('a');
-  a.href = url;
-  a.download = 'CrashFever_架构与使用规范.md';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-});
-</script>
 </body>
 </html>

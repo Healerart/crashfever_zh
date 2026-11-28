@@ -12,6 +12,7 @@ from mcp.server import Server
 from mcp.server.stdio import stdio_server
 
 from . import importer, tasks
+from .locks import mcp_write_lock
 from .matcher import Matcher
 from .parser import parse_document
 from .paths import get_project_root, input_translate_dir
@@ -143,6 +144,98 @@ TOOL_SPECS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "init_translate_task",
+        "description": "初始化正文翻译任务：切分保护、场景分组与已批准术语命中报告，返回 task_id。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "source_files": {
+                    "anyOf": [
+                        {"type": "string"},
+                        {"type": "array", "items": {"type": "string"}},
+                    ],
+                    "default": "",
+                },
+                "scene": {"type": "string", "enum": ["auto", "story", "skill", "ui"], "default": "auto"},
+                "target_units": {"type": "integer", "default": 40},
+                "target_chars": {"type": "integer", "default": 2500},
+                "max_chars": {"type": "integer", "default": 3500},
+                "audit": {"type": "boolean", "default": False},
+                "task_name": {"type": "string", "default": ""},
+                "output_report": {"type": "boolean", "default": True},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "next_translate_step",
+        "description": "取当前阶段任务：剧情档案、下一组待译单元或全文审校提示词。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"task_id": {"type": "string"}},
+            "required": ["task_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "submit_profile_step",
+        "description": "提交当前剧情档案提炼结果（story_theme / narrative_focus / characters / relations）。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "task_id": {"type": "string"},
+                "profile": _any_payload(),
+                "raw_response": {"type": "string", "default": ""},
+            },
+            "required": ["task_id", "profile"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "submit_translate_step",
+        "description": "提交当前分组的译文单元；自动运行确定性 QA 并推进任务。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "task_id": {"type": "string"},
+                "units": _any_payload(),
+                "force": {"type": "boolean", "default": False},
+                "raw_response": {"type": "string", "default": ""},
+            },
+            "required": ["task_id", "units"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "submit_audit_step",
+        "description": "提交全文审校 issue 列表（unit_id / severity / suggestion / reason）。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "task_id": {"type": "string"},
+                "issues": _any_payload(),
+                "raw_response": {"type": "string", "default": ""},
+            },
+            "required": ["task_id", "issues"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_translate_task",
+        "description": "读取翻译任务详情、分组状态与进度。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"task_id": {"type": "string"}},
+            "required": ["task_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "list_translate_tasks",
+        "description": "列出全部正文翻译任务及进度。",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
 ]
 
 
@@ -264,7 +357,7 @@ def _character_payload(item: dict[str, Any]) -> dict[str, Any]:
         "canonical": item.get("canonical"),
         "target": item.get("target"),
         "aliases": item.get("aliases") or [],
-        "note": item.get("note", ""),
+        "translation_note": item.get("translation_note", ""),
         "status": item.get("status", "approved"),
     }
 
@@ -313,7 +406,7 @@ def lookup_term(query: str, domain: str = "", root: str | Path | None = None) ->
             for item in terms
             if needle in str(item.get("src") or "").casefold()
             or needle in str(item.get("target") or "").casefold()
-            or needle in str(item.get("note") or "").casefold()
+            or needle in str(item.get("translation_note") or "").casefold()
         ]
         result = exact or partial
     return {"ok": True, "terms": result[:50], "count": len(result)}
@@ -389,21 +482,21 @@ def export_doc(doc_name: str, fmt: str = "txt", root: str | Path | None = None) 
     return export_translation(doc_name, fmt=fmt, root=root)
 
 
-def _init_translate_task(**kwargs: Any) -> dict[str, Any]:
+def init_translate_task(**kwargs: Any) -> dict[str, Any]:
     return tasks.init_translate_task(**kwargs)
 
 
-def _next_translate_step(task_id: str, root: str | None = None) -> dict[str, Any]:
+def next_translate_step(task_id: str, root: str | None = None) -> dict[str, Any]:
     return tasks.next_translate_step(task_id, root)
 
 
-def _submit_profile_step(
+def submit_profile_step(
     task_id: str, profile: Any, raw_response: str = "", root: str | None = None
 ) -> dict[str, Any]:
     return tasks.submit_profile_step(task_id, profile, raw_response=raw_response, root=root)
 
 
-def _submit_translate_step(
+def submit_translate_step(
     task_id: str,
     units: Any,
     force: bool = False,
@@ -415,21 +508,21 @@ def _submit_translate_step(
     )
 
 
-def _submit_audit_step(
+def submit_audit_step(
     task_id: str, issues: Any, raw_response: str = "", root: str | None = None
 ) -> dict[str, Any]:
     return tasks.submit_audit_step(task_id, issues, raw_response=raw_response, root=root)
 
 
-def _list_translate_tasks(root: str | None = None) -> dict[str, Any]:
+def list_translate_tasks(root: str | None = None) -> dict[str, Any]:
     return tasks.list_translate_tasks(root)
 
 
-def _get_translate_task(task_id: str, root: str | None = None) -> dict[str, Any]:
+def get_translate_task(task_id: str, root: str | None = None) -> dict[str, Any]:
     return tasks.get_translate_task(task_id, root)
 
 
-def _delete_task(task_id: str, root: str | None = None) -> dict[str, Any]:
+def delete_task(task_id: str, root: str | None = None) -> dict[str, Any]:
     return tasks.delete_task(task_id, root)
 
 
@@ -480,6 +573,23 @@ TOOL_HANDLERS: dict[str, Callable[..., dict[str, Any]]] = {
     "get_style_guide": get_style_guide,
     "check_translation": check_translation,
     "save_translation": save_translation,
+    "init_translate_task": init_translate_task,
+    "next_translate_step": next_translate_step,
+    "submit_profile_step": submit_profile_step,
+    "submit_translate_step": submit_translate_step,
+    "submit_audit_step": submit_audit_step,
+    "get_translate_task": get_translate_task,
+    "list_translate_tasks": list_translate_tasks,
+}
+
+# 这些工具会写任务 JSON、翻译产物或 revision，必须跨进程串行化。
+_WRITE_TOOLS = {
+    "save_translation",
+    "init_translate_task",
+    "next_translate_step",
+    "submit_profile_step",
+    "submit_translate_step",
+    "submit_audit_step",
 }
 
 
@@ -487,6 +597,9 @@ def _dispatch(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     handler = TOOL_HANDLERS.get(name)
     if handler is None:
         raise ValueError(f"未知工具：{name}")
+    if name in _WRITE_TOOLS:
+        with mcp_write_lock(arguments.get("root")):
+            return handler(**arguments)
     return handler(**arguments)
 
 

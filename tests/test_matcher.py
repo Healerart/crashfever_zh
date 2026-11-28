@@ -61,6 +61,27 @@ def test_half_matches_inside_unsegmentable_tokens_are_blocked(matcher: Matcher) 
     assert not any(item["src"] == "ユニ" for item in matcher.match("ユニット"))
 
 
+def test_short_long_vowel_names_do_not_split_longer_katakana() -> None:
+    """リー/ムー/トール 这类短名不能靠省略「ー」去命中别的片假名词。
+
+    回归用例：リトルフレイム 曾被拆成 リ(リー) + トル(トール) + フレイ + ム(ムー)。
+    """
+    matcher = Matcher(
+        characters=[
+            {"canonical": "リー", "target": "李", "aliases": []},
+            {"canonical": "トール", "target": "索尔", "aliases": []},
+            {"canonical": "フレイ", "target": "弗雷", "aliases": []},
+            {"canonical": "ムー", "target": "姆", "aliases": []},
+        ],
+        terms=[],
+    )
+    assert matcher.match("リトルフレイム") == []
+    assert [item["src"] for item in matcher.match("ムー")] == ["ムー"]
+    assert [item["src"] for item in matcher.match("トール")] == ["トール"]
+    assert [item["src"] for item in matcher.match("リー")] == ["リー"]
+    assert [item["src"] for item in matcher.match("フレイ")] == ["フレイ"]
+
+
 def test_alias_carries_related_character_without_self_reference(matcher: Matcher) -> None:
     matched = matcher.match("ケータ")
     assert matched[0]["kind"] == "alias"

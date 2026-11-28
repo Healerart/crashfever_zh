@@ -191,8 +191,7 @@ def _character_row(item: dict[str, Any]) -> dict[str, Any]:
         "alias_count": len(item.get("aliases") or []),
         "ambiguous": bool(item.get("ambiguous")),
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
-        "note": clean_text(item.get("note")),
-        # 翻译备注：前端词库卡片需要回显，且只注入翻译流程、不展示给人工备注区。
+        # 翻译备注：前端词库卡片需要回显，且只注入翻译流程。
         "translation_note": translation_note_of(item),
         "row_id": f"角色::{clean_text(item.get('canonical'))}",
     }
@@ -209,8 +208,7 @@ def _term_row(item: dict[str, Any]) -> dict[str, Any]:
         "alias_count": 0,
         "ambiguous": bool(item.get("ambiguous")),
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
-        "note": clean_text(item.get("note")),
-        # 翻译备注：前端词库卡片需要回显，且只注入翻译流程、不展示给人工备注区。
+        # 翻译备注：前端词库卡片需要回显，且只注入翻译流程。
         "translation_note": translation_note_of(item),
         "row_id": f"{domain}::{clean_text(item.get('src'))}",
     }
@@ -226,7 +224,7 @@ def list_release_items(
     release = load_release(root)
     rows = [_character_row(item) for item in release["characters"]]
     rows.extend(_term_row(item) for item in release["terms"])
-    if category in CATEGORIES:
+    if category and category != "全部" and category in CATEGORIES:
         rows = [row for row in rows if row["category"] == category]
     needle = clean_text(keyword).casefold()
     if needle:
@@ -235,7 +233,6 @@ def list_release_items(
             for row in rows
             if needle in str(row.get("src", "")).casefold()
             or needle in str(row.get("target", "")).casefold()
-            or needle in str(row.get("note", "")).casefold()
             or any(
                 needle in str(alias.get("src", "")).casefold()
                 or needle in str(alias.get("target", "")).casefold()
@@ -379,7 +376,6 @@ def save_release_character(
                 "ambiguous_reason": item.get(
                     "ambiguous_reason", source_item.get("ambiguous_reason")
                 ),
-                "note": item.get("note", source_item.get("note")),
                 "translation_note": translation_note_of(item)
                 or translation_note_of(source_item),
             }
@@ -471,7 +467,6 @@ def save_release_term(
                 "ambiguous_reason": item.get(
                     "ambiguous_reason", merged_source.get("ambiguous_reason")
                 ),
-                "note": item.get("note", merged_source.get("note", "")),
                 "translation_note": translation_note_of(item)
                 or translation_note_of(merged_source),
             }
@@ -805,7 +800,7 @@ def append_candidates(
                 list(candidate.get("related") or []),
                 src,
             )
-            for field in ("target", "note", "alias_kind", "ambiguous_reason", "translation_note"):
+            for field in ("target", "alias_kind", "ambiguous_reason", "translation_note"):
                 if not existing.get(field) and candidate.get(field):
                     existing[field] = candidate[field]
             if candidate.get("ambiguous"):
@@ -873,7 +868,6 @@ _ALLOWED_UPDATE_FIELDS = {
     "alias_kind",
     "ambiguous",
     "ambiguous_reason",
-    "note",
     "translation_note",
     "status",
     "contexts",
@@ -1253,7 +1247,6 @@ def publish_release(
                         "aliases": [],
                         "ambiguous": item.get("ambiguous"),
                         "ambiguous_reason": item.get("ambiguous_reason"),
-                        "note": item.get("note"),
                         "translation_note": translation_note_of(item),
                     }
                 )
@@ -1328,7 +1321,6 @@ def publish_release(
                         "domain": category,
                         "ambiguous": item.get("ambiguous"),
                         "ambiguous_reason": item.get("ambiguous_reason"),
-                        "note": item.get("note"),
                         "translation_note": translation_note_of(item),
                     }
                 )

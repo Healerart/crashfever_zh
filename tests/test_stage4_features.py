@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import threading
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -105,13 +106,17 @@ def test_init_extract_task_by_directory(project_root: Path) -> None:
     assert result["task_name"] == "12_界面与引导"
     assert result["match_summary"]["approved_hits"] >= 3
     assert result["report_files"]["json"] and Path(result["report_files"]["json"]).is_file()
-    assert Path(result["report_files"]["md"]).is_file()
+    assert "md" not in result["report_files"]
+    assert not list((project_root / "output" / "checkups").glob("*.md"))
 
     report = tasks.get_task_report(result["task_id"], fmt="json", root=project_root)
     assert report["report"]["kind"] == "extract"
     assert report["report"]["approved_terms"]
-    md = tasks.get_task_report(result["task_id"], fmt="md", root=project_root)
-    assert "已批准术语命中" in md["content"]
+    documents = report["report"]["documents"]
+    assert documents and any("ケーター" in item["text"] for item in documents)
+    assert all(item.get("source_file") for item in documents)
+    with pytest.raises(ValueError, match="仅提供 JSON"):
+        tasks.get_task_report(result["task_id"], fmt="md", root=project_root)
 
     listing = tasks.list_extract_tasks(project_root)
     row = next(item for item in listing["tasks"] if item["task_id"] == result["task_id"])
@@ -121,10 +126,29 @@ def test_init_extract_task_by_directory(project_root: Path) -> None:
 
     detail = tasks.get_extract_task(result["task_id"], project_root)
     assert detail["document_name"] == "12_界面与引导"
-    assert detail["report_files"]["md"]
+    assert "md" not in detail["report_files"]
 
     tree = importer.list_inbox_tree(target="to_extract", subdir="12_界面与引导", root=project_root)
     assert all(row["existing_task_id"] == result["task_id"] for row in tree["to_extract"]["files"])
+
+
+def test_open_report_folder_opens_checkups_dir(project_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _write(project_root / "input" / "to_extract" / "open_folder.txt", "ケーターが来た。\n")
+    result = tasks.init_extract_task(source_files="open_folder.txt", root=project_root)
+    opened: list[Path] = []
+    monkeypatch.setattr(tasks, "_launch_folder", lambda folder: opened.append(folder))
+    response = tasks.open_report_folder(result["task_id"], root=project_root)
+    assert response["ok"] is True
+    assert Path(response["path"]) == paths.checkups_dir(project_root)
+    assert opened == [paths.checkups_dir(project_root)]
+
+
+def test_release_category_all_returns_every_category(project_root: Path) -> None:
+    all_items = store.list_release_items(category="全部", root=project_root)
+    character_items = store.list_release_items(category="角色", root=project_root)
+    assert all_items["total"] == 4
+    assert character_items["total"] == 2
+    assert {row["category"] for row in all_items["items"]} == {"角色", "机制"}
 
 
 def test_init_translate_task_reports_and_skeleton(project_root: Path) -> None:
@@ -159,6 +183,8 @@ def test_init_translate_task_reports_and_skeleton(project_root: Path) -> None:
     assert report["report"]["staging_terms"] == []
     targets = {row["target"] for row in report["report"]["approved_terms"]}
     assert "炸弹" in targets and "草稿里的炸弹" not in targets
+    documents = report["report"]["documents"]
+    assert documents and any("ケーター" in item["text"] for item in documents)
 
     row = tasks.get_translate_task(result["task_id"], project_root)
     assert row["report_files"]["json"]
@@ -181,7 +207,6 @@ def test_translation_note_schema_and_store(project_root: Path) -> None:
             "src": "テスト",
             "target": "测试",
             "domain": "机制",
-            "note": "人工备注XYZ",
             "translation_note": "译注ABC",
         },
         root=project_root,
@@ -190,14 +215,13 @@ def test_translation_note_schema_and_store(project_root: Path) -> None:
         item for item in store.load_release(project_root)["terms"] if item["src"] == "テスト"
     )
     assert term["translation_note"] == "译注ABC"
-    assert term["note"] == "人工备注XYZ"
+    assert "note" not in term
 
     store.save_release_character(
         {
             "canonical": "テストキャラ",
             "target": "测试角色",
             "translation_note": "角色译注",
-            "note": "角色人工备注",
         },
         root=project_root,
     )
@@ -207,6 +231,7 @@ def test_translation_note_schema_and_store(project_root: Path) -> None:
         if item["canonical"] == "テストキャラ"
     )
     assert character["translation_note"] == "角色译注"
+    assert "note" not in character
 
 
 def test_matcher_constraints_use_translation_note_only(project_root: Path) -> None:
@@ -215,7 +240,6 @@ def test_matcher_constraints_use_translation_note_only(project_root: Path) -> No
             "src": "テスト",
             "target": "测试",
             "domain": "机制",
-            "note": "人工备注XYZ",
             "translation_note": "译注ABC",
         },
         root=project_root,
@@ -223,9 +247,9 @@ def test_matcher_constraints_use_translation_note_only(project_root: Path) -> No
     matcher = Matcher.load(project_root)
     matches = matcher.match("テストを使う")
     assert matches and matches[0]["translation_note"] == "译注ABC"
+    assert "note" not in matches[0]
     text = format_constraints(matches)
     assert "翻译备注：译注ABC" in text
-    assert "人工备注XYZ" not in text
 
 
 def test_importer_header_translation_note(project_root: Path) -> None:
@@ -486,11 +510,11 @@ def test_http_routes_stage4(running_server, project_root: Path) -> None:
     assert report["ok"] is True
     assert report["report"]["kind"] == "translate"
 
-    with urllib.request.urlopen(
-        base + f"/api/tasks/{task_id}/report?format=md&download=1", timeout=10
-    ) as response:
-        body = response.read().decode("utf-8")
-        assert "命中报告" in body
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        urllib.request.urlopen(
+            base + f"/api/tasks/{task_id}/report?format=md&download=1", timeout=10
+        )
+    assert exc.value.code == 400
 
     git_state = _get(base, "/api/git/status")
     assert git_state["ok"] is True
@@ -510,6 +534,9 @@ def test_app_html_stage4b_features() -> None:
     assert "autoSizeTextarea" in html
     assert "overflow:hidden" in html.replace(" ", "")
     assert "translation_note" in html
+    assert 'data-rel-cat="全部"' in html
+    assert "task-open-folder" in html
+    assert "⬇ JSON" not in html
     assert "/api/inbox/tree" in html
     assert "/api/tasks/extract/init" in html
     assert "/api/tasks/translate/init" in html

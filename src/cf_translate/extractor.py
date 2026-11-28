@@ -2,7 +2,8 @@
 
 AI 只输出 ``src`` / ``tgt`` / ``category``（以及可选的
 ``related_characters`` / ``ambiguous_reason``）；``contexts`` 一律由本模块
-从原文切块中自动抓取真实原句，模型抄写的语境与 note 会被丢弃。
+从原文切块中自动抓取真实原句。提示词已明确禁止模型输出 ``contexts`` /
+``note``；下面的过滤只用于防御模型越界多输出旧字段，并不表示提示词要求这些字段。
 """
 
 from __future__ import annotations
@@ -247,7 +248,7 @@ def render_extraction_prompt(
 
 
 def _drop_model_meta(item: dict[str, Any]) -> dict[str, Any]:
-    """极简契约：丢弃模型输出的 contexts / note，保留其余字段。"""
+    """防御性清理：提示词禁止 contexts/note，若模型越界返回这些键则丢弃。"""
     cleaned = {
         key: value
         for key, value in item.items()
@@ -322,7 +323,8 @@ def detect_unlisted_candidates(
             ):
                 continue
             counter[surface] += 1
-            samples.setdefault(surface, source[:120])
+            contexts = extract_contexts_for_source(surface, source, max_items=1)
+            samples.setdefault(surface, contexts[0] if contexts else source[:120])
     rows: list[dict[str, Any]] = []
     for surface, count in counter.most_common():
         if count < max(2, int(min_freq)):

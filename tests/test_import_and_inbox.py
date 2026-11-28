@@ -69,12 +69,11 @@ def test_import_json_full_package(running_server, project_root: Path) -> None:
             {
                 "canonical": "ギル",
                 "target": "吉尔",
-                "note": "骑士团长",
                 "aliases": [{"src": "ギル", "target": "吉尔", "kind": "简称"}],
             }
         ],
         "terms": [
-            {"src": "オーバードライブ", "target": "超载", "domain": "机制", "note": ""},
+            {"src": "オーバードライブ", "target": "超载", "domain": "机制"},
             {"src": "カラーゲイン", "target": "色珠恢复", "domain": "专名"},
         ],
     }
@@ -101,8 +100,8 @@ def test_import_json_terms_array_keeps_ambiguous_fields(running_server) -> None:
     data = import_terms(
         base,
         [
-            {"src": "ブレイク", "target": "破坏", "domain": "机制", "note": "通用"},
-            {"src": "ラー", "target": "拉", "domain": "机制", "ambiguous": True, "ambiguous_reason": "神名 / 拉面", "note": "两名"},
+            {"src": "ブレイク", "target": "破坏", "domain": "机制"},
+            {"src": "ラー", "target": "拉", "domain": "机制", "ambiguous": True, "ambiguous_reason": "神名 / 拉面"},
         ],
         dry_run=False,
     )
@@ -111,21 +110,22 @@ def test_import_json_terms_array_keeps_ambiguous_fields(running_server) -> None:
     plain = next(item for item in items if item["src"] == "ブレイク")
     ambiguous = next(item for item in items if item["src"] == "ラー")
     assert plain["ambiguous"] is False and plain["ambiguous_reason"] == ""
-    assert plain["note"] == "通用"
+    assert "note" not in plain
     assert ambiguous["ambiguous"] is True
     assert ambiguous["ambiguous_reason"] == "神名 / 拉面"
 
 
 def test_import_csv_with_chinese_headers(running_server) -> None:
     _, base = running_server
-    text = "原文,译文,分类,备注,多义,消歧指引,关联角色\n\"ボム,爆弾\",炸弹,机制,连携用,否,,,\nギル,吉尔,角色,团长,否,,ギルガメッシュ\n"
+    text = "原文,译文,分类,翻译备注,多义,消歧指引,关联角色\n\"ボム,爆弾\",炸弹,机制,连携用,否,,,\nギル,吉尔,角色,团长,否,,ギルガメッシュ\n"
     data = import_terms(base, text, dry_run=False)
     assert data["format"] in {"csv", "tsv"}
     assert data["added"] + data["aliases_added"] == 2
     items = get_json(base, "/api/staging?status=")["items"]
     bom = next(item for item in items if "ボム" in item["src"])
     assert bom["src"] == "ボム,爆弾"
-    assert bom["note"] == "连携用"
+    assert bom["translation_note"] == "连携用"
+    assert "note" not in bom
     character = next(item for item in items if item["src"] == "ギル")
     assert character["category"] == "角色"
     assert "ギルガメッシュ" in (character.get("related") or [character.get("related_character", "")])
@@ -133,7 +133,7 @@ def test_import_csv_with_chinese_headers(running_server) -> None:
 
 def test_import_tsv_with_english_headers(running_server) -> None:
     _, base = running_server
-    text = "source\ttarget\tcategory\tnote\nドロップ\t掉落\t机制\t道具\nヌルポン\t努尔蓬\t专名\t\n"
+    text = "source\ttarget\tcategory\ttranslation_note\nドロップ\t掉落\t机制\t道具\nヌルポン\t努尔蓬\t专名\t\n"
     data = import_terms(base, text, dry_run=False)
     assert data["format"] == "tsv"
     assert data["added"] == 2
@@ -176,7 +176,7 @@ def test_import_release_store_writes_terms_json(running_server, project_root: Pa
     _, base = running_server
     data = import_terms(
         base,
-        [{"src": "プロテクトブレイク", "target": "护盾破坏", "domain": "机制", "note": "护盾"}],
+        [{"src": "プロテクトブレイク", "target": "护盾破坏", "domain": "机制", "translation_note": "护盾"}],
         target_store="release",
         dry_run=False,
     )
@@ -191,7 +191,7 @@ def test_import_release_store_writes_terms_json(running_server, project_root: Pa
 
 def test_conflict_modes_skip_merge_overwrite(running_server, project_root: Path) -> None:
     _, base = running_server
-    original = {"src": "ボム", "target": "炸弹", "domain": "机制", "note": "旧备注"}
+    original = {"src": "ボム", "target": "炸弹", "domain": "机制", "translation_note": "旧译注"}
     import_terms(base, [original], target_store="release", conflict_mode="merge", dry_run=False)
 
     def current() -> dict:
@@ -200,7 +200,7 @@ def test_conflict_modes_skip_merge_overwrite(running_server, project_root: Path)
 
     skipped = import_terms(
         base,
-        [{"src": "ボム", "target": "爆弾", "domain": "机制", "note": "新备注"}],
+        [{"src": "ボム", "target": "爆弾", "domain": "机制", "translation_note": "新译注"}],
         target_store="release",
         conflict_mode="skip",
         dry_run=False,
@@ -210,32 +210,32 @@ def test_conflict_modes_skip_merge_overwrite(running_server, project_root: Path)
 
     merged = import_terms(
         base,
-        [{"src": "ボム", "target": "爆弾", "domain": "机制", "note": ""}],
+        [{"src": "ボム", "target": "爆弾", "domain": "机制", "translation_note": ""}],
         target_store="release",
         conflict_mode="merge",
         dry_run=False,
     )
     assert merged["updated"] == 0 and merged["skipped"] == 1
     assert current()["target"] == "炸弹"
-    assert current()["note"] == "旧备注"
+    assert current()["translation_note"] == "旧译注"
 
-    empty_note = dict(current(), note="")
+    empty_note = dict(current(), translation_note="")
     (project_root / "data" / "release" / "terms.json").write_text(
         json.dumps([empty_note], ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     filled = import_terms(
         base,
-        [{"src": "ボム", "target": "炸弹", "domain": "机制", "note": "补空"}],
+        [{"src": "ボム", "target": "炸弹", "domain": "机制", "translation_note": "补空"}],
         target_store="release",
         conflict_mode="merge",
         dry_run=False,
     )
     assert filled["updated"] == 1
-    assert current()["note"] == "补空"
+    assert current()["translation_note"] == "补空"
 
     overwritten = import_terms(
         base,
-        [{"src": "ボム", "target": "爆弾", "domain": "专名", "note": "覆盖"}],
+        [{"src": "ボム", "target": "爆弾", "domain": "专名", "translation_note": "覆盖"}],
         target_store="release",
         conflict_mode="overwrite",
         dry_run=False,
@@ -243,7 +243,7 @@ def test_conflict_modes_skip_merge_overwrite(running_server, project_root: Path)
     assert overwritten["updated"] == 1
     assert current()["target"] == "爆弾"
     assert current()["domain"] == "专名"
-    assert current()["note"] == "覆盖"
+    assert current()["translation_note"] == "覆盖"
 
 
 def test_import_rejects_bad_parameters(running_server) -> None:
@@ -336,12 +336,12 @@ def test_release_terms_never_fill_ambiguous_reason_when_not_ambiguous() -> None:
     assert ambiguous, "多义术语应保留其消歧说明"
 
 
-def test_release_terms_keep_note_src_target_domain() -> None:
+def test_release_terms_keep_src_target_domain_without_note() -> None:
     terms = json.loads((REPO_ROOT / "data" / "release" / "terms.json").read_text(encoding="utf-8"))
     for item in terms:
         assert item.get("src"), f"缺 src：{item}"
         assert item.get("target") is not None
-        assert "note" in item
+        assert "note" not in item
         assert item.get("domain") in {"机制", "专名", None, ""}
 
 

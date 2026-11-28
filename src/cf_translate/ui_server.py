@@ -16,6 +16,7 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import importer, git_sync, store, tasks
+from .locks import mcp_write_lock
 from .paths import (
     ensure_project_layout,
     get_project_root,
@@ -123,7 +124,8 @@ class ApiHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         try:
-            self._route_post(urlparse(self.path).path)
+            with mcp_write_lock(self.root):
+                self._route_post(urlparse(self.path).path)
         except Exception as error:  # noqa: BLE001
             status = self._error_status(error)
             self._json({"ok": False, "error": str(error), "status": status}, status)
@@ -225,6 +227,12 @@ class ApiHandler(BaseHTTPRequestHandler):
                     "translate": translate,
                 }
             )
+            return
+        if path.startswith("/api/tasks/") and path.endswith("/open-folder"):
+            task_id = unquote(path[len("/api/tasks/") : -len("/open-folder")].strip("/"))
+            if not task_id:
+                raise ApiError(404, "缺少 task_id")
+            self._json(tasks.open_report_folder(task_id, self.root))
             return
         if path.startswith("/api/tasks/") and path.endswith("/report"):
             task_id = unquote(path[len("/api/tasks/") : -len("/report")].strip("/"))

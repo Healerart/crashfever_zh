@@ -138,7 +138,7 @@ code,.mono{font-family:var(--mono)}
 .sel:focus,.inp:focus,.textarea:focus{outline:none;border-color:rgba(129,140,248,.6);box-shadow:0 0 0 3px rgba(129,140,248,.12)}
 .textarea{line-height:1.6;min-height:64px}
 /* 全部输入栏默认展开自动换行、绝不出现滚动条（高度由 JS autoSizeTextarea 撑满真实内容）。 */
-.textarea,.prompt-editor,.tgt-input,.note-textarea,.trans-note-textarea,.amb-reason,.sg-textarea,#termPaste{
+.textarea,.prompt-editor,.tgt-input,.trans-note-textarea,.amb-reason,.sg-textarea,#termPaste{
   white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow:hidden;resize:none;
 }
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -324,9 +324,6 @@ code,.mono{font-family:var(--mono)}
 .alias-tray-row .inp{flex:1;min-width:0}
 .alias-tray-row .sel{width:74px;flex:0 0 auto}
 .tray-actions{display:flex;gap:6px;justify-content:flex-end}
-.note-hidden{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px dashed rgba(148,163,184,.22);border-radius:8px;color:var(--faint);font-size:10.5px;cursor:pointer;background:transparent;width:100%;text-align:left}
-.note-hidden:hover{color:var(--muted);border-color:rgba(148,163,184,.36)}
-.note-textarea{font-size:11.5px;min-height:58px}
 .ctx-toggle{display:flex;align-items:center;gap:6px;width:100%;padding:4px 2px;border:0;background:transparent;color:var(--faint);font-size:10.5px;cursor:pointer;text-align:left}
 .ctx-toggle:hover{color:#c7d2fe}
 .ctx-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
@@ -532,7 +529,7 @@ code,.mono{font-family:var(--mono)}
 .modal-title{font-size:13.5px;font-weight:650;display:flex;align-items:center;gap:8px}
 .modal-close{border:0;background:transparent;color:var(--faint);font-size:16px;cursor:pointer;line-height:1;padding:4px}
 .modal-close:hover{color:var(--text)}
-.modal-body{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.modal-body{padding:14px 16px;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:12px}
 .modal-foot{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
 .modal-foot .grow{flex:1}
 .dz{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:20px 14px;border:1.5px dashed rgba(148,163,184,.28);border-radius:11px;background:rgba(255,255,255,.016);cursor:pointer;transition:.16s;text-align:center}
@@ -617,13 +614,16 @@ code,.mono{font-family:var(--mono)}
 .report-kpi .l{font-size:9.5px;color:var(--faint)}
 .report-path{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.18);padding:8px 10px;font-size:10.5px;color:var(--muted)}
 .report-path .p{flex:1;min-width:0;font-family:var(--mono);font-size:10px;word-break:break-all;color:#a5b4fc}
-.report-table-wrap{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:9px}
+.report-table-wrap{overflow:visible;border:1px solid var(--line);border-radius:9px}
 .report-table{width:100%;border-collapse:collapse;font-size:10.5px}
 .report-table th{position:sticky;top:0;background:#182030;color:var(--faint);font-weight:500;text-align:left;padding:5px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
 .report-table td{padding:4px 7px;border-bottom:1px solid rgba(148,163,184,.07);color:#c3cee2;vertical-align:top}
 .report-table td.num{font-family:var(--mono);color:#c7d2fe;white-space:nowrap}
 .report-table td.note{max-width:240px;white-space:pre-wrap;word-break:break-word;color:#7dd3fc}
 .report-count{font-size:10px;color:var(--faint);margin-top:4px}
+.report-doc{margin-bottom:8px}
+.report-doc-head{font-size:10px;color:#a5b4fc;font-family:var(--mono);margin:0 0 4px;word-break:break-all}
+.report-doc-text{white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:10.5px;line-height:1.65;color:#c3cee2;margin:0;padding:10px;overflow:visible;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.18)}
 
 /* ---------- sync & status ---------- */
 .sync-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
@@ -663,7 +663,7 @@ code,.mono{font-family:var(--mono)}
 .api-item .btn{font-size:9.5px;padding:2px 6px}
 .api-json{margin:4px 0 0;max-height:280px;overflow:auto;background:#080c14;border:1px solid rgba(148,163,184,.16);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:10px;line-height:1.55;color:#b9c8dd;white-space:pre-wrap;word-break:break-word}
 
-/* ---------- translation note（专供翻译流程看，与人工备注分离） ---------- */
+/* ---------- translation note（专供翻译流程看） ---------- */
 .trans-note-box{border-left:3px solid rgba(34,211,238,.65);background:linear-gradient(90deg,rgba(34,211,238,.09),rgba(129,140,248,.03));border-radius:0 9px 9px 0;padding:8px 10px}
 .trans-note-box .f-label{color:#7dd3fc;display:flex;align-items:center;gap:6px;margin-bottom:5px}
 .trans-note-box .f-label em{font-style:normal;font-size:9px;padding:1px 6px;border-radius:99px;border:1px solid rgba(34,211,238,.4);background:rgba(34,211,238,.12);color:#a5f3fc;letter-spacing:0}
@@ -673,7 +673,6 @@ code,.mono{font-family:var(--mono)}
 .trans-note-hidden:hover{background:rgba(34,211,238,.09);border-color:rgba(34,211,238,.5)}
 .trans-note-hidden .tn-note{color:var(--faint)}
 .tn-hint{font-size:9.5px;color:var(--faint);margin-top:4px;line-height:1.5}
-.note-hidden .nh-note{color:var(--faint)}
 
 /* ---------- animations / responsive ---------- */
 @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -872,7 +871,6 @@ code,.mono{font-family:var(--mono)}
           </label>
           <label class="field"><span>日文原词 / 原文</span><input class="inp" id="stAddSrc" placeholder="例：ボム"></label>
           <label class="field"><span>中文译名</span><input class="inp" id="stAddTarget" placeholder="可留空，审定后补"></label>
-          <label class="field wide"><span>📝 人工备注（仅人工查看，可选）</span><input class="inp" id="stAddNote" placeholder="译名依据、语气、禁用译法…"></label>
           <label class="field wide"><span>🎯 翻译备注（注入翻译流程，可选）</span><input class="inp" id="stAddTransNote" placeholder="给模型看的提示，例：技能场景统一译作「洞察」；不加敬称"></label>
         </div>
         <div class="form-actions">
@@ -919,6 +917,7 @@ code,.mono{font-family:var(--mono)}
       </div>
       <div class="term-toolbar">
         <div class="seg-switch" role="group" aria-label="词库分类">
+          <button class="seg-btn" type="button" data-rel-cat="全部">全部</button>
           <button class="seg-btn on" type="button" data-rel-cat="角色">角色库</button>
           <button class="seg-btn" type="button" data-rel-cat="机制">机制库</button>
           <button class="seg-btn" type="button" data-rel-cat="专名">专名库</button>
@@ -1234,8 +1233,8 @@ code,.mono{font-family:var(--mono)}
       </div>
       <div class="file-chips" id="termFiles"></div>
       <label class="field">
-        <span>或粘贴多行 Excel / CSV 文本（每行：原文 [Tab/逗号] 译名 [Tab] 分类 [Tab] 人工备注 [Tab] 翻译备注）</span>
-        <textarea class="textarea" id="termPaste" placeholder="カラーゲイン	色珠恢复	机制	数值类	技能场景不加敬称&#10;クロックダウン	Count 减少	机制		注入翻译：保持英文 Count"></textarea>
+        <span>或粘贴多行 Excel / CSV 文本（每行：原文 [Tab/逗号] 译名 [Tab] 分类 [Tab] 翻译备注）</span>
+        <textarea class="textarea" id="termPaste" placeholder="カラーゲイン	色珠恢复	机制	技能场景不加敬称&#10;クロックダウン	Count 减少	机制	注入翻译：保持英文 Count"></textarea>
       </label>
       <div class="form-row">
         <label class="field"><span>目标库</span>
@@ -1328,7 +1327,7 @@ code,.mono{font-family:var(--mono)}
       <div class="empty compact">正在读取命中报告…</div>
     </div>
     <div class="modal-foot">
-      <span class="hint" id="reportHint">报告来源：output/checkups/</span>
+      <span class="hint" id="reportHint">报告来源：output/checkups/ · 仅 JSON</span>
       <span class="grow"></span>
       <span class="muted tiny" id="reportTaskId"></span>
       <button class="btn ghost" type="button" data-act="close-modal" data-modal="reportModal">关闭</button>
@@ -1988,11 +1987,15 @@ function taskCardHtml(row) {
   if (row.kind === 'extract') {
     meta = '<span>原稿 <b>' + fmt((row.source_files || []).length) + '</b> 份</span>' +
       '<span>分块 <b>' + fmt(row.total_chunks) + '</b></span>' +
+      (p.claimed ? '<span>领取中 <b>' + fmt(p.claimed) + '</b></span>' : '') +
       '<span>候选 <b>' + fmt(row.candidate_total) + '</b> 条</span>' +
       '<span>完成 <b>' + fmt(p.done) + '</b> / ' + fmt(p.total) + '</span>' +
       '<span>已批准命中 <b>' + fmt(ms.approved_unique) + '</b> 词 / <b>' + fmt(ms.approved_hits) + '</b> 次</span>' +
       '<span>已提炼草稿命中 <b>' + fmt(ms.staging_unique) + '</b> 词 / <b>' + fmt(ms.staging_hits) + '</b> 次</span>' +
-      '<span>未收录 <b>' + fmt(ms.unlisted_count) + '</b> 词</span>';
+      '<span>未收录 <b>' + fmt(ms.unlisted_count) + '</b> 词</span>' +
+      (row.translate_copy && (row.translate_copy.copied || []).length
+        ? '<span>已复制翻译 <b>' + fmt(row.translate_copy.copied.length) + '</b></span>'
+        : '');
   } else {
     meta = '<span>场景 <b>' + esc(row.scene || '—') + '</b></span>' +
       '<span>分组 <b>' + fmt(row.group_count) + '</b></span>' +
@@ -2000,7 +2003,6 @@ function taskCardHtml(row) {
       '<span>已译 <b>' + fmt(p.translated_count) + '</b> · 已确认 <b>' + fmt(p.confirmed_count) + '</b></span>' +
       '<span>已批准命中 <b>' + fmt(row.approved_unique != null ? row.approved_unique : ms.approved_unique) + '</b> 词 / <b>' + fmt(row.approved_hits != null ? row.approved_hits : ms.approved_hits) + '</b> 次</span>';
   }
-  const tid = enc(row.task_id || '');
   return '<article class="task-card" data-status="' + esc(row.status) + '">' +
     '<div class="task-top">' +
       '<div style="min-width:0">' +
@@ -2016,8 +2018,7 @@ function taskCardHtml(row) {
     matrixHtml(row, det) +
     '<div class="task-actions">' +
       '<button class="btn sm" type="button" data-act="task-report" data-id="' + id + '">📄 查看命中报告</button>' +
-      '<a class="btn sm ghost" href="/api/tasks/' + tid + '/report?format=md&download=1" download>⬇ MD</a>' +
-      '<a class="btn sm ghost" href="/api/tasks/' + tid + '/report?format=json&download=1" download>⬇ JSON</a>' +
+      '<button class="btn sm ghost" type="button" data-act="task-open-folder" data-id="' + id + '">📂 打开文件夹</button>' +
       '<button class="btn sm" type="button" data-act="task-checkup" data-id="' + id + '">🔎 查看命中体检单</button>' +
       '<button class="btn sm" type="button" data-act="task-trans" data-id="' + id + '">📖 打开翻译对照</button>' +
       '<button class="btn sm danger" type="button" data-act="task-del" data-id="' + id + '">🗑️ 删除任务记录</button>' +
@@ -2227,13 +2228,22 @@ async function openReport(taskId) {
   const tid = enc(taskId);
   try {
     const d = await api('/api/tasks/' + tid + '/report?format=json');
-    renderReport(d, '/api/tasks/' + tid + '/report?format=md&download=1',
-      '/api/tasks/' + tid + '/report?format=json&download=1');
+    renderReport(d);
   } catch (e) {
     if (body) body.innerHTML = '<div class="empty">报告读取失败：' + esc(e.message) + '</div>';
     toast('命中报告读取失败：' + e.message, 'err');
   }
   autoSizeAll($('#reportModal'));
+}
+
+async function openReportFolder(taskId) {
+  if (!taskId) return;
+  try {
+    const res = await api('/api/tasks/' + enc(taskId) + '/open-folder');
+    toast(res.message || ('已打开：' + res.path), 'ok');
+  } catch (e) {
+    toast('打开文件夹失败：' + e.message, 'err');
+  }
 }
 
 function reportKpi(n, label) {
@@ -2244,7 +2254,7 @@ function flatPath(p) {
   return String(p || '').replace(/\\/g, '/');
 }
 
-function renderReport(d, mdHref, jsonHref) {
+function renderReport(d) {
   const body = $('#reportBody');
   if (!body) return;
   const rep = (d && d.report) || {};
@@ -2264,8 +2274,7 @@ function renderReport(d, mdHref, jsonHref) {
     '</div>');
 
   parts.push('<div class="report-path"><span>输出文件</span><span class="p">' + esc(pmap || '（未生成）') + '</span>' +
-    '<a class="btn sm ghost" href="' + esc(mdHref) + '" download>⬇ MD</a>' +
-    '<a class="btn sm ghost" href="' + esc(jsonHref) + '" download>⬇ JSON</a></div>');
+    '<button class="btn sm ghost" type="button" data-act="task-open-folder" data-id="' + esc(rep.task_id || d.task_id || '') + '">📂 打开文件夹</button></div>');
 
   parts.push('<div class="report-path" style="background:transparent;border-style:dashed"><span>' + esc(kindLabel) + '</span>' +
     '<span class="p" style="color:#dbe3f2">' + esc(rep.document_name || rep.task_name || rep.task_id || '') + '</span>' +
@@ -2273,6 +2282,21 @@ function renderReport(d, mdHref, jsonHref) {
 
   if ((rep.source_files || []).length) {
     parts.push('<div class="hint">原稿：' + esc(rep.source_files.join('、')) + '</div>');
+  }
+
+  const documents = (rep.documents || []).filter((doc) => String((doc && doc.text) || '').trim());
+  const docChars = documents.reduce((n, doc) => n + String(doc.text || '').length, 0);
+  parts.push('<div class="card-title" style="margin-top:4px"><h3 style="font-size:12px">原稿内容</h3>' +
+    '<span class="muted tiny">' + fmt(documents.length) + ' 段 · ' + fmt(docChars) + ' 字</span></div>');
+  if (!documents.length) {
+    parts.push('<div class="empty compact">报告中没有原稿内容。</div>');
+  } else {
+    documents.forEach((doc) => {
+      const head = [doc.source_file, doc.chunk_id].filter(Boolean).map((v) => esc(v)).join(' · ');
+      parts.push('<div class="report-doc">' +
+        (head ? '<div class="report-doc-head">' + head + '</div>' : '') +
+        '<pre class="report-doc-text">' + esc(doc.text || '') + '</pre></div>');
+    });
   }
 
   parts.push('<div class="card-title"><h3 style="font-size:12px">已批准术语命中（权威词库 data/release）</h3>' +
@@ -2321,7 +2345,7 @@ function renderReport(d, mdHref, jsonHref) {
   }
 
   parts.push('<div class="card-title" style="margin-top:4px"><h3 style="font-size:12px">高频未收录疑似新词</h3>' +
-    '<span class="muted tiny">建议补进草稿后重新提炼</span></div>');
+    '<span class="muted tiny">词库未收录 · 出现≥2次 · 建议补进草稿后重新提炼</span></div>');
   const unlisted = rep.unlisted || [];
   if (!unlisted.length) {
     parts.push('<div class="empty compact">没有高频未收录候选。</div>');
@@ -2665,7 +2689,7 @@ S.ui = S.ui || new Map();
 function uiFor(key) {
   let u = S.ui.get(key);
   if (!u) {
-    u = { editSrc: false, ctxOpen: false, noteOpen: false, transNoteOpen: false, aliasTray: false, aliasEdit: -1, mergeOpen: false };
+    u = { editSrc: false, ctxOpen: false, transNoteOpen: false, aliasTray: false, aliasEdit: -1, mergeOpen: false };
     S.ui.set(key, u);
   }
   return u;
@@ -2805,17 +2829,7 @@ function renderTermCard(seed, mode) {
     ctxZone += '</div>';
   }
 
-  const note = w.note == null ? '' : String(w.note);
-  let noteZone;
-  if (note || u.noteOpen) {
-    noteZone = '<div class="field"><span class="f-label">📝 人工备注 <em style="font-style:normal;font-size:9px;color:var(--faint);letter-spacing:0">仅人工查看</em></span>' +
-      '<textarea class="textarea note-textarea" data-field="note" placeholder="补充译名依据、语气、禁用译法…（不会注入翻译流程）">' +
-      esc(note) + '</textarea></div>';
-  } else {
-    noteZone = '<button class="note-hidden" type="button" data-act="open-note">📝 人工备注 <span class="nh-note">+ 仅供人工查看的说明…</span></button>';
-  }
-
-  /* 翻译备注：独立于人工备注，只注入翻译流程。空时折叠成紧凑触发条。 */
+  /* 只保留翻译备注：该字段会随术语表注入翻译流程。 */
   const tn = w.translation_note == null ? '' : String(w.translation_note);
   let transNoteZone;
   if (tn || u.transNoteOpen) {
@@ -2823,7 +2837,7 @@ function renderTermCard(seed, mode) {
       '<textarea class="textarea trans-note-textarea" data-field="translation_note" ' +
       'placeholder="给翻译模型看的提示，例：技能场景统一译作「洞察」；不加敬称；保留英文 Count">' +
       esc(tn) + '</textarea>' +
-      '<div class="tn-hint">随术语表注入翻译提示词，只影响正文翻译，不进入人工备注区。</div></div>';
+      '<div class="tn-hint">随术语表注入翻译提示词，只影响正文翻译。</div></div>';
   } else {
     transNoteZone = '<button class="trans-note-hidden" type="button" data-act="open-trans-note">🎯 翻译备注 <span class="tn-note">+ 添加给翻译流程看的提示…</span></button>';
   }
@@ -2864,7 +2878,7 @@ function renderTermCard(seed, mode) {
         '" placeholder="填写中文译名…" aria-label="中文译名">' +
       '<button class="save-btn' + (dirty ? ' on' : '') + '" type="button" data-act="save-card" title="保存本条改动">💾 保存</button>' +
     '</div></div>' +
-    relZone + aliasZone + ctxZone + noteZone + transNoteZone + ambZone + mergeZone + foot +
+    relZone + aliasZone + ctxZone + transNoteZone + ambZone + mergeZone + foot +
   '</article>';
 }
 
@@ -2945,7 +2959,6 @@ async function saveDraftCard(key) {
     category: w.category,
     src: w.src,
     target: w.target,
-    note: w.note || '',
     translation_note: w.translation_note || '',
     ambiguous: !!w.ambiguous,
     ambiguous_reason: w.ambiguous ? String(w.ambiguous_reason || '') : '',
@@ -2978,7 +2991,6 @@ async function saveReleaseCard(key) {
       aliases: Array.isArray(w.aliases) ? w.aliases : [],
       ambiguous: !!w.ambiguous,
       ambiguous_reason: w.ambiguous ? String(w.ambiguous_reason || '') : '',
-      note: w.note || '',
       translation_note: w.translation_note || ''
     };
   } else {
@@ -2989,7 +3001,6 @@ async function saveReleaseCard(key) {
       target: w.target || '',
       ambiguous: !!w.ambiguous,
       ambiguous_reason: w.ambiguous ? String(w.ambiguous_reason || '') : '',
-      note: w.note || '',
       translation_note: w.translation_note || ''
     };
   }
@@ -3092,20 +3103,18 @@ async function addStagingCandidate() {
   const category = $('#stAddCategory').value;
   const src = $('#stAddSrc').value.trim();
   const target = $('#stAddTarget').value.trim();
-  const note = $('#stAddNote').value.trim();
   const transNoteEl = $('#stAddTransNote');
   const translationNote = transNoteEl ? transNoteEl.value.trim() : '';
   if (!src) { toast('请填写日文原词', 'err'); $('#stAddSrc').focus(); return; }
   try {
     const res = await post('/api/staging/add', {
-      category: category, src: src, target: target, note: note,
+      category: category, src: src, target: target,
       translation_note: translationNote, status: 'pending'
     });
     const added = res.candidate || res;
     toast('已新增待确认草稿：' + (added.src || src), 'ok');
     $('#stAddSrc').value = '';
     $('#stAddTarget').value = '';
-    $('#stAddNote').value = '';
     if (transNoteEl) transNoteEl.value = '';
     $('#stAddPanel').hidden = true;
     await syncRevision();
@@ -3185,10 +3194,9 @@ function openRelAdd(kind) {
     fields.innerHTML =
       '<label class="field"><span>角色本名（canonical）</span><input class="inp" id="relAddSrc" placeholder="例：ケーター"></label>' +
       '<label class="field"><span>中文译名</span><input class="inp" id="relAddTarget" placeholder="例：凯特"></label>' +
-      '<label class="field"><span>📝 人工备注（仅人工查看，可选）</span><input class="inp" id="relAddNote" placeholder="口吻、设定依据…"></label>' +
       '<label class="field wide"><span>🎯 翻译备注（注入翻译流程，可选）</span><input class="inp" id="relAddTransNote" placeholder="给模型看的提示，例：语气冷淡、不加敬称"></label>';
   } else {
-    const cat = S.release.category === '角色' ? '专名' : S.release.category;
+    const cat = S.release.category === '机制' ? '机制' : '专名';
     $('#relAddTitle').textContent = '新增机制 / 专名';
     fields.innerHTML =
       '<label class="field"><span>分类</span><select class="sel" id="relAddCat">' +
@@ -3197,7 +3205,6 @@ function openRelAdd(kind) {
       '</select></label>' +
       '<label class="field"><span>日文原文</span><input class="inp" id="relAddSrc" placeholder="例：カラーゲイン"></label>' +
       '<label class="field"><span>中文译名</span><input class="inp" id="relAddTarget" placeholder="例：色珠恢复"></label>' +
-      '<label class="field wide"><span>📝 人工备注（仅人工查看，可选）</span><input class="inp" id="relAddNote" placeholder="触发条件、禁用译法…"></label>' +
       '<label class="field wide"><span>🎯 翻译备注（注入翻译流程，可选）</span><input class="inp" id="relAddTransNote" placeholder="例：数值场景译作「珠色增益」"></label>';
   }
   const first = fields.querySelector('input');
@@ -3208,16 +3215,15 @@ async function submitRelAdd() {
   const kind = $('#relAddTitle').textContent.indexOf('角色') >= 0 ? '角色' : 'term';
   const src = ($('#relAddSrc') && $('#relAddSrc').value || '').trim();
   const target = ($('#relAddTarget') && $('#relAddTarget').value || '').trim();
-  const note = ($('#relAddNote') && $('#relAddNote').value || '').trim();
   const transNote = ($('#relAddTransNote') && $('#relAddTransNote').value || '').trim();
   if (!src) { toast('请填写原文 / 本名', 'err'); return; }
   try {
     if (kind === '角色') {
-      await post('/api/release/save', { item: { category: '角色', canonical: src, target: target, note: note, translation_note: transNote } });
+      await post('/api/release/save', { item: { category: '角色', canonical: src, target: target, translation_note: transNote } });
       toast('已新增角色：' + src, 'ok');
     } else {
       const cat = $('#relAddCat') ? $('#relAddCat').value : '专名';
-      await post('/api/release/save', { item: { category: cat, src: src, target: target, note: note, translation_note: transNote } });
+      await post('/api/release/save', { item: { category: cat, src: src, target: target, translation_note: transNote } });
       toast('已新增 ' + cat + '：' + src, 'ok');
       if (S.release.category !== cat) { S.release.category = cat; S.release.page = 1; }
     }
@@ -3861,12 +3867,12 @@ const FLOW_NODES = {
   },
   chunk: {
     title: '切分与保护 · split / chunk',
-    desc: '自动识别原稿结构并按语义均衡切块，生成持久化的 ex_* 任务状态机，避免单次上下文过长。',
+    desc: '自动识别原稿结构并按语义均衡切块，生成持久化的 ext-* 任务状态机，避免单次上下文过长。',
     edges: ['extract_inbox>chunk', 'chunk>extract_ai']
   },
   extract_ai: {
     title: '术语提炼 · rules/term_extraction.txt',
-    desc: 'MCP 工具 next_extract_step 注入权威参考词表与当前块正文；模型只提交 5 字段精简 JSON，程序自动反查原文补齐真实语境。',
+    desc: 'MCP 工具 next_extract_step 注入权威参考词表与当前块正文；模型用 submit_extract_step 提交 5 字段精简 JSON，程序自动反查原文补齐真实语境。',
     promptKey: 'term_extraction',
     edges: ['chunk>extract_ai', 'guide>extract_ai', 'release>extract_ai', 'extract_ai>review']
   },
@@ -3902,7 +3908,7 @@ const FLOW_NODES = {
   },
   translate_ai: {
     title: '正文翻译 · rules/translation.txt',
-    desc: '按组注入文风总纲、剧情档案与当前组精准命中的权威术语表（含关联角色、多义提示），确保译文高度统一。',
+    desc: '按组注入文风总纲、剧情档案与当前组精准命中的权威术语表（含关联角色、多义提示），next_translate_step 取组、submit_translate_step 提交译文，确保译文高度统一。',
     promptKey: 'translation',
     edges: ['profile>translate_ai', 'guide>translate_ai', 'release>translate_ai', 'translate_ai>qa']
   },
@@ -4303,11 +4309,11 @@ async function runTermImport(dryRun) {
       }
       if (preview.length) {
         html += '<div class="table-wrap" style="margin-top:8px"><table class="table"><thead><tr>' +
-          '<th>动作</th><th>分类</th><th>原词</th><th>译名</th><th>人工备注 / 关联</th><th>🎯 翻译备注</th></tr></thead><tbody>' +
+          '<th>动作</th><th>分类</th><th>原词</th><th>译名</th><th>关联</th><th>🎯 翻译备注</th></tr></thead><tbody>' +
           preview.map((r) => {
             const actCls = 'act-' + (r.action || 'added');
             const actTxt = ({ added: '新增', updated: '更新', skipped: '跳过', merged: '合并' })[r.action] || r.action;
-            const extra = [r.note, (r.related || []).join('、'), (r.aliases || []).join('、')].filter(Boolean).join(' · ');
+            const extra = [(r.related || []).join('、'), (r.aliases || []).join('、')].filter(Boolean).join(' · ');
             return '<tr><td class="' + actCls + '">' + esc(actTxt) + '</td><td>' + esc(r.category) +
               '</td><td>' + esc(r.src) + '</td><td>' + esc(r.target || '—') + '</td><td>' + esc(extra || '—') +
               '</td><td style="color:#7dd3fc">' + esc(r.translation_note || '—') + '</td></tr>';
@@ -4469,13 +4475,6 @@ function handleCardAction(act, btn, card) {
     rerenderCard(key);
     return;
   }
-  if (act === 'open-note') {
-    u.noteOpen = true;
-    rerenderCard(key);
-    const ta = $('[data-card="' + key + '"] .note-textarea');
-    if (ta) ta.focus();
-    return;
-  }
   if (act === 'open-trans-note') {
     u.transNoteOpen = true;
     rerenderCard(key);
@@ -4625,7 +4624,7 @@ function bindEvents() {
 
     const card = btn.closest('[data-card]');
     if (card && [
-      'edit-src', 'save-card', 'del-card', 'set-cat', 'toggle-amb', 'open-note',
+      'edit-src', 'save-card', 'del-card', 'set-cat', 'toggle-amb',
       'open-trans-note', 'toggle-ctx', 'rel-del', 'alias-tray', 'alias-edit', 'alias-cancel',
       'alias-del', 'alias-confirm', 'merge', 'merge-cancel', 'merge-confirm'
     ].indexOf(act) >= 0) {
@@ -4645,6 +4644,7 @@ function bindEvents() {
           navigator.clipboard.writeText(btn.dataset.copy).then(() => toast('已复制：' + btn.dataset.copy, 'ok')).catch(() => {});
         }
         break;
+      case 'task-open-folder': openReportFolder(btn.dataset.id); break;
       case 'task-checkup': jumpToCheckup(btn.dataset.id); break;
       case 'task-trans': jumpToTranslationDoc(btn.dataset.id); break;
       case 'task-del': deleteTask(btn.dataset.id, btn); break;

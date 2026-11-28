@@ -30,7 +30,7 @@ PROMPTS: dict[str, dict[str, Any]] = {
         "path": "term_extraction.txt",
         "required": ["ref_glossary", "text"],
         "allowed": ["ref_glossary", "text"],
-        "mcp_tools": ["next_extract_step", "submit_extract_step"],
+        "mcp_tools": ["init_extract_task", "next_extract_step", "submit_extract_step"],
         "output_contract": {
             "kind": "array",
             "item_fields": {
@@ -48,7 +48,7 @@ PROMPTS: dict[str, dict[str, Any]] = {
         "path": "document_profile.txt",
         "required": ["chunk_text"],
         "allowed": ["chunk_text"],
-        "mcp_tools": ["submit_profile_step"],
+        "mcp_tools": ["next_translate_step", "submit_profile_step"],
         "output_contract": {
             "kind": "object",
             "fields": {
@@ -74,7 +74,7 @@ PROMPTS: dict[str, dict[str, Any]] = {
         "path": "translation.txt",
         "required": ["style_guide", "document_profile", "terms", "units_text"],
         "allowed": ["style_guide", "document_profile", "terms", "units_text"],
-        "mcp_tools": ["next_translate_step"],
+        "mcp_tools": ["next_translate_step", "submit_translate_step"],
         "output_contract": {
             "kind": "object",
             "fields": {"units": "[{unit_id, translation}]"},
@@ -86,7 +86,7 @@ PROMPTS: dict[str, dict[str, Any]] = {
         "path": "document_audit.txt",
         "required": ["document_profile", "style_guide", "units_text"],
         "allowed": ["document_profile", "style_guide", "units_text"],
-        "mcp_tools": ["submit_audit_step"],
+        "mcp_tools": ["next_translate_step", "submit_audit_step"],
         "output_contract": {
             "kind": "object",
             "fields": {"issues": "[{unit_id, severity, suggestion, reason}]"},
