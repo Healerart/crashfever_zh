@@ -21,13 +21,12 @@ from typing import Any, Iterable
 from . import store
 from .extractor import (
     candidates_from_payload,
-    detect_unlisted_candidates,
     normalize_extracted_items,
     read_rule,
     render_extraction_prompt,
     tolerant_json_loads,
 )
-from .grouping import plan_document_flow
+from .grouping import ANALYSIS_CHUNK_CHARS, build_analysis_chunks, plan_document_flow
 from .matcher import Matcher, format_constraints
 from .parser import extract_clean_chunks, parse_document
 from .paths import (
@@ -36,17 +35,27 @@ from .paths import (
     get_project_root,
     input_extract_dir,
     input_translate_dir,
+    staging_batches_dir,
     tasks_dir,
+    working_translations_dir,
 )
 from .prompt_registry import get_prompt_meta, record_injection, render_prompt
+from . import profile
+from .profiles import (
+    load_profile_cache,
+    register_task,
+    release_task,
+    save_profile_cache,
+    source_sha256,
+)
 from .qa import check_translation, hard_errors
-from .revision import bump_revision
+from .revision import bump_revision, current_revision
 from .schema import clean_text, now_iso, translation_note_of
-from .style import detect_scene, get_style_guide
+from .style import get_style_guide
 
 _TASK_LOCK = threading.RLock()
 TASK_KINDS = ("extract", "translate")
-TRANSLATE_PHASES = ("profiling", "translating", "auditing", "completed")
+TRANSLATE_PHASES = ("profiling", "translating", "completed")
 
 
 # ---------------------------------------------------------------- 基础存取
@@ -205,7 +214,6 @@ def _approved_hit_rows(texts: list[str], matcher: Matcher) -> list[dict[str, Any
                     "canonical": match.get("canonical") or "",
                     "character_target": match.get("character_target") or "",
                     "related_character": match.get("related_character") or "",
-                    "alias_kind": match.get("alias_kind") or "",
                     "ambiguous": bool(match.get("ambiguous")),
                     "ambiguous_reason": match.get("ambiguous_reason") or "",
                     "translation_note": match.get("translation_note") or "",
@@ -242,14 +250,12 @@ def _staging_hit_rows(texts: list[str], base: Path) -> list[dict[str, Any]]:
 def _match_summary(
     approved: list[dict[str, Any]],
     staging: list[dict[str, Any]],
-    unlisted: list[dict[str, Any]],
 ) -> dict[str, int]:
     return {
         "approved_unique": len(approved),
         "approved_hits": sum(int(row["count"]) for row in approved),
         "staging_unique": len(staging),
         "staging_hits": sum(int(row["count"]) for row in staging),
-        "unlisted_count": len(unlisted),
     }
 
 
@@ -285,7 +291,6 @@ def _build_extract_report(
     matcher = Matcher.load(base)
     approved = _approved_hit_rows(texts, matcher)
     staging = _staging_hit_rows(texts, base)
-    unlisted = detect_unlisted_candidates(texts, matcher)
     ambiguous = [
         {
             "src": row["src"],
@@ -321,12 +326,11 @@ def _build_extract_report(
         "source_files": task.get("source_files") or [],
         "documents": documents,
         "generated_at": now_iso(),
-        "match_summary": _match_summary(approved, staging, unlisted),
+        "match_summary": _match_summary(approved, staging),
         "approved_terms": approved,
         "staging_terms": staging,
         "ambiguous": ambiguous,
         "translation_notes": notes,
-        "unlisted": unlisted,
     }
 
 
@@ -335,7 +339,6 @@ def _build_translate_report(
 ) -> dict[str, Any]:
     matcher = Matcher.load(base)
     approved = _approved_hit_rows(texts, matcher)
-    unlisted = detect_unlisted_candidates(texts, matcher)
     ambiguous = [
         {
             "src": row["src"],
@@ -371,12 +374,11 @@ def _build_translate_report(
         "source_files": task.get("source_files") or [],
         "documents": documents,
         "generated_at": now_iso(),
-        "match_summary": _match_summary(approved, [], unlisted),
+        "match_summary": _match_summary(approved, []),
         "approved_terms": approved,
         "staging_terms": [],
         "ambiguous": ambiguous,
         "translation_notes": notes,
-        "unlisted": unlisted,
     }
 
 
@@ -395,7 +397,6 @@ def _ensure_translation_skeleton(task: dict[str, Any], base: Path) -> str:
             for unit in units
             if unit.get("unit_id")
         ],
-        scene=str(task.get("scene") or "auto"),
         source_file="、".join(task.get("source_files") or []),
         mode="replace",
         task_id=str(task.get("task_id") or ""),
@@ -406,7 +407,6 @@ def _ensure_translation_skeleton(task: dict[str, Any], base: Path) -> str:
                 "unit_ids": group.get("unit_ids") or [],
                 "unit_count": group.get("unit_count"),
                 "char_count": group.get("char_count"),
-                "scene": group.get("scene"),
             }
             for group in task.get("groups") or []
         ],
@@ -462,18 +462,34 @@ def get_task_report(
     }
 
 
-def _launch_folder(folder: Path) -> None:
-    """在系统文件管理器中打开目录；测试可 monkeypatch 此函数。"""
+def _launch_folder(folder: Path, select: Path | None = None) -> None:
+    """在系统文件管理器中打开目录；测试可 monkeypatch 此函数。
+
+    传入 ``select`` 时尝试选中该文件：
+    - Windows：``explorer /select,<file>`` 会在资源管理器里高亮该文件；
+      直接打开目录（``os.startfile``）无法高亮。
+    - macOS：``open -R <file>`` 等价于「在 Finder 中显示」。
+    - Linux：多数文件管理器不支持选中，退化为打开所在目录。
+    """
+    folder = Path(folder)
+    target = Path(select) if select else None
     if sys.platform.startswith("win"):
+        if target and target.exists():
+            # /select 需要反斜杠路径；用 Popen 避免阻塞。
+            subprocess.Popen(["explorer", f"/select,{target.resolve()}"])
+            return
         os.startfile(str(folder))  # type: ignore[attr-defined]
     elif sys.platform == "darwin":
+        if target and target.exists():
+            subprocess.Popen(["open", "-R", str(target)])
+            return
         subprocess.Popen(["open", str(folder)])
     else:
         subprocess.Popen(["xdg-open", str(folder)])
 
 
 def open_report_folder(task_id: str, root: str | Path | None = None) -> dict[str, Any]:
-    """打开任务 JSON 报告所在的 output/checkups 目录。"""
+    """打开任务 JSON 报告所在的 output/checkups 目录，并尽量选中该报告。"""
     base = get_project_root(root)
     report = get_task_report(task_id, root=base)
     path = Path(str(report.get("path") or "")).resolve()
@@ -481,11 +497,12 @@ def open_report_folder(task_id: str, root: str | Path | None = None) -> dict[str
     allowed = checkups_dir(base).resolve()
     if folder != allowed and allowed not in folder.parents:
         raise ValueError("报告路径不在 output/checkups 内")
-    _launch_folder(folder)
+    _launch_folder(folder, select=path if path.is_file() else None)
     return {
         "ok": True,
         "task_id": task_id,
         "path": str(folder),
+        "selected": str(path) if path.is_file() else "",
         "message": f"已在文件管理器中打开：{folder}",
     }
 
@@ -620,7 +637,12 @@ def init_extract_task(
     task_name: str = "",
     output_report: bool = True,
 ) -> dict[str, Any]:
-    """新建术语提炼任务：清洗 + 均衡切块 + 双层词库命中报告。"""
+    """按文件批量建任务：**一个文件一个任务**，任务之间完全隔离。
+
+    与 ``init_translate_task`` 一致：传目录时展开成目录内的每个文件，各自
+    独立建任务。多文件返回 ``tasks`` / ``task_ids``；单文件额外平铺首个任务
+    的字段，保持旧形状。
+    """
     base = get_project_root(root)
     ensure_project_layout(base)
     folder = input_extract_dir(base)
@@ -630,30 +652,61 @@ def init_extract_task(
         base,
         default_folder=folder if recursive else folder,
     )
-    derived_name = (
-        clean_text(task_name)
-        or directory_hint(source_files, folder)
-        or derive_document_name(files, folder)
-    )
+    if not files:
+        raise ValueError("未指定任何原文文件")
+    created = [
+        _init_single_extract_task(
+            path,
+            folder=folder,
+            base=base,
+            max_chunk_chars=max_chunk_chars,
+            task_name=task_name if len(files) == 1 else "",
+            output_report=output_report,
+        )
+        for path in files
+    ]
+    first = created[0]
+    payload: dict[str, Any] = {
+        "ok": True,
+        "task_count": len(created),
+        "tasks": created,
+        "task_ids": [item["task_id"] for item in created],
+        "revision": first["revision"],
+    }
+    if len(created) == 1:
+        payload.update({k: v for k, v in first.items() if k != "revision"})
+    return payload
+
+
+def _init_single_extract_task(
+    path: Path,
+    *,
+    folder: Path,
+    base: Path,
+    max_chunk_chars: int = 3000,
+    task_name: str = "",
+    output_report: bool = True,
+) -> dict[str, Any]:
+    """单个源文件建一个提炼任务；任务名默认取文件相对路径去扩展名。"""
+    relative = _rel_name(path, folder)
+    derived_name = clean_text(task_name) or relative.rsplit(".", 1)[0]
     matcher = Matcher.load(base)
     chunks: list[dict[str, Any]] = []
-    for path in files:
-        relative = _rel_name(path, folder)
-        for chunk in extract_clean_chunks(path, max_chunk_chars=max_chunk_chars):
-            chunk["source_doc"] = relative
-            chunk["reference_terms"] = _reference_rows(chunk["text"], matcher)
-            chunk["status"] = "pending"
-            chunk["submitted_at"] = ""
-            chunk["accepted"] = 0
-            chunk["merged"] = 0
-            chunk["rejected"] = 0
-            chunk["claim_token"] = ""
-            chunk["claimed_by"] = ""
-            chunk["claimed_at"] = ""
-            chunk["claim_expires_at"] = ""
-            chunks.append(chunk)
+    for chunk in extract_clean_chunks(path, max_chunk_chars=max_chunk_chars):
+        chunk["source_doc"] = relative
+        chunk["reference_terms"] = _reference_rows(chunk["text"], matcher)
+        chunk["status"] = "pending"
+        chunk["submitted_at"] = ""
+        chunk["accepted"] = 0
+        chunk["merged"] = 0
+        chunk["rejected"] = 0
+        chunk["claim_token"] = ""
+        chunk["claimed_by"] = ""
+        chunk["claimed_at"] = ""
+        chunk["claim_expires_at"] = ""
+        chunks.append(chunk)
     if not chunks:
-        raise ValueError("原文中没有可提炼的文本")
+        raise ValueError(f"原文中没有可提炼的文本：{relative}")
     for index, chunk in enumerate(chunks, start=1):
         chunk["chunk_id"] = f"chunk_{index:04d}"
     task = {
@@ -662,9 +715,9 @@ def init_extract_task(
         "status": "in_progress",
         "created_at": now_iso(),
         "updated_at": now_iso(),
-        "task_name": derived_name or "",
-        "document_name": derived_name or "",
-        "source_files": [_rel_name(path, folder) for path in files],
+        "task_name": derived_name,
+        "document_name": derived_name,
+        "source_files": [relative],
         "max_chunk_chars": int(max_chunk_chars),
         "chunks": chunks,
         "step_index": 0,
@@ -1079,70 +1132,18 @@ def submit_extract_step(
 
 
 def _profile_defaults() -> dict[str, Any]:
-    return {
-        "story_theme": "",
-        "narrative_focus": "",
-        "characters": [],
-        "relations": [],
-    }
-
-
-def _merge_text(existing: str, incoming: str) -> str:
-    old = clean_text(existing)
-    new = clean_text(incoming)
-    if not new:
-        return old
-    if not old or new in old:
-        return old or new
-    if old in new:
-        return new
-    return f"{old}；{new}"
+    return profile.empty_profile()
 
 
 def _merge_profile(
-    profile: dict[str, Any],
+    profile_doc: dict[str, Any],
     incoming: dict[str, Any],
 ) -> dict[str, Any]:
-    merged = {
-        "story_theme": _merge_text(profile.get("story_theme", ""), incoming.get("story_theme", "")),
-        "narrative_focus": _merge_text(
-            profile.get("narrative_focus", ""), incoming.get("narrative_focus", "")
-        ),
-        "characters": [],
-        "relations": [],
-    }
-    characters: dict[str, dict[str, Any]] = {}
-    for row in list(profile.get("characters") or []) + list(incoming.get("characters") or []):
-        if not isinstance(row, dict):
-            continue
-        name = clean_text(row.get("name"))
-        if not name:
-            continue
-        item = characters.setdefault(
-            name, {"name": name, "role": "", "speech": ""}
-        )
-        for field in ("role", "speech"):
-            value = clean_text(row.get(field))
-            if value:
-                item[field] = value
-    merged["characters"] = list(characters.values())
-    relations: dict[tuple[str, str], dict[str, Any]] = {}
-    for row in list(profile.get("relations") or []) + list(incoming.get("relations") or []):
-        if not isinstance(row, dict):
-            continue
-        source = clean_text(row.get("from") or row.get("source"))
-        target = clean_text(row.get("to") or row.get("target"))
-        if not source or not target:
-            continue
-        key = (source, target)
-        item = relations.setdefault(
-            key, {"from": source, "to": target, "relation": ""}
-        )
-        value = clean_text(row.get("relation") or row.get("description"))
-        if value:
-            item["relation"] = value
-    merged["relations"] = list(relations.values())
-    return merged
+    return profile.merge_profiles(profile_doc, incoming)
+
+
+def _format_known_profile(profile_doc: dict[str, Any] | None) -> str:
+    return profile.format_known_profile(profile_doc)
 
 
 def _normalize_translation_payload(payload: Any) -> list[dict[str, Any]]:
@@ -1200,7 +1201,6 @@ def _match_snapshot(
                         "category": match.get("category") or match.get("domain"),
                         "canonical": match.get("canonical", ""),
                         "related_character": match.get("related_character", ""),
-                        "alias_kind": match.get("alias_kind", ""),
                         "ambiguous": bool(match.get("ambiguous")),
                         "ambiguous_reason": match.get("ambiguous_reason", ""),
                         "translation_note": match.get("translation_note", ""),
@@ -1249,7 +1249,6 @@ def _match_snapshot(
             {
                 "group_id": group.get("group_id"),
                 "index": group.get("index"),
-                "scene": group.get("scene"),
                 "units": unit_rows,
             }
         )
@@ -1267,9 +1266,6 @@ def _match_snapshot(
             counts["专名"] += int(row["count"])
         else:
             counts["机制"] += int(row["count"])
-    unlisted = detect_unlisted_candidates(
-        [unit.get("source", "") for unit in units], matcher
-    )
     return {
         "terms": terms,
         "unique_count": len(terms),
@@ -1277,22 +1273,18 @@ def _match_snapshot(
         "category_counts": counts,
         "ambiguous": ambiguous,
         "groups": group_rows,
-        "unlisted": unlisted,
-        "unlisted_count": len(unlisted),
     }
 
 
 def _translate_progress(task: dict[str, Any]) -> dict[str, Any]:
     groups = task.get("groups") or []
+    analysis = task.get("analysis_chunks") or groups
     profile_enabled = bool(task.get("document_profile_enabled"))
-    audit_enabled = bool(task.get("audit_enabled"))
-    total = (len(groups) if profile_enabled else 0) + len(groups) + (1 if audit_enabled else 0)
+    total = (len(analysis) if profile_enabled else 0) + len(groups)
     done = 0
     if profile_enabled:
-        done += sum(1 for group in groups if group.get("profile_done"))
+        done += sum(1 for chunk in analysis if chunk.get("profile_done"))
     done += sum(1 for group in groups if group.get("translate_done"))
-    if audit_enabled and (task.get("audit") or {}).get("submitted_at"):
-        done += 1
     units = task.get("units") or []
     return {
         "total_steps": total,
@@ -1334,27 +1326,46 @@ def _groups_meta(task: dict[str, Any]) -> list[dict[str, Any]]:
             "unit_ids": group.get("unit_ids") or [],
             "unit_count": group.get("unit_count"),
             "char_count": group.get("char_count"),
-            "scene": group.get("scene"),
             "status": group.get("status", "pending"),
             "profile_done": bool(group.get("profile_done")),
             "translate_done": bool(group.get("translate_done")),
+            "claimed_by": group.get("claimed_by") or "",
+            "claim_expires_at": group.get("claim_expires_at") or "",
         }
         for group in task.get("groups") or []
     ]
 
 
+def _chunks_meta(task: dict[str, Any]) -> list[dict[str, Any]]:
+    """分析块元信息（不含正文，避免任务视图膨胀）。"""
+    return [
+        {
+            "chunk_id": chunk.get("chunk_id"),
+            "index": chunk.get("index"),
+            "unit_count": chunk.get("unit_count"),
+            "char_count": chunk.get("char_count"),
+            "status": chunk.get("status", "pending"),
+            "profile_done": bool(chunk.get("profile_done")),
+        }
+        for chunk in task.get("analysis_chunks") or []
+    ]
+
+
 def init_translate_task(
     source_files: str | Iterable[str] | None = None,
-    scene: str = "auto",
     root: str | Path | None = None,
     target_units: int = 40,
     target_chars: int = 2500,
     max_chars: int = 3500,
-    audit: bool = False,
     task_name: str = "",
     output_report: bool = True,
 ) -> dict[str, Any]:
-    """新建翻译任务：切分保护 + 均衡分组 + 已批准术语命中报告。"""
+    """按文件批量建任务：**一个文件一个任务**，任务之间完全隔离。
+
+    每个文件独立切分、独立分析、独立翻译，档案不跨文件合并。
+    传入多个文件时返回 ``tasks`` 列表；只传一个文件时额外平铺首个任务的字段，
+    保持单文件调用的旧形状。
+    """
     base = get_project_root(root)
     ensure_project_layout(base)
     folder = input_translate_dir(base)
@@ -1364,32 +1375,68 @@ def init_translate_task(
         base,
         default_folder=folder,
     )
+    if not files:
+        raise ValueError("未指定任何原文文件")
+    created = [
+        _init_single_translate_task(
+            path,
+            folder=folder,
+            base=base,
+            target_units=target_units,
+            target_chars=target_chars,
+            max_chars=max_chars,
+            task_name=task_name if len(files) == 1 else "",
+            output_report=output_report,
+        )
+        for path in files
+    ]
+    first = created[0]
+    payload = {
+        "ok": True,
+        "task_count": len(created),
+        "tasks": created,
+        "task_ids": [item["task_id"] for item in created],
+        "revision": first["revision"],
+    }
+    if len(created) == 1:
+        payload.update({k: v for k, v in first.items() if k != "revision"})
+    return payload
+
+
+def _init_single_translate_task(
+    path: Path,
+    *,
+    folder: Path,
+    base: Path,
+    target_units: int,
+    target_chars: int,
+    max_chars: int,
+    task_name: str,
+    output_report: bool,
+) -> dict[str, Any]:
+    """为单个文件建一个独立任务：切分保护 + 分块 + 已批准术语命中报告。"""
+    relative = _rel_name(path, folder)
     units: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
-    combined_text: list[str] = []
-    for path in files:
-        relative = _rel_name(path, folder)
-        for unit in parse_document(path):
-            unit_id = str(unit.get("unit_id") or "")
-            if not unit_id or unit_id in seen_ids:
-                continue
-            seen_ids.add(unit_id)
-            unit["source_doc"] = relative
-            unit["translation"] = ""
-            unit["status"] = "pending"
-            unit["qa"] = {}
-            units.append(unit)
-        combined_text.append("")
+    for unit in parse_document(path):
+        unit_id = str(unit.get("unit_id") or "")
+        if not unit_id or unit_id in seen_ids:
+            continue
+        seen_ids.add(unit_id)
+        unit["source_doc"] = relative
+        unit["translation"] = ""
+        unit["status"] = "pending"
+        unit["qa"] = {}
+        units.append(unit)
     if not units:
-        raise ValueError("原文中没有可翻译的文本")
+        raise ValueError(f"原文中没有可翻译的文本：{relative}")
+    sha = source_sha256(path)
     flow = plan_document_flow(
         units,
-        scene if scene in {"story", "skill", "ui"} else "",
         target_units=target_units,
         target_chars=target_chars,
         max_chars=max_chars,
     )
-    doc_scene = flow["scene"]
     groups = []
     for group in flow["groups"]:
         item = dict(group)
@@ -1397,43 +1444,56 @@ def init_translate_task(
         item["translate_done"] = False
         item["status"] = "pending"
         item["qa_rejected"] = False
+        _clear_claim(item)
         groups.append(item)
-    audit_available = bool(flow["audit_available"])
-    if audit and not audit_available:
-        raise ValueError("当前文档场景/组数不满足审校条件（仅 >=3 组的剧情支持 audit）")
-    audit_enabled = bool(audit and audit_available)
+    # 分析块与翻译组解耦：分析按字数粗切（约 4 万字/块），翻译仍按 40 句/组。
+    analysis_chunks = build_analysis_chunks(units, ANALYSIS_CHUNK_CHARS)
+    for item in analysis_chunks:
+        item["profile_done"] = not flow["document_profile_enabled"]
     matcher = Matcher.load(base)
     snapshot = _match_snapshot(units, groups, matcher)
-    document_name = (
-        clean_text(task_name)
-        or directory_hint(source_files, folder)
-        or derive_document_name(files, folder)
+    # 文档名用**源文件相对路径**（去掉扩展名）：同目录/跨目录同名文件都不会互相覆盖。
+    document_name = clean_text(task_name) or Path(relative).with_suffix("").as_posix()
+
+    # 命中档案缓存则直接跳过分析阶段：改名不改内容的文件不必重跑。
+    cached = load_profile_cache(sha, base) if sha else None
+    cached_profile = (cached or {}).get("profile")
+    # 契约版本不符的旧缓存直接失效：结构变了，旧档案不可用。
+    cache_hit = bool(
+        isinstance(cached_profile, dict)
+        and cached.get("completed")
+        and int(cached.get("profile_version") or 0) == profile.PROFILE_VERSION
+        and flow["document_profile_enabled"]
     )
+    if cache_hit:
+        for group in groups:
+            group["profile_done"] = True
+        for item in analysis_chunks:
+            item["profile_done"] = True
+
     task = {
         "task_id": _new_task_id("tr", base),
         "kind": "translate",
-        "status": "profiling" if flow["document_profile_enabled"] else "translating",
+        "status": "translating" if cache_hit or not flow["document_profile_enabled"] else "profiling",
         "created_at": now_iso(),
         "updated_at": now_iso(),
         "task_name": clean_text(task_name) or document_name or "",
-        "source_files": [_rel_name(path, folder) for path in files],
+        "source_files": [relative],
         "document_name": document_name or "",
-        "scene": doc_scene,
         "document_profile_enabled": bool(flow["document_profile_enabled"]),
-        "audit_available": audit_available,
-        "audit_enabled": audit_enabled,
-        "document_profile": _profile_defaults(),
+        "document_profile": dict(cached_profile) if cache_hit else _profile_defaults(),
+        "source_sha256": sha,
+        "profile_cache_hit": cache_hit,
         "groups": groups,
+        "analysis_chunks": analysis_chunks,
         "units": units,
-        "profile_index": 0 if flow["document_profile_enabled"] else -1,
+        "profile_index": (
+            len(analysis_chunks)
+            if cache_hit
+            else (0 if flow["document_profile_enabled"] else -1)
+        ),
         "translate_index": 0,
         "snapshot": snapshot,
-        "audit": {
-            "enabled": audit_enabled,
-            "issues": [],
-            "submitted_at": "",
-            "raw_chars": 0,
-        },
         "report_files": {},
         "match_summary": {},
         "translation_doc": "",
@@ -1450,13 +1510,15 @@ def init_translate_task(
         task["report_files"] = _write_report_files(task, "translate", report, base)
         task["match_summary"] = report["match_summary"]
     task["translation_doc"] = _ensure_translation_skeleton(task, base)
+    if cache_hit:
+        # 命中也要登记：这个任务同样「占用」了这份缓存。
+        register_task(sha, str(task["task_id"]), base)
     revision = _write_task(task, base)
     return {
         "ok": True,
         "task_id": task["task_id"],
         "kind": "translate",
         "status": task["status"],
-        "scene": doc_scene,
         "task_name": task["task_name"],
         "source_files": task["source_files"],
         "document_name": task["document_name"],
@@ -1468,8 +1530,7 @@ def init_translate_task(
         "group_count": len(groups),
         "unit_count": len(units),
         "document_profile_enabled": task["document_profile_enabled"],
-        "audit_available": audit_available,
-        "audit_enabled": audit_enabled,
+        "profile_cache_hit": bool(task.get("profile_cache_hit")),
         "progress": _translate_progress(task),
         "snapshot": _snapshot_view(snapshot),
         "revision": revision,
@@ -1484,13 +1545,10 @@ def _snapshot_view(snapshot: dict[str, Any]) -> dict[str, Any]:
         "total_occurrences": snapshot.get("total_occurrences", 0),
         "category_counts": snapshot.get("category_counts") or {},
         "ambiguous": snapshot.get("ambiguous") or [],
-        "unlisted": snapshot.get("unlisted") or [],
-        "unlisted_count": snapshot.get("unlisted_count", 0),
         "groups": [
             {
                 "group_id": group.get("group_id"),
                 "index": group.get("index"),
-                "scene": group.get("scene"),
                 "hit_units": sum(
                     1
                     for unit in group.get("units") or []
@@ -1521,16 +1579,13 @@ def get_translate_task(task_id: str, root: str | Path | None = None) -> dict[str
             (task.get("match_summary") or {}).get("approved_unique", 0)
         ),
         "approved_hits": int((task.get("match_summary") or {}).get("approved_hits", 0)),
-        "scene": task.get("scene"),
         "document_profile_enabled": bool(task.get("document_profile_enabled")),
-        "audit_available": bool(task.get("audit_available")),
-        "audit_enabled": bool(task.get("audit_enabled")),
         "document_profile": task.get("document_profile") or _profile_defaults(),
         "groups": _groups_meta(task),
+        "analysis_chunks": _chunks_meta(task),
         "units": _unit_rows(task),
         "progress": _translate_progress(task),
         "snapshot": task.get("snapshot") or {},
-        "audit": task.get("audit") or {},
     }
 
 
@@ -1562,8 +1617,7 @@ def list_translate_tasks(root: str | Path | None = None) -> dict[str, Any]:
                     "approved_hits": int(
                         (task.get("match_summary") or {}).get("approved_hits", 0)
                     ),
-                    "scene": task.get("scene"),
-                    "group_count": len(task.get("groups") or []),
+                                "group_count": len(task.get("groups") or []),
                     "unit_count": len(task.get("units") or []),
                     "progress": _translate_progress(task),
                 }
@@ -1572,29 +1626,170 @@ def list_translate_tasks(root: str | Path | None = None) -> dict[str, Any]:
     return {"tasks": tasks, "count": len(tasks)}
 
 
-def next_translate_step(task_id: str, root: str | Path | None = None) -> dict[str, Any]:
+def _task_claim_active(
+    task: dict[str, Any], phase: str, at: datetime | None = None
+) -> bool:
+    """任务级领取（profiling）是否仍被占用。"""
+    claim = task.get("claim") or {}
+    if claim.get("phase") != phase:
+        return False
+    return _claim_is_active({"claim_expires_at": claim.get("expires_at")}, at)
+
+
+def _claim_task_phase(task: dict[str, Any], phase: str, agent: str, ttl: int) -> None:
+    now = datetime.now(timezone.utc)
+    task["claim"] = {
+        "phase": phase,
+        "agent_id": agent,
+        "claimed_at": now.isoformat(timespec="seconds"),
+        "expires_at": (now + timedelta(seconds=ttl)).isoformat(timespec="seconds"),
+    }
+
+
+def _claim_group(group: dict[str, Any], agent: str, ttl: int) -> None:
+    now = datetime.now(timezone.utc)
+    group["claimed_by"] = agent
+    group["claimed_at"] = now.isoformat(timespec="seconds")
+    group["claim_expires_at"] = (now + timedelta(seconds=ttl)).isoformat(
+        timespec="seconds"
+    )
+
+
+def _translate_waiting(
+    task_id: str, status: str, progress: dict[str, Any]
+) -> dict[str, Any]:
+    phase = "profile" if status == "profiling" else "translate"
+    return {
+        "ok": True,
+        "task_id": task_id,
+        "status": "waiting",
+        "phase": phase,
+        "retry_after": 5,
+        "progress": progress,
+        "message": "当前阶段已被其他代理领取，请稍后重试。",
+    }
+
+
+def _claim_translate_step(
+    task_id: str, base: Path, agent: str, ttl: int
+) -> dict[str, Any]:
+    """按任务当前阶段领取：profiling 全局串行，translating 按组分配。
+
+    返回 ``{"task": 最新任务, "payload": 直接返回给调用方的结果或 None}``；
+    payload 非空表示无需继续渲染提示词（已完成或需等待）。
+    """
+    with _TASK_LOCK:
+        task = _read_task(task_id, base)
+        if task.get("kind") != "translate":
+            raise ValueError(f"不是翻译任务：{task_id}")
+        status = task.get("status")
+        progress = _translate_progress(task)
+        if status == "completed":
+            return {
+                "task": task,
+                "payload": {
+                    "ok": True,
+                    "task_id": task_id,
+                    "status": "completed",
+                    "progress": progress,
+                    "message": "任务已完成。",
+                },
+            }
+        now = datetime.now(timezone.utc)
+        if status == "profiling":
+            claim = task.get("claim") or {}
+            if _task_claim_active(task, status, now) and clean_text(
+                claim.get("agent_id")
+            ) not in {"", agent}:
+                return {
+                    "task": task,
+                    "payload": _translate_waiting(task_id, status, progress),
+                }
+            _claim_task_phase(task, status, agent, ttl)
+            _write_task(task, base)
+            return {"task": task, "payload": None}
+        if status == "translating":
+            groups = task.get("groups") or []
+            start = int(task.get("translate_index") or 0)
+            start = min(max(start, 0), len(groups))
+            order = list(range(start, len(groups))) + list(range(0, start))
+            selected: int | None = None
+            for position in order:
+                group = groups[position]
+                if group.get("translate_done"):
+                    continue
+                if _claim_is_active(group, now) and clean_text(
+                    group.get("claimed_by")
+                ) not in {"", agent}:
+                    continue
+                selected = position
+                break
+            if selected is None:
+                return {
+                    "task": task,
+                    "payload": _translate_waiting(task_id, status, progress),
+                }
+            _claim_group(groups[selected], agent, ttl)
+            task["translate_index"] = selected
+            _write_task(task, base)
+            return {"task": task, "payload": None}
+    return {"task": task, "payload": None}
+
+
+def next_translate_step(
+    task_id: str,
+    root: str | Path | None = None,
+    agent_id: str = "",
+    claim_ttl_seconds: int = 900,
+) -> dict[str, Any]:
+    """取当前阶段任务。
+
+    - ``profiling``：全局串行，被其他代理占用时返回 ``waiting``；
+    - ``translating``：按组领取，不同 ``agent_id`` 会拿到不同组；无空闲组时返回 ``waiting``；
+    - 单代理省略 ``agent_id`` 即可，行为与历史版本一致。
+    """
     base = get_project_root(root)
-    task = _read_task(task_id, base)
-    if task.get("kind") != "translate":
-        raise ValueError(f"不是翻译任务：{task_id}")
+    agent = clean_text(agent_id) or "default"
+    try:
+        ttl = int(claim_ttl_seconds)
+    except (TypeError, ValueError):
+        ttl = 900
+    ttl = max(_CLAIM_MIN_TTL, min(_CLAIM_MAX_TTL, ttl))
+    task: dict[str, Any] = {}
+    for _ in range(3):
+        outcome = _claim_translate_step(task_id, base, agent, ttl)
+        task = outcome["task"]
+        if outcome["payload"] is not None:
+            return outcome["payload"]
+        status = task.get("status")
+        if status in {"profiling", "translating"}:
+            break
+        if status == "completed":
+            return {
+                "ok": True,
+                "task_id": task_id,
+                "status": "completed",
+                "progress": _translate_progress(task),
+                "message": "任务已完成。",
+            }
+        raise ValueError(f"未知任务状态：{status}")
+    else:
+        raise ValueError("任务状态在领取过程中反复变化，请稍后重试")
     status = task.get("status")
     progress = _translate_progress(task)
-    if status == "completed":
-        return {
-            "ok": True,
-            "task_id": task_id,
-            "status": "completed",
-            "progress": progress,
-            "message": "任务已完成。",
-        }
     matcher = Matcher.load(base)
     if status == "profiling":
-        groups = task.get("groups") or []
+        chunks = task.get("analysis_chunks") or task.get("groups") or []
         index = int(task.get("profile_index") or 0)
-        if index < 0 or index >= len(groups):
-            raise ValueError("profile 分组索引越界")
-        group = groups[index]
-        prompt = render_prompt("document_profile", {"chunk_text": group.get("text", "")}, base)
+        if index < 0 or index >= len(chunks):
+            raise ValueError("profile 分析块索引越界")
+        group = chunks[index]
+        known_profile = _format_known_profile(task.get("document_profile"))
+        prompt = render_prompt(
+            "document_profile",
+            {"chunk_text": group.get("text", ""), "known_profile": known_profile},
+            base,
+        )
         injection = record_injection(
             "translate",
             "document_profile",
@@ -1645,9 +1840,21 @@ def next_translate_step(task_id: str, root: str | Path | None = None) -> dict[st
         units_text = "\n".join(
             f"[{unit.get('unit_id')}] {unit.get('source', '')}" for unit in group_units
         )
-        style_guide = get_style_guide(task.get("scene") or "story", base)
+        style_guide = get_style_guide(base)
+        # 档案按本组原文裁剪：只给本组出现的角色，去掉全篇时间线（避免剧透）。
+        matched_names = {
+            str(match.get("canonical") or "")
+            for match in matches
+            if match.get("kind") in {"character", "alias"}
+        }
         profile_text = json.dumps(
-            task.get("document_profile") or {}, ensure_ascii=False, indent=2
+            profile.profile_for_group(
+                task.get("document_profile") or {},
+                group.get("text", ""),
+                matched_names,
+            ),
+            ensure_ascii=False,
+            indent=2,
         )
         prompt = render_prompt(
             "translation",
@@ -1679,7 +1886,6 @@ def next_translate_step(task_id: str, root: str | Path | None = None) -> dict[st
             "group": {
                 "group_id": group.get("group_id"),
                 "index": group.get("index"),
-                "scene": group.get("scene"),
                 "unit_count": group.get("unit_count"),
             },
             "translate_index": index,
@@ -1698,8 +1904,7 @@ def next_translate_step(task_id: str, root: str | Path | None = None) -> dict[st
                             "method_label": match.get("method_label"),
                             "ambiguous": bool(match.get("ambiguous")),
                             "related_character": match.get("related_character", ""),
-                            "alias_kind": match.get("alias_kind", ""),
-                        }
+                            }
                         for match in matcher.match(unit.get("source", ""))
                     ],
                 }
@@ -1712,51 +1917,6 @@ def next_translate_step(task_id: str, root: str | Path | None = None) -> dict[st
             "prompt_key": "translation",
             "rules_path": "rules/translation.txt",
             "output_contract": get_prompt_meta("translation")["output_contract"],
-            "prompt": prompt,
-            "injection": {
-                "id": injection["id"],
-                "chars": injection["chars"],
-                "at": injection["at"],
-            },
-        }
-    if status == "auditing":
-        translated = [unit for unit in task.get("units") or [] if clean_text(unit.get("translation"))]
-        units_text = "\n".join(
-            f"[{unit.get('unit_id')}] 原文：{unit.get('source', '')}\n译文：{unit.get('translation', '')}"
-            for unit in translated
-        )
-        style_guide = get_style_guide(task.get("scene") or "story", base)
-        profile_text = json.dumps(
-            task.get("document_profile") or {}, ensure_ascii=False, indent=2
-        )
-        prompt = render_prompt(
-            "document_audit",
-            {
-                "document_profile": profile_text,
-                "style_guide": style_guide,
-                "units_text": units_text,
-            },
-            base,
-        )
-        injection = record_injection(
-            "translate",
-            "document_audit",
-            "next_translate_step",
-            prompt,
-            base,
-            meta={"task_id": task_id, "unit_count": len(translated)},
-        )
-        return {
-            "ok": True,
-            "task_id": task_id,
-            "status": status,
-            "phase": "audit",
-            "unit_count": len(translated),
-            "document_profile": task.get("document_profile") or _profile_defaults(),
-            "progress": progress,
-            "prompt_key": "document_audit",
-            "rules_path": "rules/document_audit.txt",
-            "output_contract": get_prompt_meta("document_audit")["output_contract"],
             "prompt": prompt,
             "injection": {
                 "id": injection["id"],
@@ -1786,10 +1946,10 @@ def submit_profile_step(
             raise ValueError(f"不是翻译任务：{task_id}")
         if task.get("status") != "profiling":
             raise ValueError(f"当前状态 {task.get('status')} 不接受 profile 提交")
-        groups = task.get("groups") or []
+        chunks = task.get("analysis_chunks") or task.get("groups") or []
         index = int(task.get("profile_index") or 0)
-        if index < 0 or index >= len(groups):
-            raise ValueError("profile 分组索引越界")
+        if index < 0 or index >= len(chunks):
+            raise ValueError("profile 分析块索引越界")
         incoming = {
             "story_theme": payload.get("story_theme", ""),
             "narrative_focus": payload.get("narrative_focus", ""),
@@ -1799,15 +1959,17 @@ def submit_profile_step(
         task["document_profile"] = _merge_profile(
             task.get("document_profile") or _profile_defaults(), incoming
         )
-        group = groups[index]
+        group = chunks[index]
         group["profile_done"] = True
         group["status"] = "profile_submitted"
         group["profile_raw_chars"] = len(str(raw_response or ""))
+        _clear_claim(group)
+        task["claim"] = {}
         next_index = next(
             (
                 position
-                for position in range(index + 1, len(groups))
-                if not groups[position].get("profile_done")
+                for position in range(index + 1, len(chunks))
+                if not chunks[position].get("profile_done")
             ),
             None,
         )
@@ -1816,16 +1978,34 @@ def submit_profile_step(
                 (
                     position
                     for position in range(0, index)
-                    if not groups[position].get("profile_done")
+                    if not chunks[position].get("profile_done")
                 ),
                 None,
             )
         if next_index is None:
             task["status"] = "translating"
-            task["profile_index"] = len(groups)
+            task["profile_index"] = len(chunks)
             task["translate_index"] = 0
         else:
             task["profile_index"] = next_index
+        # 每完成一块就落一次缓存，中断后重跑能接着已有档案。
+        total_chunks = len(chunks)
+        done_chunks = sum(1 for row in chunks if row.get("profile_done"))
+        save_profile_cache(
+            str(task.get("source_sha256") or ""),
+            source_path=str((task.get("source_files") or [""])[0]),
+            profile=task.get("document_profile") or {},
+            chunks_done=done_chunks,
+            chunks_total=total_chunks,
+            task_id=str(task.get("task_id") or ""),
+            root=base,
+        )
+        # 档案同步落进译文产物：任务删掉也能查，翻译开始前的档案面板也有内容。
+        store.update_translation_profile(
+            task.get("document_name") or task_id,
+            task.get("document_profile") or {},
+            base,
+        )
         revision = _write_task(task, base)
         return {
             "ok": True,
@@ -1852,7 +2032,6 @@ def _save_task_translation(task: dict[str, Any], base: Path) -> dict[str, Any]:
     return store.save_translation(
         task.get("document_name") or task["task_id"],
         units,
-        scene=task.get("scene") or "story",
         source_file=", ".join(task.get("source_files") or []),
         mode="append",
         task_id=task["task_id"],
@@ -1860,6 +2039,20 @@ def _save_task_translation(task: dict[str, Any], base: Path) -> dict[str, Any]:
         groups=_groups_meta(task),
         root=base,
     )
+
+
+def _group_for_units(task: dict[str, Any], unit_ids: set[str]) -> int | None:
+    """按提交的 unit_id 反查所属组，支持多代理并发时各自提交自己的组。"""
+    best_index: int | None = None
+    best_hit = 0
+    for position, group in enumerate(task.get("groups") or []):
+        if group.get("translate_done"):
+            continue
+        hit = len(set(str(item) for item in group.get("unit_ids") or []) & unit_ids)
+        if hit > best_hit:
+            best_hit = hit
+            best_index = position
+    return best_index
 
 
 def submit_translate_step(
@@ -1879,16 +2072,42 @@ def submit_translate_step(
         if task.get("status") != "translating":
             raise ValueError(f"当前状态 {task.get('status')} 不接受译文提交")
         groups = task.get("groups") or []
-        index = int(task.get("translate_index") or 0)
-        if index < 0 or index >= len(groups):
-            raise ValueError("翻译分组索引越界")
-        group = groups[index]
+        # 重复 unit_id 说明模型输出有歧义，不能靠后写覆盖前写蒙混过去。
+        seen: set[str] = set()
+        duplicated: list[str] = []
+        for row in rows:
+            unit_id = str(row.get("unit_id"))
+            if unit_id in seen:
+                duplicated.append(unit_id)
+            seen.add(unit_id)
+        if duplicated:
+            raise ValueError(f"同一 unit_id 重复提交：{'、'.join(sorted(set(duplicated)))}")
         translation_by_id = {
             str(row.get("unit_id")): str(row.get("translation") or "") for row in rows
         }
+        known_ids = {str(unit.get("unit_id")) for unit in task.get("units") or []}
+        unknown = sorted(set(translation_by_id) - known_ids)
+        if unknown:
+            raise ValueError(f"提交了不存在的 unit_id：{'、'.join(unknown[:5])}")
+        # 多代理并发时，按提交的 unit_id 定位自己的组；找不到才回落到游标。
+        index = _group_for_units(task, set(translation_by_id))
+        if index is None:
+            index = int(task.get("translate_index") or 0)
+        if index < 0 or index >= len(groups):
+            raise ValueError("翻译分组索引越界")
+        group = groups[index]
         by_id = {str(unit.get("unit_id")): unit for unit in task.get("units") or []}
+        missing = [
+            str(unit_id)
+            for unit_id in group.get("unit_ids") or []
+            if str(unit_id) not in translation_by_id
+        ]
+        if missing:
+            raise ValueError(
+                f"本组共 {len(group.get('unit_ids') or [])} 句，缺少 {len(missing)} 句未提交："
+                f"{'、'.join(missing[:5])}"
+            )
         matcher = Matcher.load(base)
-        scene = task.get("scene") or "story"
         checked: list[dict[str, Any]] = []
         rejections: list[dict[str, Any]] = []
         for unit_id in group.get("unit_ids") or []:
@@ -1896,7 +2115,7 @@ def submit_translate_step(
             if unit is None:
                 continue
             translation = translation_by_id.get(str(unit_id), "")
-            qa = check_translation(unit.get("source", ""), translation, matcher, scene)
+            qa = check_translation(unit.get("source", ""), translation, matcher)
             entry = {
                 "unit_id": unit_id,
                 "translation": translation,
@@ -1939,6 +2158,7 @@ def submit_translate_step(
         group["translate_done"] = True
         group["status"] = "translated"
         group["translate_raw_chars"] = len(str(raw_response or ""))
+        _clear_claim(group)
         next_index = next(
             (
                 position
@@ -1958,11 +2178,8 @@ def submit_translate_step(
             )
         if next_index is None:
             task["translate_index"] = len(groups)
-            if task.get("audit_enabled"):
-                task["status"] = "auditing"
-            else:
-                task["status"] = "completed"
-                task["completed_at"] = now_iso()
+            task["status"] = "completed"
+            task["completed_at"] = now_iso()
         else:
             task["translate_index"] = next_index
         saved = _save_task_translation(task, base)
@@ -1976,77 +2193,13 @@ def submit_translate_step(
             "saved_units": len(checked),
             "warning_count": warn_count,
             "forced": bool(force),
-            "qa": [entry["qa"] for entry in checked],
+            "qa": [{"unit_id": entry["unit_id"], **entry["qa"]} for entry in checked],
             "translation_doc": saved.get("doc_name"),
             "translation_summary": saved.get("summary"),
             "progress": _translate_progress(task),
             "next": (
-                "audit"
-                if task.get("status") == "auditing"
-                else "completed"
-                if task.get("status") == "completed"
-                else "translate"
+                "completed" if task.get("status") == "completed" else "translate"
             ),
-            "revision": revision,
-        }
-
-
-def submit_audit_step(
-    task_id: str,
-    issues: Any,
-    raw_response: str = "",
-    root: str | Path | None = None,
-) -> dict[str, Any]:
-    """提交全文审校结果（不自动改译文，问题交给前端/人工确认）。"""
-    base = get_project_root(root)
-    payload = tolerant_json_loads(issues) if isinstance(issues, str) else issues
-    if isinstance(payload, dict):
-        payload = payload.get("issues") or []
-    rows: list[dict[str, Any]] = []
-    for row in payload if isinstance(payload, list) else []:
-        if not isinstance(row, dict):
-            continue
-        unit_id = clean_text(row.get("unit_id") or row.get("id"))
-        if not unit_id:
-            continue
-        rows.append(
-            {
-                "unit_id": unit_id,
-                "severity": clean_text(row.get("severity")) or "warning",
-                "suggestion": clean_text(row.get("suggestion")),
-                "reason": clean_text(row.get("reason")),
-            }
-        )
-    with _TASK_LOCK:
-        task = _read_task(task_id, base)
-        if task.get("kind") != "translate":
-            raise ValueError(f"不是翻译任务：{task_id}")
-        if task.get("status") != "auditing":
-            raise ValueError(f"当前状态 {task.get('status')} 不接受审校提交")
-        audit = task.get("audit") or {}
-        audit.update(
-            {
-                "enabled": bool(task.get("audit_enabled")),
-                "issues": rows,
-                "submitted_at": now_iso(),
-                "raw_chars": len(str(raw_response or "")),
-            }
-        )
-        task["audit"] = audit
-        task["status"] = "completed"
-        task["completed_at"] = now_iso()
-        revision = _write_task(task, base)
-        severity_counts: dict[str, int] = {}
-        for row in rows:
-            severity_counts[row["severity"]] = severity_counts.get(row["severity"], 0) + 1
-        return {
-            "ok": True,
-            "task_id": task_id,
-            "status": "completed",
-            "issue_count": len(rows),
-            "severity_counts": severity_counts,
-            "issues": rows[:200],
-            "progress": _translate_progress(task),
             "revision": revision,
         }
 
@@ -2061,11 +2214,237 @@ def get_task(task_id: str, root: str | Path | None = None) -> dict[str, Any]:
     return get_translate_task(task_id, root)
 
 
+def _drop_task_staging_rows(task_id: str, base: Path) -> int:
+    """从 staging 批次中移除指定任务的候选；空批次整体删除。"""
+    removed = 0
+    files = list(staging_batches_dir(base).glob("batch_*.json"))
+    for path in files:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        rows = data.get("candidates")
+        if not isinstance(rows, list):
+            continue
+        kept = [
+            row
+            for row in rows
+            if not (
+                isinstance(row, dict)
+                and clean_text(row.get("task_id")) == task_id
+            )
+        ]
+        dropped = len(rows) - len(kept)
+        if not dropped:
+            continue
+        removed += dropped
+        if kept:
+            temp = path.with_name(f".{path.name}.{secrets.token_hex(3)}.tmp")
+            data["candidates"] = kept
+            temp.write_text(
+                json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            temp.replace(path)
+        else:
+            path.unlink()
+    return removed
+
+
+def _drop_task_reports(task: dict[str, Any], base: Path) -> int:
+    """删除任务 JSON 中登记的命中报告，仅限 output/checkups 内。"""
+    removed = 0
+    checkups = checkups_dir(base).resolve()
+    for value in (task.get("report_files") or {}).values():
+        if not value:
+            continue
+        path = Path(str(value))
+        if not path.is_absolute():
+            path = base / path
+        try:
+            resolved = path.resolve()
+            resolved.relative_to(checkups)
+        except (OSError, ValueError):
+            continue
+        if resolved.is_file():
+            resolved.unlink()
+            removed += 1
+    return removed
+
+
+def _drop_task_workspace(task: dict[str, Any], task_id: str, base: Path) -> int:
+    """删除该任务的运行时稿件（工作区里的逐句译稿）。
+
+    只动 ``data/runtime/translations``，已确认导出的 ``output/translations``
+    属于长期资产，不在这里删。匹配两条线索：文档名，或稿件里记的 task_id。
+    """
+    work = working_translations_dir(base)
+    if not work.is_dir():
+        return 0
+    doc_name = clean_text(task.get("document_name"))
+    target_key = doc_name.replace("\\", "/").strip("/") if doc_name else ""
+    removed = 0
+    for path in sorted(work.rglob("*.json")):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(payload, dict):
+            continue
+        key = clean_text(payload.get("doc_name")).replace("\\", "/").strip("/")
+        owner = clean_text(payload.get("task_id"))
+        if target_key and key == target_key:
+            pass
+        elif owner and owner == task_id:
+            pass
+        else:
+            continue
+        path.unlink()
+        removed += 1
+    return removed
+
+
+def _drop_task_reports_by_id(task_id: str, base: Path) -> int:
+    """按文件名里的 task_id 删命中报告，不依赖任务 JSON 的 report_files 清单。
+
+    报告命名固定为 ``{kind}_{stem}_{task_id}.json``，所以任务文件损坏时
+    仍然能把它产生的报告删干净，不留孤儿。
+    """
+    folder = checkups_dir(base)
+    if not folder.is_dir():
+        return 0
+    removed = 0
+    for path in sorted(folder.glob(f"*_{task_id}.json")) + sorted(
+        folder.glob(f"*_{task_id}.md")
+    ):
+        if path.is_file():
+            path.unlink()
+            removed += 1
+    return removed
+
+
+def _task_leftovers(task_id: str, base: Path) -> list[str]:
+    """删除后复查：仍带着该 task_id 的产物就是残留。"""
+    found: list[str] = []
+    folder = checkups_dir(base)
+    if folder.is_dir():
+        for path in folder.glob(f"*_{task_id}*"):
+            if path.is_file():
+                found.append(str(path.relative_to(base)))
+
+    work = working_translations_dir(base)
+    if work.is_dir():
+        for path in work.rglob("*.json"):
+            try:
+                payload = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if isinstance(payload, dict) and clean_text(payload.get("task_id")) == task_id:
+                found.append(str(path.relative_to(base)))
+
+    batches = list(staging_batches_dir(base).glob("*.json"))
+    for path in batches:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        for row in data.get("candidates") or []:
+            if isinstance(row, dict) and clean_text(row.get("task_id")) == task_id:
+                found.append(f"{path.relative_to(base)}#candidate")
+                break
+
+    task_file = _task_path(task_id, base)
+    if task_file.is_file():
+        found.append(str(task_file.relative_to(base)))
+    return found
+
+
+def batch_delete_tasks(
+    task_ids: Iterable[str],
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """批量删除任务：逐个调用 ``delete_task``，单个失败不影响其余。
+
+    与单条删除语义完全一致——连带清理该任务的草稿候选、命中报告、
+    运行时稿件与档案缓存；已导出的译文（``output/translations``）保留。
+    """
+    base = get_project_root(root)
+    wanted: list[str] = []
+    seen: set[str] = set()
+    for raw in task_ids or []:
+        task_id = clean_text(raw)
+        if task_id and task_id not in seen:
+            seen.add(task_id)
+            wanted.append(task_id)
+    if not wanted:
+        raise ValueError("task_ids 不能为空")
+
+    deleted: list[str] = []
+    failed: list[dict[str, str]] = []
+    removed_total = {
+        "staging_candidates": 0,
+        "report_files": 0,
+        "workspace_files": 0,
+        "profile_caches": 0,
+    }
+    for task_id in wanted:
+        try:
+            result = delete_task(task_id, base)
+        except (FileNotFoundError, ValueError, OSError) as exc:
+            failed.append({"task_id": task_id, "error": str(exc)})
+            continue
+        deleted.append(task_id)
+        for key in removed_total:
+            removed_total[key] += int((result.get("removed") or {}).get(key) or 0)
+    return {
+        "ok": True,
+        "deleted_count": len(deleted),
+        "failed_count": len(failed),
+        "deleted": deleted,
+        "failed": failed,
+        "removed": removed_total,
+        "revision": current_revision(base),
+    }
+
+
 def delete_task(task_id: str, root: str | Path | None = None) -> dict[str, Any]:
     base = get_project_root(root)
     path = _task_path(task_id, base)
     if not path.is_file():
         raise FileNotFoundError(f"任务不存在：{task_id}")
-    path.unlink()
-    revision = bump_revision(base)
-    return {"ok": True, "task_id": task_id, "deleted": True, "revision": revision}
+    with _TASK_LOCK:
+        # 任务 JSON 只用来补充历史命名，不作为清理依据：文件损坏也能删干净。
+        try:
+            task = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            task = {}
+        if not isinstance(task, dict):
+            task = {}
+        removed_staging = _drop_task_staging_rows(task_id, base)
+        # 两条路径取并集：清单里登记的 + 文件名里带 task_id 的。
+        removed_reports = _drop_task_reports(task, base) + _drop_task_reports_by_id(
+            task_id, base
+        )
+        removed_workspace = _drop_task_workspace(task, task_id, base)
+        removed_profiles = release_task(task_id, base)
+        path.unlink()
+        leftovers = _task_leftovers(task_id, base)
+        revision = bump_revision(base)
+    return {
+        "ok": True,
+        "task_id": task_id,
+        "deleted": True,
+        "revision": revision,
+        "removed": {
+            "staging_candidates": removed_staging,
+            "report_files": removed_reports,
+            "workspace_files": removed_workspace,
+            "profile_caches": removed_profiles,
+        },
+        # 空列表表示该任务已无任何残留；非空说明清理未覆盖到，需要人工处理。
+        "leftovers": leftovers,
+    }

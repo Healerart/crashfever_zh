@@ -5,7 +5,7 @@
 * SplitMode.C 形态学切词，并记录全部合法词边界；
 * 片假名原子词边界放行：``ハートパネル`` / ``プロテクトブレイク`` 等即使
   被 Sudachi 切成多个 token，也能按完整词条命中；
-* 自造片假名连写 100% 无缝拆分：``ボムドロップ`` / ``ダメパネブレイク``
+* 自造片假名连写无缝拆分：``ボムドロップ`` / ``ダメパネブレイク``
   只有在整个 token 能被词表完整覆盖时才允许内部命中；
 * 严防腰斩误伤：``ハイドミラージュ`` 不误中 ``ラー``、``ユニット`` 不误中
   ``ユニ``；
@@ -56,7 +56,6 @@ class _Entry:
     character_target: str = ""
     related_character: str = ""
     related: list[str] = field(default_factory=list)
-    alias_kind: str = ""
     ambiguous: bool = False
     ambiguous_reason: str = ""
     translation_note: str = ""
@@ -163,7 +162,6 @@ class Matcher:
                         character_target=target,
                         related_character=canonical,
                         related=[canonical],
-                        alias_kind=str(alias.get("kind") or "简称"),
                         ambiguous=ambiguous,
                         ambiguous_reason=reason if ambiguous else "",
                         translation_note=str(
@@ -213,7 +211,7 @@ class Matcher:
         return boundaries
 
     def _segmentable(self, token_surface: str) -> bool:
-        """动态规划判断 token 能否被已知词 100% 无缝覆盖。"""
+        """动态规划判断 token 能否被已知词完整覆盖。"""
         text = _normalize_variant(token_surface)
         if not text:
             return False
@@ -322,7 +320,6 @@ class Matcher:
                             "character_target": entry.character_target,
                             "related_character": entry.related_character,
                             "related": list(entry.related),
-                            "alias_kind": entry.alias_kind,
                             "ambiguous": entry.ambiguous,
                             "ambiguous_reason": entry.ambiguous_reason,
                             "translation_note": entry.translation_note,
@@ -430,8 +427,8 @@ def _read_release_list(path: Path, key: str) -> list[dict[str, Any]]:
         return []
     try:
         payload = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, json.JSONDecodeError):
-        return []
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"词库文件损坏：{path}：{exc}") from exc
     if isinstance(payload, list):
         return [item for item in payload if isinstance(item, dict)]
     if isinstance(payload, dict):
@@ -473,7 +470,7 @@ def format_constraints(matched: list[dict[str, Any]] | None) -> str:
         if kind == "character":
             type_label = "角色本名"
         elif kind == "alias":
-            type_label = f"角色别称（{item.get('alias_kind') or '简称'}）"
+            type_label = "角色别称"
         else:
             type_label = category or "术语"
         exact = "多义" if item.get("ambiguous") else "精确"

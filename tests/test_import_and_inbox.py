@@ -83,7 +83,7 @@ def test_import_json_full_package(running_server, project_root: Path) -> None:
     assert preview["total"] == 3
     assert preview["counts"] == {"角色": 1, "机制": 1, "专名": 1}
     assert preview["added"] == 3
-    assert not (project_root / "data" / "staging" / "candidates.json").exists()
+    assert not list((project_root / "data" / "staging" / "batches").glob("batch_*.json"))
 
     applied = import_terms(base, package, dry_run=False)
     assert applied["added"] == 3
@@ -160,16 +160,22 @@ def test_import_pasted_headerless_tsv_and_csv(running_server) -> None:
 
 def test_import_dry_run_preview_does_not_write(running_server, project_root: Path) -> None:
     _, base = running_server
-    staging_path = project_root / "data" / "staging" / "candidates.json"
-    before = staging_path.read_text(encoding="utf-8") if staging_path.exists() else None
+    batch_dir = project_root / "data" / "staging" / "batches"
+
+    def snapshot() -> dict[str, str]:
+        return {
+            path.name: path.read_text(encoding="utf-8")
+            for path in sorted(batch_dir.glob("batch_*.json"))
+        }
+
+    before = snapshot()
     rows = "\n".join(f"語{i}\t译{i}\t机制\t" for i in range(20))
     data = import_terms(base, rows, dry_run=True)
     assert data["total"] == 20
     assert len(data["preview"]) == 15
     assert data["preview_total"] == 20
     assert data["preview"][0]["action"] == "added"
-    after = staging_path.read_text(encoding="utf-8") if staging_path.exists() else None
-    assert after == before
+    assert snapshot() == before
 
 
 def test_import_release_store_writes_terms_json(running_server, project_root: Path) -> None:
@@ -327,9 +333,9 @@ def test_inbox_upload_rejects_bad_target_and_empty(running_server) -> None:
 
 def test_release_terms_never_fill_ambiguous_reason_when_not_ambiguous() -> None:
     terms_path = REPO_ROOT / "data" / "release" / "terms.json"
-    assert terms_path.is_file(), "权威词库 terms.json 必须存在"
+    assert terms_path.is_file(), "翻译词库 terms.json 必须存在"
     terms = json.loads(terms_path.read_text(encoding="utf-8"))
-    assert terms, "权威词库不应为空"
+    assert terms, "翻译词库不应为空"
     bad = [item["src"] for item in terms if item.get("ambiguous") is False and str(item.get("ambiguous_reason") or "")]
     assert bad == [], f"非多义术语仍带消歧说明：{bad[:5]}"
     ambiguous = [item for item in terms if item.get("ambiguous") is True]

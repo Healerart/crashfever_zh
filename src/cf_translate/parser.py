@@ -115,11 +115,15 @@ def restore_protected(text: str, mapping: Iterable[dict[str, Any]] | None) -> st
     return restored
 
 
-def _unit_id(kind: str, identity: str, source: str) -> str:
-    digest = hashlib.sha1(
-        f"{kind}\x1f{identity}\x1f{source}".encode("utf-8"), usedforsecurity=False
-    ).hexdigest()[:14]
-    return f"u_{digest}"
+def _renumber(units: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """unit_id 就是文档内的序号：1、2、3……
+
+    模型只需回填一个数字，比 16 位摘要更难抄错，也省 token。
+    任务重建时同一份原文仍会得到同一批序号。
+    """
+    for index, unit in enumerate(units, start=1):
+        unit["unit_id"] = str(index)
+    return units
 
 
 def _walk_json(value: Any, path: list[str | int], output: list[dict[str, Any]]) -> None:
@@ -136,7 +140,7 @@ def _walk_json(value: Any, path: list[str | int], output: list[dict[str, Any]]) 
         masked, mapping = protect_text(value)
         output.append(
             {
-                "unit_id": _unit_id("json", identity, value),
+                "unit_id": "",   # 解析结束后统一编号
                 "source": value,
                 "text": masked,
                 "protection": mapping,
@@ -191,7 +195,7 @@ def parse_text(text: str, kind: str = "txt") -> list[dict[str, Any]]:
             masked, mapping = protect_text(sentence)
             units.append(
                 {
-                    "unit_id": _unit_id(kind, identity, sentence),
+                    "unit_id": "",   # 解析结束后统一编号
                     "source": sentence,
                     "text": masked,
                     "protection": mapping,
@@ -200,7 +204,7 @@ def parse_text(text: str, kind: str = "txt") -> list[dict[str, Any]]:
                     "kind": kind,
                 }
             )
-    return units
+    return _renumber(units)
 
 
 def parse_document(path: str | Path) -> list[dict[str, Any]]:
@@ -213,7 +217,7 @@ def parse_document(path: str | Path) -> list[dict[str, Any]]:
         data = json.loads(_read_text(file_path))
         units: list[dict[str, Any]] = []
         _walk_json(data, [], units)
-        return units
+        return _renumber(units)
     if suffix in {".md", ".markdown", ".txt"}:
         return parse_text(_read_text(file_path), suffix.lstrip("."))
     raise ValueError(f"不支持的文档类型：{suffix}")
@@ -246,15 +250,54 @@ def _split_balanced(text: str, max_chars: int) -> list[str]:
     return chunks
 
 
+def _sentences_for_chunking(text: str, max_chars: int) -> list[str]:
+    """只按标点断句，仅对单句超长的做硬切。
+
+    与 ``_split_balanced`` 的区别：后者会把整段提前切成 ``max_chars`` 的片段，
+    那样每个片段自身就顶到上限，后续再怎么分配也均不出来。
+    """
+    parts = [piece for piece in re.split(r"(?<=[。！？!?；;])", text) if piece.strip()]
+    result: list[str] = []
+    for part in parts:
+        if len(part) <= max_chars:
+            result.append(part)
+            continue
+        for start in range(0, len(part), max_chars):
+            piece = part[start : start + max_chars]
+            if piece.strip():
+                result.append(piece)
+    return result
+
+
 def extract_clean_chunks(
     path: str | Path,
     max_chunk_chars: int = 3000,
 ) -> list[dict[str, Any]]:
-    """把文档按句/段均衡切块，供术语提炼提示词使用。"""
+    """把文档按句/段**均衡**切块，供术语提炼提示词使用。
+
+    先在**句子粒度**上估算块数，再按 ``总字数 / 块数`` 累积封口。
+    不能先把长文本切成 ``max_chunk_chars`` 的片段再分配——那样每个片段
+    自身就顶到上限，会退化成「首块几个字 + 其余全部满格」的畸形切分。
+    """
     if max_chunk_chars <= 0:
         raise ValueError("max_chunk_chars 必须为正整数")
     units = parse_document(path)
     source_doc = Path(path).name
+
+    sentences: list[tuple[str, str]] = []
+    for unit in units:
+        source = str(unit.get("source", ""))
+        unit_id = str(unit.get("unit_id", ""))
+        for piece in _sentences_for_chunking(source, max_chunk_chars):
+            sentences.append((piece, unit_id))
+    if not sentences:
+        return []
+
+    total_chars = sum(len(text) for text, _ in sentences) + max(0, len(sentences) - 1)
+    count = max(1, -(-total_chars // max_chunk_chars))   # ceil
+    count = min(count, len(sentences))
+    ideal = total_chars / count
+
     chunks: list[dict[str, Any]] = []
     current_text = ""
     current_units: list[str] = []
@@ -262,32 +305,31 @@ def extract_clean_chunks(
     def flush() -> None:
         nonlocal current_text, current_units
         text = current_text.strip()
-        if not text:
-            current_text = ""
-            current_units = []
-            return
-        chunk_index = len(chunks) + 1
-        chunks.append(
-            {
-                "chunk_id": f"chunk_{chunk_index:04d}",
-                "text": text,
-                "source_doc": source_doc,
-                "unit_ids": current_units,
-                "char_count": len(text),
-            }
-        )
+        if text:
+            chunks.append(
+                {
+                    "chunk_id": f"chunk_{len(chunks) + 1:04d}",
+                    "text": text,
+                    "source_doc": source_doc,
+                    "unit_ids": current_units,
+                    "char_count": len(text),
+                }
+            )
         current_text = ""
         current_units = []
 
-    for unit in units:
-        source = str(unit.get("source", ""))
-        for piece in _split_balanced(source, max_chunk_chars):
-            addition = piece if not current_text else "\n" + piece
-            if current_text and len(current_text) + len(addition) > max_chunk_chars:
+    for piece, unit_id in sentences:
+        addition = piece if not current_text else "\n" + piece
+        if current_text:
+            over_limit = len(current_text) + len(addition) > max_chunk_chars
+            # 够理想体积、且后面还要留出块数时就封口，避免尾块过小。
+            reached_ideal = len(current_text) >= ideal and len(chunks) < count - 1
+            if over_limit or reached_ideal:
                 flush()
                 addition = piece
-            current_text += addition
-            current_units.append(str(unit.get("unit_id", "")))
+        current_text += addition
+        if unit_id not in current_units:
+            current_units.append(unit_id)
     flush()
     return chunks
 
@@ -318,3 +360,55 @@ def rebuild_json(
         except (KeyError, IndexError, TypeError, ValueError):
             continue
     return rebuilt
+
+
+def rebuild_text(
+    original: str,
+    units: Iterable[dict[str, Any]],
+    translations: dict[str, str],
+    kind: str = "txt",
+) -> str:
+    """按 ``line_no`` 把译文替换回原文，保留原有行序、空行与未翻译行。
+
+    ``parse_text`` 会把一行拆成多句（``split_sentences``），因此同一行可能对应
+    多个单元；此时按单元顺序在同一行内替换，拼回一行。
+
+    ``parse_text`` 解析时已剥掉 Markdown 的 ``#``/``- ``/``> `` 前缀（只把正文
+    交给模型），所以这里要用**原始行**做前缀模板，而不是用剥离后的句子拼接，
+    否则会出现 ``# # 标题``。
+    """
+    by_line: dict[int, list[tuple[str, str]]] = {}
+    for unit in units:
+        line_no = unit.get("line_no")
+        if not isinstance(line_no, int):
+            continue
+        translated = translations.get(str(unit.get("unit_id", "")))
+        if translated is None:
+            continue
+        by_line.setdefault(line_no, []).append(
+            (str(unit.get("source") or ""), translated)
+        )
+
+    out_lines: list[str] = []
+    for index, raw_line in enumerate(original.splitlines(), start=1):
+        pairs = by_line.get(index)
+        if not pairs:
+            out_lines.append(raw_line)
+            continue
+        # 原始行的缩进与 Markdown 前缀原样保留，只替换正文部分。
+        body_start = len(raw_line) - len(raw_line.lstrip())
+        prefix = raw_line[:body_start]
+        body = raw_line[body_start:]
+        if kind in {"md", "markdown"}:
+            match = re.match(r"^(#{1,6}\s+|[-*]\s+|>\s+)", body)
+            if match:
+                prefix += match.group(1)
+                body = body[len(match.group(1)) :]
+        rebuilt = body
+        for source, translated in pairs:
+            if source and source in rebuilt:
+                rebuilt = rebuilt.replace(source, translated, 1)
+            elif len(pairs) == 1:
+                rebuilt = translated
+        out_lines.append(prefix + rebuilt)
+    return "\n".join(out_lines)

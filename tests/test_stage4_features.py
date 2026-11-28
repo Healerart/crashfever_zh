@@ -32,14 +32,24 @@ def test_layout_dirs_and_gitignore(project_root: Path) -> None:
     assert (project_root / "output" / "checkups").is_dir()
 
     ignores = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8")
+    # 入库边界：只有术语草稿与翻译词库进 Git
     for line in (
         "!data/staging/batches/",
         "!data/staging/batches/.gitkeep",
         "!data/staging/batches/*.json",
-        "output/checkups/*",
-        "!output/checkups/.gitkeep",
+        "input/**",
+        "output/**",
+        "data/tasks/*",
+        "data/runtime/*",
+        "data/profiles/*",
     ):
         assert line in ignores
+    # 原稿与产物不得有任何放行例外（只允许把目录本身和 .gitkeep 解除忽略）
+    for line in ignores.splitlines():
+        text = line.strip()
+        if not text.startswith("!output/") and not text.startswith("!input/"):
+            continue
+        assert text.endswith("/") or text.endswith(".gitkeep"), f"产物/原稿被放行：{text}"
 
 
 # --------------------------------------------------------- 2. 收件箱递归统计
@@ -102,45 +112,59 @@ def test_init_extract_task_by_directory(project_root: Path) -> None:
     _write(folder / "a.md", "# 界面\nケーターがボムを使った。\n")
     _write(folder / "b.md", "カグツチがドロップした。\n")
 
+    # 一个文件一个任务：目录展开成 2 个任务，任务名为各自文件名。
     result = tasks.init_extract_task(source_files="12_界面与引导", root=project_root)
-    assert result["task_name"] == "12_界面与引导"
-    assert result["match_summary"]["approved_hits"] >= 3
-    assert result["report_files"]["json"] and Path(result["report_files"]["json"]).is_file()
-    assert "md" not in result["report_files"]
+    assert result["task_count"] == 2
+    assert len(result["task_ids"]) == 2
+    names = {item["document_name"] for item in result["tasks"]}
+    assert names == {"12_界面与引导/a", "12_界面与引导/b"}
+
+    first = result["tasks"][0]
+    assert first["match_summary"]["approved_hits"] >= 1
+    assert first["report_files"]["json"] and Path(first["report_files"]["json"]).is_file()
+    assert "md" not in first["report_files"]
     assert not list((project_root / "output" / "checkups").glob("*.md"))
 
-    report = tasks.get_task_report(result["task_id"], fmt="json", root=project_root)
+    report = tasks.get_task_report(first["task_id"], fmt="json", root=project_root)
     assert report["report"]["kind"] == "extract"
     assert report["report"]["approved_terms"]
     documents = report["report"]["documents"]
     assert documents and any("ケーター" in item["text"] for item in documents)
     assert all(item.get("source_file") for item in documents)
     with pytest.raises(ValueError, match="仅提供 JSON"):
-        tasks.get_task_report(result["task_id"], fmt="md", root=project_root)
+        tasks.get_task_report(first["task_id"], fmt="md", root=project_root)
 
     listing = tasks.list_extract_tasks(project_root)
-    row = next(item for item in listing["tasks"] if item["task_id"] == result["task_id"])
-    assert row["task_name"] == "12_界面与引导"
+    row = next(item for item in listing["tasks"] if item["task_id"] == first["task_id"])
+    assert row["task_name"] == first["document_name"]
     assert row["report_files"]["json"]
-    assert row["match_summary"]["approved_hits"] >= 3
+    assert row["match_summary"]["approved_hits"] >= 1
 
-    detail = tasks.get_extract_task(result["task_id"], project_root)
-    assert detail["document_name"] == "12_界面与引导"
+    detail = tasks.get_extract_task(first["task_id"], project_root)
+    assert detail["document_name"] == first["document_name"]
     assert "md" not in detail["report_files"]
 
     tree = importer.list_inbox_tree(target="to_extract", subdir="12_界面与引导", root=project_root)
-    assert all(row["existing_task_id"] == result["task_id"] for row in tree["to_extract"]["files"])
+    assert all(
+        row["existing_task_id"] in set(result["task_ids"])
+        for row in tree["to_extract"]["files"]
+    )
 
 
 def test_open_report_folder_opens_checkups_dir(project_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _write(project_root / "input" / "to_extract" / "open_folder.txt", "ケーターが来た。\n")
     result = tasks.init_extract_task(source_files="open_folder.txt", root=project_root)
-    opened: list[Path] = []
-    monkeypatch.setattr(tasks, "_launch_folder", lambda folder: opened.append(folder))
+    calls: list[tuple[Path, Path | None]] = []
+    monkeypatch.setattr(
+        tasks, "_launch_folder", lambda folder, select=None: calls.append((folder, select))
+    )
     response = tasks.open_report_folder(result["task_id"], root=project_root)
     assert response["ok"] is True
     assert Path(response["path"]) == paths.checkups_dir(project_root)
-    assert opened == [paths.checkups_dir(project_root)]
+    assert calls and calls[0][0] == paths.checkups_dir(project_root)
+    # 报告存在时应传入选中的文件，让资源管理器高亮它。
+    assert calls[0][1] is not None and Path(calls[0][1]).is_file()
+    assert response["selected"] == str(Path(calls[0][1]))
 
 
 def test_release_category_all_returns_every_category(project_root: Path) -> None:
@@ -168,10 +192,10 @@ def test_init_translate_task_reports_and_skeleton(project_root: Path) -> None:
     _write(folder / "story1.md", "# 章节一\nケーターはボムを使った。\n\nドロップした。\n")
 
     result = tasks.init_translate_task(source_files="章节一/story1.md", root=project_root)
-    assert result["document_name"] == "story1"
+    assert result["document_name"] == "章节一/story1"
     assert result["approved_hits"] >= 2
     assert Path(result["report_files"]["json"]).is_file()
-    skeleton = project_root / "output" / "translations" / "story1.json"
+    skeleton = project_root / "data" / "runtime" / "translations" / "章节一" / "story1_zh.json"
     assert skeleton.is_file()
     document = json.loads(skeleton.read_text(encoding="utf-8"))
     assert document["task_id"] == result["task_id"]
@@ -320,27 +344,21 @@ def test_staging_batch_autoincrement_and_inplace(project_root: Path) -> None:
     assert "docB" in remaining[0].name
 
 
-def test_staging_legacy_file_still_merged(project_root: Path) -> None:
-    legacy_path = project_root / "data" / "staging" / "candidates.json"
-    legacy_path.write_text(
-        json.dumps(
-            {
-                "candidates": [
-                    {"id": "legacy-1", "category": "机制", "src": "レガシー", "target": "遗留", "status": "pending"}
-                ]
-            },
-            ensure_ascii=False,
-        ),
-        encoding="utf-8",
-    )
+def test_staging_merges_multiple_batches(project_root: Path) -> None:
+    """多个批次文件按文件名升序合并；草稿只认 batches 目录。"""
     store.append_candidates(
         [{"category": "机制", "src": "アルファ", "target": "阿尔法"}],
         doc_name="docC",
         root=project_root,
     )
+    store.append_candidates(
+        [{"category": "机制", "src": "ベータ", "target": "贝塔"}],
+        doc_name="docD",
+        root=project_root,
+    )
     rows = store.load_staging(project_root)["candidates"]
-    assert {row["src"] for row in rows} == {"レガシー", "アルファ"}
-    assert next(row for row in rows if row["src"] == "レガシー")["_batch_file"] == "candidates.json"
+    assert {row["src"] for row in rows} == {"アルファ", "ベータ"}
+    assert all(row["_batch_file"].startswith("batch_") for row in rows)
 
 
 def test_publish_and_merge_alias_clear_batches(project_root: Path) -> None:
@@ -352,7 +370,6 @@ def test_publish_and_merge_alias_clear_batches(project_root: Path) -> None:
                 "src": "ケータ",
                 "target": "小凯",
                 "related": ["ケーター"],
-                "alias_kind": "爱称",
                 "status": "approved",
             },
         ],
@@ -406,7 +423,7 @@ def test_git_allowlist_predicate() -> None:
     assert not git_sync.is_allowed("input/to_extract/a.md")
     assert not git_sync.is_allowed("output/translations/a.json")
     assert not git_sync.is_allowed("data/tasks/ext-1.json")
-    assert not git_sync.is_allowed("data/staging/candidates.json")
+    assert not git_sync.is_allowed("data/runtime/translations/a.json")
 
 
 def test_git_status_push_only_allowlist(tmp_path: Path) -> None:
@@ -521,7 +538,9 @@ def test_http_routes_stage4(running_server, project_root: Path) -> None:
     assert git_state["is_repo"] is False
 
     extract = _post(base, "/api/tasks/extract/init", {"source_files": "界面"})
-    assert extract["task_name"] == "界面"
+    # 一个文件一个任务：目录下的文件各建任务，取首个任务的名称。
+    assert extract["task_count"] >= 1
+    assert extract["tasks"][0]["document_name"].startswith("界面/")
 
 
 def test_app_html_stage4b_features() -> None:
@@ -545,3 +564,49 @@ def test_app_html_stage4b_features() -> None:
     assert "/api/git/push" in html
     assert "http://" not in html and "https://" not in html
 
+def test_untranslated_and_kana_residual_detected() -> None:
+    """原文照抄与假名残留必须被拦下；纯专名原样保留只给软告警。"""
+    from cf_translate.matcher import Matcher
+    from cf_translate.qa import check_translation
+
+    matcher = Matcher.load()
+
+    copy = check_translation("あの日のことを思い出す", "あの日のことを思い出す", matcher)
+    assert copy["passed"] is False
+    assert {w["code"] for w in copy["errors"]} >= {"untranslated", "kana_residual"}
+
+    partial = check_translation("あの日のことを思い出す", "あの日的事情回忆起来", matcher)
+    assert partial["passed"] is False
+    assert "kana_residual" in {w["code"] for w in partial["errors"]}
+
+    particle = check_translation("スターマインを放つ", "释放スターマインを", matcher)
+    assert particle["passed"] is False
+
+    # 未收录专名按文风允许保留原文，不能判成硬伤
+    proper = check_translation("スターマインを放つ", "释放スターマイン", matcher)
+    assert proper["passed"] is True
+    assert "kana_kept" in {w["code"] for w in proper["warnings"]}
+
+    bare = check_translation("スターマイン", "スターマイン", matcher)
+    assert bare["passed"] is True
+
+    ok = check_translation("あの日のことを思い出す", "回想起那一天的事", matcher)
+    assert ok["passed"] is True and not ok["warnings"]
+
+
+
+def test_unit_id_is_sequential_number(tmp_path: Path) -> None:
+    """unit_id 就是文档内序号：模型只需回填数字，避免抄错 16 位摘要。"""
+    from cf_translate.parser import parse_document
+
+    path = tmp_path / "seq.json"
+    path.write_text(
+        '[{"a": "ジェリーが来た"}, {"a": "赤パネルを破壊"}]', encoding="utf-8"
+    )
+    units = parse_document(path)
+    assert [unit["unit_id"] for unit in units] == ["1", "2"]
+
+    text_path = tmp_path / "seq.txt"
+    text_path.write_text("ジェリーが来た\n赤パネルを破壊\n", encoding="utf-8")
+    text_units = parse_document(text_path)
+    assert [unit["unit_id"] for unit in text_units] == ["1", "2"]

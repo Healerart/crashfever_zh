@@ -35,6 +35,20 @@ DEFAULT_PORT = 8765
 DEFAULT_HOST = "127.0.0.1"
 
 
+def _content_disposition(filename: str) -> str:
+    """中文文件名不能直接进响应头（HTTP 头按 latin-1 编码）。
+
+    同时给出 ASCII 兜底名与 RFC 5987 的 ``filename*``，浏览器优先用后者。
+    """
+    import urllib.parse as _urlparse
+
+    fallback = "".join(
+        ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "_" for ch in filename
+    ) or "export"
+    quoted = _urlparse.quote(filename, safe="")
+    return f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quoted}"
+
+
 class ApiError(Exception):
     def __init__(self, status: int, message: str) -> None:
         super().__init__(message)
@@ -186,6 +200,21 @@ class ApiHandler(BaseHTTPRequestHandler):
         if path == "/api/git/status":
             self._json(git_sync.git_status(self.root))
             return
+        if path == "/api/review":
+            query = self._query()
+            self._json(
+                store.list_review_items(
+                    status=query.get("status", ""),
+                    category=query.get("category", ""),
+                    keyword=query.get("keyword", ""),
+                    origin=query.get("origin", ""),
+                    sort=query.get("sort", "extract"),
+                    page=int(query.get("page", "1") or 1),
+                    page_size=int(query.get("page_size", "100") or 100),
+                    root=self.root,
+                )
+            )
+            return
         if path == "/api/staging":
             query = self._query()
             self._json(
@@ -207,10 +236,18 @@ class ApiHandler(BaseHTTPRequestHandler):
                     category=query.get("category", ""),
                     keyword=query.get("keyword", ""),
                     page=int(query.get("page", "1") or 1),
-                    page_size=int(query.get("page_size", "50") or 50),
+                    page_size=int(query.get("page_size", "100") or 100),
                     root=self.root,
                 )
             )
+            return
+        if path == "/api/release/lookup":
+            srcs = [
+                value.strip()
+                for value in str(self._query().get("srcs", "")).split(",")
+                if value.strip()
+            ]
+            self._json(store.lookup_release_targets(srcs, self.root))
             return
         if path == "/api/tasks":
             extract = tasks.list_extract_tasks(self.root)
@@ -292,7 +329,7 @@ class ApiHandler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(content)))
-            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            self.send_header("Content-Disposition", _content_disposition(filename))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(content)
@@ -335,11 +372,9 @@ class ApiHandler(BaseHTTPRequestHandler):
             self._json(
                 tasks.init_translate_task(
                     source_files=source_files,
-                    scene=str(body.get("scene") or "auto"),
                     target_units=int(body.get("target_units") or 40),
                     target_chars=int(body.get("target_chars") or 2500),
                     max_chars=int(body.get("max_chars") or 3500),
-                    audit=_as_bool(body.get("audit")),
                     task_name=str(body.get("task_name") or ""),
                     output_report=_as_bool(body.get("output_report"), True),
                     root=self.root,
@@ -405,6 +440,16 @@ class ApiHandler(BaseHTTPRequestHandler):
                 )
             )
             return
+        if path == "/api/review/save":
+            body = self._body()
+            item = body.get("item") if isinstance(body.get("item"), dict) else body
+            self._json(store.save_review_item(item, self.root))
+            return
+        if path == "/api/review/delete":
+            body = self._body()
+            item = body.get("item") if isinstance(body.get("item"), dict) else body
+            self._json(store.delete_review_item(item, self.root))
+            return
         if path == "/api/staging/add":
             body = self._body()
             items = body.get("items")
@@ -441,7 +486,6 @@ class ApiHandler(BaseHTTPRequestHandler):
                     alias_src=str(body.get("alias_src") or ""),
                     related_character=str(body.get("related_character") or ""),
                     target=str(body.get("target") or ""),
-                    alias_kind=str(body.get("alias_kind") or "简称"),
                     candidate_id=str(body.get("candidate_id") or ""),
                     root=self.root,
                 )
@@ -450,7 +494,30 @@ class ApiHandler(BaseHTTPRequestHandler):
         if path == "/api/staging/publish":
             body = self._body()
             self._json(
-                store.publish_release(bump=str(body.get("bump") or "patch"), root=self.root)
+                store.publish_release(
+                    bump=str(body.get("bump") or "patch"),
+                    root=self.root,
+                    include_pending=_as_bool(body.get("include_pending"), False),
+                )
+            )
+            return
+        if path == "/api/staging/merge":
+            body = self._body()
+            self._json(
+                store.merge_staging_into_release(
+                    root=self.root,
+                    include_pending=_as_bool(body.get("include_pending"), False),
+                )
+            )
+            return
+        if path == "/api/release/version":
+            body = self._body()
+            self._json(
+                store.bump_release_version(
+                    bump=str(body.get("bump") or "patch"),
+                    notes=str(body.get("notes") or ""),
+                    root=self.root,
+                )
             )
             return
         if path == "/api/release/save":
@@ -469,6 +536,14 @@ class ApiHandler(BaseHTTPRequestHandler):
                 )
             )
             return
+        if path == "/api/tasks/batch-delete":
+            # 必须放在 /api/tasks/<id>/delete 之前，否则会被前缀规则吃掉。
+            body = self._body()
+            ids = body.get("task_ids") or body.get("ids") or []
+            if not isinstance(ids, list) or not ids:
+                raise ApiError(400, "task_ids 不能为空")
+            self._json(tasks.batch_delete_tasks([str(i) for i in ids], self.root))
+            return
         if path.startswith("/api/tasks/") and path.endswith("/delete"):
             task_id = unquote(path[len("/api/tasks/") : -len("/delete")].strip("/"))
             if not task_id:
@@ -484,7 +559,6 @@ class ApiHandler(BaseHTTPRequestHandler):
                 store.save_translation(
                     doc_name,
                     body.get("units") or [],
-                    scene=str(body.get("scene") or "auto"),
                     source_file=str(body.get("source_file") or ""),
                     mode=str(body.get("mode") or "append"),
                     task_id=str(body.get("task_id") or ""),
@@ -508,7 +582,6 @@ class ApiHandler(BaseHTTPRequestHandler):
                 results["save"] = store.save_translation(
                     doc_name,
                     body["units"],
-                    scene=str(body.get("scene") or "auto"),
                     source_file=str(body.get("source_file") or ""),
                     mode=str(body.get("mode") or "append"),
                     task_id=str(body.get("task_id") or ""),

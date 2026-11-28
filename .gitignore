@@ -5,28 +5,41 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .pytest_tmp*/
+# 本地备份与临时脚本（不入库）
+tmp/
+.backup/
 .ruff_cache/
 
-# 个人运行态、草稿、任务与原稿（不污染公开同步仓库）
-input/to_extract/*
-!input/to_extract/.gitkeep
-input/to_translate/*
-!input/to_translate/.gitkeep
+# 入库边界：只有「翻译词库」与「术语草稿」进 Git，其余全部本地。
+#   进 Git：data/release/（翻译词库）、data/staging/batches/*.json（术语草稿）
+#   不进 Git：input/（原稿）、output/（译文与体检报告）、任务状态机、运行时与缓存
+
+# 原稿：完全不跟踪，只留占位
+input/**
+!input/**/
+!input/**/.gitkeep
+
+# 产物：译文、体检报告、导出件全部本地，不进 Git
+output/**
+!output/**/
+!output/**/.gitkeep
+
+# 术语草稿：唯一允许入库的中间产物，按自增批次分文件避免冲突
 data/staging/*
 !data/staging/.gitkeep
-# 共享草稿批次：允许团队整体同步（每人写自增批次文件，避免合并冲突）
 !data/staging/batches/
 !data/staging/batches/.gitkeep
 !data/staging/batches/*.json
+
+# 任务状态机 / 运行时 / 剧情档案缓存：本地可重建
 data/tasks/*
 !data/tasks/.gitkeep
 data/runtime/*
 !data/runtime/.gitkeep
-output/translations/*
-!output/translations/.gitkeep
-# 个人命中报告（体检单）属于本地输出，不污染公开同步仓库
-output/checkups/*
-!output/checkups/.gitkeep
+data/profiles/*
+!data/profiles/.gitkeep
+# 一次性迁移的中间产物（角色映射表等），本地留档即可
+data/import/*
 
 # 临时/本地配置
 .env

@@ -47,15 +47,15 @@ PROMPTS: dict[str, dict[str, Any]] = {
         "title": "剧情档案提炼",
         "path": "document_profile.txt",
         "required": ["chunk_text"],
-        "allowed": ["chunk_text"],
-        "mcp_tools": ["next_translate_step", "submit_profile_step"],
+        "allowed": ["chunk_text", "known_profile"],
+        "mcp_tools": ["next_translate_step", "submit_translate_step"],
         "output_contract": {
             "kind": "object",
             "fields": {
-                "story_theme": "string，本段主线核心主题",
-                "narrative_focus": "string，叙事视角与情绪基调",
-                "characters": "[{name, role, speech}]",
-                "relations": "[{from, to, relation}]",
+                "story_theme": "string，全篇主线基调",
+                "narrative_focus": "string，本块推进焦点（说明文为空串）",
+                "characters": "[{name, identity: string[], note: string[]}]",
+                "relations": "string[]，形如「[角色A] 与 [角色B] …」",
             },
         },
     },
@@ -65,7 +65,7 @@ PROMPTS: dict[str, dict[str, Any]] = {
         "path": "style_guide.md",
         "required": [],
         "allowed": [],
-        "mcp_tools": ["next_translate_step", "submit_audit_step"],
+        "mcp_tools": ["next_translate_step"],
         "output_contract": {"kind": "markdown", "fields": {}},
     },
     "translation": {
@@ -78,18 +78,6 @@ PROMPTS: dict[str, dict[str, Any]] = {
         "output_contract": {
             "kind": "object",
             "fields": {"units": "[{unit_id, translation}]"},
-        },
-    },
-    "document_audit": {
-        "route": "translate",
-        "title": "全文审校",
-        "path": "document_audit.txt",
-        "required": ["document_profile", "style_guide", "units_text"],
-        "allowed": ["document_profile", "style_guide", "units_text"],
-        "mcp_tools": ["next_translate_step", "submit_audit_step"],
-        "output_contract": {
-            "kind": "object",
-            "fields": {"issues": "[{unit_id, severity, suggestion, reason}]"},
         },
     },
 }

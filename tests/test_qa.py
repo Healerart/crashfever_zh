@@ -36,9 +36,16 @@ def test_number_missing_detected(matcher: Matcher) -> None:
     assert "number_mismatch" in codes
 
 
-def test_skill_first_person_detected(matcher: Matcher) -> None:
-    result = check_translation("ボムをドロップ", "我掉落炸弹", matcher, scene="skill")
-    assert "skill_first_person" in {item["code"] for item in result["warnings"]}
+def test_invented_first_person_detected(matcher: Matcher) -> None:
+    """原文没有第一人称，译文凭空出现「我」→ 报警。"""
+    result = check_translation("ボムをドロップ", "我掉落炸弹", matcher)
+    assert "invented_first_person" in {item["code"] for item in result["warnings"]}
+
+
+def test_first_person_from_source_is_allowed(matcher: Matcher) -> None:
+    """原文本身有第一人称（剧情台词）→ 译文保留「我」不报警。"""
+    result = check_translation("私は行く", "我要走了", matcher)
+    assert "invented_first_person" not in {item["code"] for item in result["warnings"]}
 
 
 def test_valid_translation_passes(matcher: Matcher) -> None:
@@ -46,7 +53,6 @@ def test_valid_translation_passes(matcher: Matcher) -> None:
         "ボム+ハートパネル(大)で{0}ダメージ、50%UP",
         "炸弹+心之面板(大)造成{0}伤害，提升50%",
         matcher,
-        scene="skill",
     )
     assert result["passed"] is True
     assert result["warnings"] == []

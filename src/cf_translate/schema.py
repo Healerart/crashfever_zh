@@ -19,7 +19,6 @@ from typing import Any, Iterable
 
 CATEGORIES = ("角色", "机制", "专名")
 TERM_DOMAINS = ("机制", "专名")
-ALIAS_KINDS = ("简称", "爱称", "外号", "组合")
 CANDIDATE_STATUSES = ("pending", "approved", "ignored")
 UNIT_STATUSES = ("pending", "warning", "confirmed")
 TRANSLATION_NOTE_KEYS = (
@@ -93,7 +92,7 @@ def category_of(item: dict[str, Any]) -> str:
 
 
 def translation_note_of(item: dict[str, Any] | None) -> str:
-    """专属翻译备注：统一给翻译流程看的提示，不进入权威词库的普通说明字段。"""
+    """专属翻译备注：统一给翻译流程看的提示，不进入翻译词库的普通说明字段。"""
     if not isinstance(item, dict):
         return ""
     for key in TRANSLATION_NOTE_KEYS:
@@ -106,13 +105,9 @@ def translation_note_of(item: dict[str, Any] | None) -> str:
 
 
 def normalize_alias(item: dict[str, Any]) -> dict[str, str]:
-    kind = clean_text(item.get("kind") or item.get("alias_kind")) or "简称"
-    if kind not in ALIAS_KINDS:
-        kind = "简称"
     return {
         "src": clean_text(item.get("src") or item.get("source")),
         "target": clean_text(item.get("target") or item.get("tgt") or item.get("translation")),
-        "kind": kind,
         "translation_note": translation_note_of(item),
     }
 
@@ -145,6 +140,22 @@ def normalize_ambiguous(item: dict[str, Any]) -> tuple[bool, str]:
     return ambiguous, (reason if ambiguous else "")
 
 
+def _normalize_release_status(item: dict[str, Any]) -> str:
+    """词库条目状态：默认 approved；允许 pending/ignored 以「停用」某条。
+
+    翻译流程只注入 approved，因此改成 pending/ignored 即等于暂时不参与翻译，
+    但条目仍留在词库里（区别于删除）。
+    """
+    status = clean_text(item.get("status"))
+    if not status:
+        return "approved"
+    if status not in CANDIDATE_STATUSES:
+        raise ValueError(
+            f"非法状态「{status}」：只允许 {'、'.join(CANDIDATE_STATUSES)}"
+        )
+    return status
+
+
 def normalize_character(item: dict[str, Any]) -> dict[str, Any]:
     canonical = clean_text(
         item.get("canonical") or item.get("src") or item.get("source") or item.get("name")
@@ -158,14 +169,17 @@ def normalize_character(item: dict[str, Any]) -> dict[str, Any]:
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
         "translation_note": translation_note_of(item),
-        "status": "approved",
+        "status": _normalize_release_status(item),
     }
 
 
 def normalize_term(item: dict[str, Any]) -> dict[str, Any]:
-    domain = clean_text(item.get("domain") or item.get("category"))
-    if domain not in TERM_DOMAINS:
-        domain = "机制"
+    raw_domain = clean_text(item.get("domain") or item.get("category"))
+    if raw_domain and raw_domain not in TERM_DOMAINS:
+        raise ValueError(
+            f"非法领域「{raw_domain}」：只允许 {'、'.join(TERM_DOMAINS)}"
+        )
+    domain = raw_domain or "机制"
     ambiguous, reason = normalize_ambiguous(item)
     return {
         "src": clean_text(
@@ -178,7 +192,7 @@ def normalize_term(item: dict[str, Any]) -> dict[str, Any]:
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
         "translation_note": translation_note_of(item),
-        "status": "approved",
+        "status": _normalize_release_status(item),
     }
 
 
@@ -214,12 +228,6 @@ def normalize_candidate(
     related = _related_of(item) if category == "角色" else []
     related = [value for value in related if value]
 
-    alias_kind = clean_text(item.get("alias_kind") or item.get("kind_alias"))
-    if category != "角色" or not related or related == [src]:
-        alias_kind = ""
-    elif alias_kind not in ALIAS_KINDS:
-        alias_kind = "组合" if len(related) > 1 else "简称"
-
     status = clean_text(item.get("status")) or "pending"
     if status not in CANDIDATE_STATUSES:
         status = "pending"
@@ -231,7 +239,6 @@ def normalize_candidate(
         "src": src,
         "target": target,
         "related": related,
-        "alias_kind": alias_kind,
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
         "translation_note": translation_note_of(item),
@@ -256,7 +263,7 @@ def normalize_unit(
     status = clean_text(item.get("status"))
     if status not in UNIT_STATUSES:
         status = "warning" if (item.get("qa") or {}).get("passed") is False else "pending"
-    return {
+    unit = {
         "unit_id": unit_id,
         "source": source,
         "translation": clean_text(item.get("translation") or item.get("target")),
@@ -266,6 +273,17 @@ def normalize_unit(
         "qa": item.get("qa") or {},
         "updated_at": clean_text(item.get("updated_at")) or now_iso(),
     }
+    # 重建线索：JSON 的字段路径、文本的行号与文件类型。
+    # 导出产物要按原文件结构把译文替换回去，缺了这些就只能输出对照表。
+    if item.get("json_path"):
+        unit["json_path"] = item["json_path"]
+    if isinstance(item.get("line_no"), int):
+        unit["line_no"] = item["line_no"]
+    if clean_text(item.get("kind")):
+        unit["kind"] = clean_text(item.get("kind"))
+    if item.get("protection"):
+        unit["protection"] = item["protection"]
+    return unit
 
 
 def summarize_units(units: Iterable[dict[str, Any]]) -> dict[str, Any]:
@@ -329,7 +347,6 @@ def empty_translation_document(doc_name: str = "") -> dict[str, Any]:
         "doc_name": doc_name,
         "task_id": "",
         "source_file": "",
-        "scene": "story",
         "document_profile": {},
         "groups": [],
         "units": [],
@@ -364,8 +381,6 @@ def validate_character(item: dict[str, Any]) -> list[str]:
             errors.append("alias.src 不能为空")
         if alias_src == canonical:
             errors.append("aliases 不得包含 canonical 自指")
-        if clean_text(alias.get("kind")) not in ALIAS_KINDS:
-            errors.append(f"alias.kind 必须为 {'/'.join(ALIAS_KINDS)}")
         if alias_src in seen:
             errors.append(f"alias 重复：{alias_src}")
         seen.add(alias_src)

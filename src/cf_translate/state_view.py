@@ -21,7 +21,9 @@ _DATA_PATTERNS = (
     "data/staging/*.json",
     "data/staging/batches/*.json",
     "data/tasks/*.json",
-    "output/translations/*.json",
+    # 工作区稿件按源目录分层，必须递归统计，否则改稿不会触发修订号变化
+    "data/runtime/translations/**/*.json",
+    "output/translations/**/*.json",
     "rules/*.txt",
     "rules/*.md",
 )
@@ -49,7 +51,7 @@ def compute_data_revision(root: str | Path | None = None) -> str:
 
 
 def build_workspace_data(root: str | Path | None = None) -> dict[str, Any]:
-    """整体状态：草稿、权威词库、翻译产物、计数与数据修订。"""
+    """整体状态：草稿、翻译词库、翻译产物、计数与数据修订。"""
 
     base = get_project_root(root)
     return {

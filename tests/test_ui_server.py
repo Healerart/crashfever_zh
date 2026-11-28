@@ -100,7 +100,6 @@ def test_translation_save_endpoint(running_server, project_root: Path) -> None:
         "/api/translation/save",
         {
             "doc_name": "ui_doc",
-            "scene": "story",
             "source_file": "ui_doc.txt",
             "mode": "append",
             "units": [
@@ -114,7 +113,7 @@ def test_translation_save_endpoint(running_server, project_root: Path) -> None:
     _, body, _ = _get(base, "/api/state")
     state = json.loads(body)
     assert state["translations"]["documents"][0]["doc_name"] == "ui_doc"
-    assert (project_root / "output" / "translations" / "ui_doc.json").is_file()
+    assert (project_root / "data" / "runtime" / "translations" / "ui_doc_zh.json").is_file()
 
 
 def test_bad_endpoint_returns_json_404(running_server) -> None:

@@ -14,27 +14,27 @@ import os
 import re
 import tempfile
 import threading
+import unicodedata
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
 
 from .matcher import Matcher
-from .parser import parse_document, restore_protected
+from .parser import parse_document, rebuild_json, rebuild_text, restore_protected
 from .paths import (
     get_project_root,
     input_extract_dir,
     input_translate_dir,
     release_dir,
     staging_batches_dir,
-    staging_dir,
     tasks_dir,
     translations_dir,
+    working_translations_dir,
 )
 from .qa import check_translation
 from .revision import bump_revision, current_revision
 from .schema import (
-    ALIAS_KINDS,
     CANDIDATE_STATUSES,
     CATEGORIES,
     TERM_DOMAINS,
@@ -57,6 +57,7 @@ from .schema import (
 
 _LOCK = threading.RLock()
 _JSON_SUFFIX = ".json"
+_TRANSLATION_SUFFIX = "_zh"
 
 
 # ---------------------------------------------------------------------------
@@ -76,6 +77,23 @@ def _read_json(path: Path, default: Any) -> Any:
 def _write_json(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    descriptor, temp_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent)
+    )
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp_name, path)
+    finally:
+        if os.path.exists(temp_name):
+            os.unlink(temp_name)
+
+
+def _write_text(path: Path, text: str) -> None:
+    """与 ``_write_json`` 同款原子写，用于原文件替换稿（json/md/txt 皆可）。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temp_name = tempfile.mkstemp(
         prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent)
     )
@@ -126,7 +144,13 @@ def _release_manifest(
     characters: list[dict[str, Any]],
     terms: list[dict[str, Any]],
     notes: str = "",
+    operation: str = "",
 ) -> dict[str, Any]:
+    """刷新 manifest 的计数与时间戳。
+
+    ``notes`` 是「版本备注」，只在发版时由人工写入，日常增删改不应覆盖它。
+    ``operation`` 是「最后一次操作」，供排查用，与版本备注分开存放。
+    """
     updated = dict(manifest or empty_manifest())
     updated.update(
         {
@@ -140,6 +164,8 @@ def _release_manifest(
     )
     if notes:
         updated["notes"] = notes
+    if operation:
+        updated["last_operation"] = operation
     return updated
 
 
@@ -168,6 +194,7 @@ def release_summary(root: str | Path | None = None) -> dict[str, Any]:
         "version": manifest.get("version", "1.0.0"),
         "updated_at": manifest.get("updated_at", ""),
         "notes": manifest.get("notes", ""),
+        "last_operation": manifest.get("last_operation", ""),
         "character_count": len(characters),
         "alias_count": sum(len(item.get("aliases") or []) for item in characters),
         "term_count": len(terms),
@@ -193,6 +220,7 @@ def _character_row(item: dict[str, Any]) -> dict[str, Any]:
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
         # 翻译备注：前端词库卡片需要回显，且只注入翻译流程。
         "translation_note": translation_note_of(item),
+        "status": clean_text(item.get("status")) or "approved",
         "row_id": f"角色::{clean_text(item.get('canonical'))}",
     }
 
@@ -210,6 +238,7 @@ def _term_row(item: dict[str, Any]) -> dict[str, Any]:
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
         # 翻译备注：前端词库卡片需要回显，且只注入翻译流程。
         "translation_note": translation_note_of(item),
+        "status": clean_text(item.get("status")) or "approved",
         "row_id": f"{domain}::{clean_text(item.get('src'))}",
     }
 
@@ -218,12 +247,17 @@ def list_release_items(
     category: str = "",
     keyword: str = "",
     page: int = 1,
-    page_size: int = 50,
+    page_size: int = 100,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    release = load_release(root)
-    rows = [_character_row(item) for item in release["characters"]]
-    rows.extend(_term_row(item) for item in release["terms"])
+    all_rows = _release_review_rows(root)
+    # 分类计数必须在筛选之前统计，否则切到「机制」页时「角色」会显示 0。
+    category_counts = {
+        "角色": sum(1 for row in all_rows if row["category"] == "角色"),
+        "机制": sum(1 for row in all_rows if row["category"] == "机制"),
+        "专名": sum(1 for row in all_rows if row["category"] == "专名"),
+    }
+    rows = all_rows
     if category and category != "全部" and category in CATEGORIES:
         rows = [row for row in rows if row["category"] == category]
     needle = clean_text(keyword).casefold()
@@ -240,23 +274,49 @@ def list_release_items(
             )
         ]
     page = max(1, int(page or 1))
-    page_size = min(500, max(1, int(page_size or 50)))
+    page_size = min(500, max(1, int(page_size or 100)))
     total = len(rows)
     start = (page - 1) * page_size
+    release = load_release(root)
+    manifest = release["manifest"] or {}
     return {
         "ok": True,
         "items": rows[start : start + page_size],
         "total": total,
+        "all_total": len(all_rows),
         "page": page,
         "page_size": page_size,
         "page_count": max(1, (total + page_size - 1) // page_size),
-        "counts": {
-            "角色": sum(1 for row in rows if row["category"] == "角色"),
-            "机制": sum(1 for row in rows if row["category"] == "机制"),
-            "专名": sum(1 for row in rows if row["category"] == "专名"),
-        },
+        "counts": category_counts,
+        "version": str(manifest.get("version") or ""),
+        "updated_at": str(manifest.get("updated_at") or ""),
+        "notes": str(manifest.get("notes") or ""),
         "revision": current_revision(root),
     }
+
+
+def lookup_release_targets(
+    srcs: list[str] | set[str] | tuple[str, ...],
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """按原词查翻译词库译名（含角色本名、角色别称、术语）。"""
+    wanted = {clean_text(value) for value in srcs if clean_text(value)}
+    release = load_release(root)
+    targets: dict[str, str] = {}
+    for item in release["characters"]:
+        canonical = clean_text(item.get("canonical"))
+        target = clean_text(item.get("target"))
+        if canonical in wanted and canonical not in targets:
+            targets[canonical] = target
+        for alias in item.get("aliases") or []:
+            src = clean_text(alias.get("src"))
+            if src in wanted and src not in targets:
+                targets[src] = clean_text(alias.get("target")) or target
+    for item in release["terms"]:
+        src = clean_text(item.get("src"))
+        if src in wanted and src not in targets:
+            targets[src] = clean_text(item.get("target"))
+    return {"ok": True, "targets": targets}
 
 
 def _alias_conflicts(
@@ -283,6 +343,21 @@ def _alias_conflicts(
     return conflicts
 
 
+def _require_target(item: dict[str, Any], skipped: list[dict[str, Any]]) -> str:
+    """发布 / 导入时校验译名；缺失就记入 skipped 并返回空串，绝不回落成原文。"""
+    target = clean_text(item.get("target"))
+    if target:
+        return target
+    skipped.append(
+        {
+            "src": clean_text(item.get("src")),
+            "reason": "缺少译名 target，未写入",
+            "id": str(item.get("id") or ""),
+        }
+    )
+    return ""
+
+
 def save_release_character(
     item: dict[str, Any],
     root: str | Path | None = None,
@@ -297,7 +372,19 @@ def save_release_character(
         canonical = clean_text(item.get("canonical") or item.get("src"))
         if not canonical:
             raise ValueError("canonical 不能为空")
-        target = clean_text(item.get("target")) or canonical
+        target = clean_text(item.get("target")) or clean_text(
+            next(
+                (
+                    row.get("target")
+                    for row in characters
+                    if clean_text(row.get("canonical"))
+                    in {canonical, old_canonical or canonical}
+                ),
+                "",
+            )
+        )
+        if not target:
+            raise ValueError(f"角色「{canonical}」缺少译名 target：新建必须显式提供")
 
         existing = next(
             (
@@ -331,13 +418,9 @@ def save_release_character(
             alias_src = clean_text(raw.get("src"))
             if not alias_src or alias_src == canonical:
                 continue
-            kind = clean_text(raw.get("kind")) or "简称"
-            if kind not in ALIAS_KINDS:
-                kind = "简称"
             alias = {
                 "src": alias_src,
                 "target": clean_text(raw.get("target")) or target,
-                "kind": kind,
                 "translation_note": translation_note_of(raw)
                 or translation_note_of(item)
                 or translation_note_of(source_item),
@@ -350,13 +433,9 @@ def save_release_character(
             alias_src = clean_text(raw.get("src"))
             if not alias_src or alias_src == canonical:
                 continue
-            kind = clean_text(raw.get("kind")) or "简称"
-            if kind not in ALIAS_KINDS:
-                kind = "简称"
             alias = {
                 "src": alias_src,
                 "target": clean_text(raw.get("target")) or target,
-                "kind": kind,
                 "translation_note": translation_note_of(raw)
                 or translation_note_of(item)
                 or translation_note_of(source_item),
@@ -378,6 +457,7 @@ def save_release_character(
                 ),
                 "translation_note": translation_note_of(item)
                 or translation_note_of(source_item),
+                "status": item.get("status", source_item.get("status")),
             }
         )
         conflicts = _alias_conflicts(
@@ -395,6 +475,7 @@ def save_release_character(
             release["manifest"],
             characters,
             release["terms"],
+            "",
             f"角色保存：{canonical}",
         )
         save_release(characters, release["terms"], manifest, root, bump=True)
@@ -421,7 +502,7 @@ def delete_release_character(
         if len(characters) == len(release["characters"]):
             raise FileNotFoundError(f"角色不存在：{name}")
         manifest = _release_manifest(
-            release["manifest"], characters, release["terms"], f"角色删除：{name}"
+            release["manifest"], characters, release["terms"], "", f"角色删除：{name}"
         )
         save_release(characters, release["terms"], manifest, root, bump=True)
     return {
@@ -458,17 +539,30 @@ def save_release_term(
         )
         merged_source = dict(existing or {})
         merged_source.update({key: value for key, value in item.items() if value is not None})
+        # 译名必须有来源：显式传入，或沿用已存在的条目；两者都没有就报错，
+        # 绝不把原文当成译名写进词库。
+        resolved_target = clean_text(item.get("target")) or clean_text(
+            merged_source.get("target")
+        )
+        if not resolved_target:
+            raise ValueError(f"术语「{src}」缺少译名 target：新建必须显式提供")
+        resolved_domain = (
+            clean_text(item.get("domain"))
+            or clean_text(merged_source.get("domain"))
+            or "机制"
+        )
         normalized = normalize_term(
             {
                 "src": src,
-                "target": clean_text(item.get("target")) or src,
-                "domain": item.get("domain") or merged_source.get("domain") or "机制",
+                "target": resolved_target,
+                "domain": resolved_domain,
                 "ambiguous": item.get("ambiguous", merged_source.get("ambiguous")),
                 "ambiguous_reason": item.get(
                     "ambiguous_reason", merged_source.get("ambiguous_reason")
                 ),
                 "translation_note": translation_note_of(item)
                 or translation_note_of(merged_source),
+                "status": item.get("status", merged_source.get("status")),
             }
         )
         if normalized["domain"] not in TERM_DOMAINS:
@@ -482,6 +576,7 @@ def save_release_term(
             release["manifest"],
             release["characters"],
             terms,
+            "",
             f"术语保存：{src}",
         )
         save_release(release["characters"], terms, manifest, root, bump=True)
@@ -506,7 +601,7 @@ def delete_release_term(
         if len(terms) == len(release["terms"]):
             raise FileNotFoundError(f"术语不存在：{name}")
         manifest = _release_manifest(
-            release["manifest"], release["characters"], terms, f"术语删除：{name}"
+            release["manifest"], release["characters"], terms, "", f"术语删除：{name}"
         )
         save_release(release["characters"], terms, manifest, root, bump=True)
     return {
@@ -515,6 +610,92 @@ def delete_release_term(
         "revision": current_revision(root),
         "manifest": manifest,
     }
+
+
+def save_review_item(
+    item: dict[str, Any],
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """审定页统一保存：按 ``origin`` 分流到词库或草稿存储。
+
+    历史词库条目若跨大类改分类（角色 ↔ 术语），两种结构不兼容，
+    走「删旧 + 建新」迁移：先删除原条目，再以新分类落库。
+    """
+    if not isinstance(item, dict):
+        raise ValueError("词条必须为 JSON 对象")
+    origin = clean_text(item.get("origin"))
+    category = clean_text(item.get("category"))
+    src = clean_text(item.get("src") or item.get("canonical"))
+    old_src = clean_text(item.get("old_src")) or src
+    if not src:
+        raise ValueError("原文不能为空")
+    if origin == "history":
+        old_category = clean_text(item.get("old_category")) or category
+        crossed = bool(old_category) and old_category != category
+        if crossed:
+            delete_release_item(
+                kind=old_category,
+                src=old_src,
+                canonical=old_src if old_category == "角色" else "",
+                root=root,
+            )
+        payload: dict[str, Any] = {
+            "category": category,
+            "target": clean_text(item.get("target")),
+            "ambiguous": item.get("ambiguous"),
+            "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
+            "translation_note": translation_note_of(item),
+        }
+        if item.get("status"):
+            payload["status"] = clean_text(item["status"])
+        if category == "角色":
+            payload["canonical"] = src
+            payload["old_canonical"] = "" if crossed else old_src
+            payload["aliases"] = item.get("aliases") or []
+        else:
+            payload["src"] = src
+            payload["old_src"] = "" if crossed else old_src
+            payload["domain"] = category
+        result = save_release_item(payload, root=root)
+        if crossed:
+            result["migrated"] = {"from": old_category, "to": category, "src": old_src}
+        return result
+    candidate_id = clean_text(item.get("id"))
+    if not candidate_id:
+        raise ValueError("草稿缺少 id")
+    updates = [
+        {
+            "id": candidate_id,
+            "category": category,
+            "src": src,
+            "target": clean_text(item.get("target")),
+            "ambiguous": bool(item.get("ambiguous")),
+            "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
+            "translation_note": translation_note_of(item),
+            "related": item.get("related") or [],
+        }
+    ]
+    if item.get("status"):
+        updates[0]["status"] = clean_text(item["status"])
+    return update_candidates(updates, root=root)
+
+
+def delete_review_item(
+    item: dict[str, Any],
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """审定页统一删除：按 ``origin`` 分流。"""
+    origin = clean_text(item.get("origin"))
+    if origin == "history":
+        return delete_release_item(
+            kind=clean_text(item.get("category")),
+            src=clean_text(item.get("src")),
+            canonical=clean_text(item.get("canonical") or item.get("src"))
+            if clean_text(item.get("category")) == "角色"
+            else "",
+            root=root,
+        )
+    return delete_candidate(clean_text(item.get("id")), root=root)
 
 
 def save_release_item(
@@ -549,7 +730,6 @@ def delete_release_item(
 # ---------------------------------------------------------------------------
 
 
-_LEGACY_STAGING_NAME = "candidates.json"
 _BATCH_FILE_RE = re.compile(
     r"^batch_(\d+)_[0-9A-Za-z_\-\u4e00-\u9fff]*\.json$"
 )
@@ -559,16 +739,12 @@ _INTERNAL_STAGING_KEYS = ("_batch_file",)
 
 def _is_staging_file_name(name: str) -> bool:
     text = clean_text(name)
-    if text == _LEGACY_STAGING_NAME:
-        return True
     if not text or "/" in text or "\\" in text or ".." in text:
         return False
     return bool(_BATCH_FILE_RE.match(text))
 
 
 def _staging_file_path(name: str, root: str | Path | None = None) -> Path:
-    if name == _LEGACY_STAGING_NAME:
-        return staging_dir(root) / name
     return staging_batches_dir(root) / name
 
 
@@ -626,38 +802,24 @@ def _read_staging_rows(
     return [{**row, "_batch_file": batch_file} for row in rows]
 
 
-def _write_staging_rows(
-    path: Path,
-    rows: list[dict[str, Any]],
-    is_legacy: bool = False,
-) -> None:
-    """写回单个批次文件；空批次自动删除（历史 candidates.json 保留空壳）。"""
+def _write_staging_rows(path: Path, rows: list[dict[str, Any]]) -> None:
+    """写回单个批次文件；空批次自动删除，不留空壳。"""
     payload_rows = [_public_staging_row(row) for row in rows]
     if payload_rows:
         _write_json(path, {"candidates": payload_rows})
         return
-    if not path.exists():
-        return
-    if is_legacy:
-        _write_json(path, {"candidates": []})
-    else:
+    if path.exists():
         path.unlink()
 
 
 def load_staging(root: str | Path | None = None) -> dict[str, Any]:
-    """合并全部共享批次（升序）与历史 candidates.json，按 id 去重。
+    """合并全部批次文件（按文件名升序），按 id 去重。
 
-    后读取者覆盖先读取者：批次按文件名升序叠加，历史 ``candidates.json``
-    最后覆盖（向后兼容阶段 3 之前写入的旧数据）。
+    后读取者覆盖先读取者：批次按文件名升序叠加。
     """
     merged: dict[str, dict[str, Any]] = {}
     order: list[str] = []
-    sources: list[tuple[Path, str]] = [
-        (path, path.name) for path in _staging_batch_files(root)
-    ]
-    legacy = staging_dir(root) / _LEGACY_STAGING_NAME
-    if legacy.is_file():
-        sources.append((legacy, _LEGACY_STAGING_NAME))
+    sources = [(path, path.name) for path in _staging_batch_files(root)]
     for path, batch_file in sources:
         for row in _read_staging_rows(path, batch_file):
             row_id = clean_text(row.get("id"))
@@ -708,11 +870,7 @@ def _persist_staging(
         if _is_staging_file_name(name):
             groups.setdefault(name, [])
     for name, rows in groups.items():
-        _write_staging_rows(
-            _staging_file_path(name, root),
-            rows,
-            is_legacy=(name == _LEGACY_STAGING_NAME),
-        )
+        _write_staging_rows(_staging_file_path(name, root), rows)
     revision = _bump(root) if bump else current_revision(root)
     return {"revision": revision}
 
@@ -800,7 +958,7 @@ def append_candidates(
                 list(candidate.get("related") or []),
                 src,
             )
-            for field in ("target", "alias_kind", "ambiguous_reason", "translation_note"):
+            for field in ("target", "ambiguous_reason", "translation_note"):
                 if not existing.get(field) and candidate.get(field):
                     existing[field] = candidate[field]
             if candidate.get("ambiguous"):
@@ -865,7 +1023,6 @@ _ALLOWED_UPDATE_FIELDS = {
     "src",
     "target",
     "related",
-    "alias_kind",
     "ambiguous",
     "ambiguous_reason",
     "translation_note",
@@ -927,15 +1084,10 @@ def update_candidates(
                 continue
             if category != "角色":
                 merged["related"] = []
-                merged["alias_kind"] = ""
             related = [
                 value for value in merged.get("related") or [] if value and value != src
             ]
             merged["related"] = related
-            if not related:
-                merged["alias_kind"] = ""
-            elif clean_text(merged.get("alias_kind")) not in ALIAS_KINDS:
-                merged["alias_kind"] = "组合" if len(related) > 1 else "简称"
             if merged.get("ambiguous"):
                 merged["ambiguous"] = True
                 if not clean_text(merged.get("ambiguous_reason")):
@@ -1007,7 +1159,6 @@ def merge_alias(
     alias_src: str,
     related_character: str,
     target: str = "",
-    alias_kind: str = "简称",
     candidate_id: str = "",
     root: str | Path | None = None,
 ) -> dict[str, Any]:
@@ -1018,8 +1169,6 @@ def merge_alias(
         raise ValueError("alias_src 与 related_character 不能为空")
     if alias_src == canonical:
         raise ValueError("别称不得与本名相同")
-    if alias_kind not in ALIAS_KINDS:
-        alias_kind = "简称"
     with _LOCK:
         release = load_release(root)
         characters = release["characters"]
@@ -1066,7 +1215,6 @@ def merge_alias(
                 {
                     "src": alias_src,
                     "target": clean_text(target) or clean_text(existing.get("target")),
-                    "kind": alias_kind,
                     "translation_note": translation_note_of(candidate_row or {}),
                 }
             )
@@ -1075,6 +1223,7 @@ def merge_alias(
             release["manifest"],
             characters,
             release["terms"],
+            "",
             f"别称归并：{alias_src} → {canonical}",
         )
         save_release(characters, release["terms"], manifest, root, bump=True)
@@ -1147,6 +1296,152 @@ def list_staging(
     }
 
 
+def _release_review_rows(root: str | Path | None = None) -> list[dict[str, Any]]:
+    """把翻译词库的已发布条目转成审定视图行（origin=history）。"""
+    release = load_release(root)
+    rows: list[dict[str, Any]] = []
+    for item in release["characters"]:
+        row = _character_row(item)
+        row.update(
+            {
+                "id": f"rel::{row['row_id']}",
+                "origin": "history",
+                "related": [],
+                "contexts": [],
+                "source_doc": "",
+                "task_id": "",
+            }
+        )
+        rows.append(row)
+    for item in release["terms"]:
+        row = _term_row(item)
+        row.update(
+            {
+                "id": f"rel::{row['row_id']}",
+                "origin": "history",
+                "related": [],
+                "contexts": [],
+                "source_doc": "",
+                "task_id": "",
+            }
+        )
+        rows.append(row)
+    return rows
+
+
+def _sort_key_literal(text: str) -> tuple[str, str]:
+    """字面排序键：片假名折成平假名，让五十音顺序连贯，再按码位比较。"""
+    raw = clean_text(text)
+    folded = "".join(
+        chr(ord(char) - 0x60) if "\u30a1" <= char <= "\u30f6" else char
+        for char in unicodedata.normalize("NFKC", raw)
+    )
+    return (folded.casefold(), raw.casefold())
+
+
+def list_review_items(
+    status: str = "",
+    category: str = "",
+    keyword: str = "",
+    origin: str = "",
+    sort: str = "extract",
+    page: int = 1,
+    page_size: int = 100,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """提炼审定统一视图：历史词库（release）+ 新提炼（staging）。
+
+    两套存储字段不同，这里统一成审定卡片结构，用 ``origin`` 区分来源：
+    ``history`` = 已发布词库，``staging`` = 待审定草稿。
+    """
+    if sort not in {"extract", "literal"}:
+        raise ValueError(f"不支持的排序方式：{sort}")
+    staging_items = load_staging(root)["candidates"]
+    rows: list[dict[str, Any]] = []
+    for item in staging_items:
+        row = dict(item)
+        row["origin"] = "staging"
+        row.setdefault("canonical", clean_text(item.get("src")))
+        row.setdefault("aliases", [])
+        row.setdefault("alias_count", 0)
+        row.setdefault("source_doc", "")
+        row.setdefault("task_id", "")
+        row["seq"] = len(rows) + 1
+        rows.append(row)
+    history_rows = _release_review_rows(root)
+    for row in history_rows:
+        row["seq"] = len(rows) + 1
+    rows.extend(history_rows)
+
+    needle = clean_text(keyword).casefold()
+    filtered = [
+        row
+        for row in rows
+        if (not status or row.get("status") == status)
+        and (not category or row.get("category") == category)
+        and (not origin or row.get("origin") == origin)
+        and (
+            not needle
+            or needle in str(row.get("src", "")).casefold()
+            or needle in str(row.get("target", "")).casefold()
+            or needle in str(row.get("translation_note", "")).casefold()
+            or any(
+                needle in str(alias.get("src", "")).casefold()
+                for alias in row.get("aliases") or []
+                if isinstance(alias, dict)
+            )
+            or any(needle in str(context).casefold() for context in row.get("contexts") or [])
+        )
+    ]
+
+    status_counts = Counter(str(row.get("status") or "") for row in rows)
+    category_counts = Counter(str(row.get("category") or "") for row in rows)
+    origin_counts = Counter(str(row.get("origin") or "") for row in rows)
+    staging_status = Counter(str(row.get("status") or "") for row in staging_items)
+
+    if sort == "literal":
+        filtered.sort(key=lambda row: _sort_key_literal(str(row.get("src") or "")))
+    else:
+        filtered.sort(key=lambda row: int(row.get("seq") or 0))
+
+    page = max(1, int(page or 1))
+    page_size = min(500, max(1, int(page_size or 100)))
+    total = len(filtered)
+    start = (page - 1) * page_size
+    return {
+        "ok": True,
+        "sort": sort,
+        "items": filtered[start : start + page_size],
+        "total": len(rows),
+        "filtered": total,
+        "page": page,
+        "page_size": page_size,
+        "page_count": max(1, (total + page_size - 1) // page_size),
+        "counts": {
+            "all": len(rows),
+            "pending": status_counts.get("pending", 0),
+            "approved": status_counts.get("approved", 0),
+            "ignored": status_counts.get("ignored", 0),
+        },
+        "staging_counts": {
+            "pending": staging_status.get("pending", 0),
+            "approved": staging_status.get("approved", 0),
+            "ignored": staging_status.get("ignored", 0),
+        },
+        "origins": {
+            "history": origin_counts.get("history", 0),
+            "staging": origin_counts.get("staging", 0),
+        },
+        "categories": {
+            "角色": category_counts.get("角色", 0),
+            "机制": category_counts.get("机制", 0),
+            "专名": category_counts.get("专名", 0),
+        },
+        "groups": _group_staging([row for row in filtered if row.get("origin") == "staging"]),
+        "revision": current_revision(root),
+    }
+
+
 def _group_staging(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     buckets: dict[str, dict[str, Any]] = {}
     for item in items:
@@ -1186,12 +1481,22 @@ def _bump_version(version: str, bump: str) -> str:
     return f"{major}.{minor}.{patch}"
 
 
-def publish_release(
-    bump: str = "patch",
+def _merge_approved_into_release(
+    bump: str | None,
+    note_override: str,
     root: str | Path | None = None,
+    include_pending: bool = False,
 ) -> dict[str, Any]:
-    """把 approved 草稿增量合入 release：自指消除、版本递增、manifest 更新。"""
-    if bump not in {"major", "minor", "patch"}:
+    """把草稿增量合入 release。
+
+    ``bump`` 为 None 时只搬数据、不动版本号（「并入词库」）；
+    否则按指定级别递增版本（「发布 / 发版」）。
+
+    ``include_pending`` 为真时，``pending`` 草稿也一并合入，但在 release 里
+    标记为 ``status="pending"``——它们会被审定页看到，但 ``Matcher`` 只加载
+    ``approved``，所以**不参与翻译**。适合「先入库存档、方便集中审核」。
+    """
+    if bump is not None and bump not in {"major", "minor", "patch"}:
         raise ValueError("bump 必须为 major、minor 或 patch")
     with _LOCK:
         release = load_release(root)
@@ -1199,8 +1504,9 @@ def publish_release(
         terms = release["terms"]
         manifest = release["manifest"] or empty_manifest()
         staging = load_staging(root)
+        wanted = {"approved", "pending"} if include_pending else {"approved"}
         approved = [
-            item for item in staging["candidates"] if item.get("status") == "approved"
+            item for item in staging["candidates"] if item.get("status") in wanted
         ]
         char_index = {
             clean_text(item.get("canonical")): item
@@ -1215,8 +1521,12 @@ def publish_release(
                 alias_owner[clean_text(alias.get("src"))] = owner
 
         added_chars = added_aliases = added_terms = 0
+        # 「含待审定」并入过的 pending 条目，在草稿获批后原地升级，不重复计数。
+        upgraded_characters = upgraded_terms = 0
         skipped: list[dict[str, str]] = []
         merged_ids: set[str] = set()
+        # 被跳过的草稿也要移出 staging：词库里已有同名条目，留着只会每次并入重复跳过。
+        dropped_ids: set[str] = set()
 
         # 第一轮：角色本名（related 去掉自指后为空）。
         canonical_items: list[dict[str, Any]] = []
@@ -1237,7 +1547,9 @@ def publish_release(
 
         for item in canonical_items:
             src = clean_text(item.get("src"))
-            target = clean_text(item.get("target")) or src
+            target = _require_target(item, skipped)
+            if not target:
+                continue
             existing = char_index.get(src)
             if existing is None:
                 character = normalize_character(
@@ -1248,11 +1560,25 @@ def publish_release(
                         "ambiguous": item.get("ambiguous"),
                         "ambiguous_reason": item.get("ambiguous_reason"),
                         "translation_note": translation_note_of(item),
+                        # pending 草稿入库后仍标 pending，Matcher 不加载它。
+                        "status": clean_text(item.get("status")) or "approved",
                     }
                 )
                 characters.append(character)
                 char_index[src] = character
                 added_chars += 1
+                merged_ids.add(str(item.get("id")))
+            elif clean_text(existing.get("status")) == "pending" and clean_text(
+                item.get("status")
+            ) == "approved":
+                # 词库里已有同名 pending，现在草稿被批准：升级状态并同步译名。
+                existing["status"] = "approved"
+                if target and clean_text(existing.get("target")) != target:
+                    existing["target"] = target
+                note = translation_note_of(item)
+                if note:
+                    existing["translation_note"] = note
+                upgraded_characters += 1
                 merged_ids.add(str(item.get("id")))
             elif clean_text(existing.get("target")) in {"", src} and target != src:
                 existing["target"] = target
@@ -1260,12 +1586,14 @@ def publish_release(
                     existing["translation_note"] = translation_note_of(item)
                 merged_ids.add(str(item.get("id")))
             else:
-                skipped.append({"src": src, "reason": "角色已存在"})
+                skipped.append({"src": src, "reason": "角色已存在", "id": str(item.get("id"))})
 
         # 第二轮：别称 / 组合归并到已存在的目标角色本尊。
         for item in alias_items:
             src = clean_text(item.get("src"))
-            target = clean_text(item.get("target")) or src
+            target = _require_target(item, skipped)
+            if not target:
+                continue
             related = [
                 clean_text(value)
                 for value in item.get("related") or []
@@ -1273,31 +1601,27 @@ def publish_release(
             ]
             parent = next((char_index[name] for name in related if name in char_index), None)
             if parent is None:
-                skipped.append({"src": src, "reason": "关联核心本名不存在"})
+                skipped.append({"src": src, "reason": "关联核心本名不存在", "id": str(item.get("id"))})
                 continue
             canonical = clean_text(parent.get("canonical"))
             if src == canonical:
-                skipped.append({"src": src, "reason": "canonical==alias.src 自指"})
+                skipped.append({"src": src, "reason": "canonical==alias.src 自指", "id": str(item.get("id"))})
                 continue
             owner = alias_owner.get(src)
             if owner is not None and owner != canonical:
-                skipped.append({"src": src, "reason": f"别称已归属角色「{owner}」"})
+                skipped.append({"src": src, "reason": f"别称已归属角色「{owner}」", "id": str(item.get("id"))})
                 continue
             aliases = parent.setdefault("aliases", [])
             if any(clean_text(alias.get("src")) == src for alias in aliases):
                 merged_ids.add(str(item.get("id")))
                 continue
             if src in char_index:
-                skipped.append({"src": src, "reason": "别称与角色本名冲突"})
+                skipped.append({"src": src, "reason": "别称与角色本名冲突", "id": str(item.get("id"))})
                 continue
-            kind = clean_text(item.get("alias_kind"))
-            if kind not in ALIAS_KINDS:
-                kind = "组合" if len(related) > 1 else "简称"
             aliases.append(
                 {
                     "src": src,
                     "target": target,
-                    "kind": kind,
                     "translation_note": translation_note_of(item),
                 }
             )
@@ -1311,7 +1635,9 @@ def publish_release(
             if category not in TERM_DOMAINS:
                 continue
             src = clean_text(item.get("src"))
-            target = clean_text(item.get("target")) or src
+            target = _require_target(item, skipped)
+            if not target:
+                continue
             existing = term_index.get(src)
             if existing is None:
                 term = normalize_term(
@@ -1322,11 +1648,26 @@ def publish_release(
                         "ambiguous": item.get("ambiguous"),
                         "ambiguous_reason": item.get("ambiguous_reason"),
                         "translation_note": translation_note_of(item),
+                        # pending 草稿入库后仍标 pending，Matcher 不加载它。
+                        "status": clean_text(item.get("status")) or "approved",
                     }
                 )
                 terms.append(term)
                 term_index[src] = term
                 added_terms += 1
+                merged_ids.add(str(item.get("id")))
+            elif clean_text(existing.get("status")) == "pending" and clean_text(
+                item.get("status")
+            ) == "approved":
+                # 词库里已有同名 pending（之前「含待审定」并入的），现在草稿被批准：
+                # 升级状态并同步最新译名，草稿可以清掉，不能算「已存在」跳过。
+                existing["status"] = "approved"
+                if target and clean_text(existing.get("target")) != target:
+                    existing["target"] = target
+                note = translation_note_of(item)
+                if note:
+                    existing["translation_note"] = note
+                upgraded_terms += 1
                 merged_ids.add(str(item.get("id")))
             elif clean_text(existing.get("target")) in {"", src} and target != src:
                 existing["target"] = target
@@ -1334,7 +1675,7 @@ def publish_release(
                     existing["translation_note"] = translation_note_of(item)
                 merged_ids.add(str(item.get("id")))
             else:
-                skipped.append({"src": src, "reason": "术语已存在"})
+                skipped.append({"src": src, "reason": "术语已存在", "id": str(item.get("id"))})
 
         # 自指消除兜底。
         for character in characters:
@@ -1345,17 +1686,40 @@ def publish_release(
                 if clean_text(alias.get("src")) and clean_text(alias.get("src")) != canonical
             ]
 
-        version = _bump_version(str(manifest.get("version") or "1.0.0"), bump)
-        notes = f"发布：新增角色 {added_chars}、别名 {added_aliases}、术语 {added_terms}"
-        if skipped:
-            notes += f"；跳过 {len(skipped)} 条"
-        manifest.update(
-            _release_manifest(manifest, characters, terms, notes)
-        )
+        version = str(manifest.get("version") or "1.0.0")
+        if bump is not None:
+            version = _bump_version(version, bump)
+        if note_override:
+            notes = note_override
+        else:
+            notes = f"并入：新增角色 {added_chars}、别名 {added_aliases}、术语 {added_terms}"
+            if skipped:
+                notes += f"；跳过 {len(skipped)} 条"
+        manifest.update(_release_manifest(manifest, characters, terms, notes))
         manifest["version"] = version
         save_release(characters, terms, manifest, root, bump=True)
 
-        if merged_ids:
+        # 已合并的草稿移出 staging；「词库里已存在」这类跳过项同样移出，
+        # 否则每次并入都会重复跳过同一条，永远清不掉。
+        # 其余跳过原因（关联角色缺失、自指、别称冲突）保留草稿，供人工修正。
+        # pending 草稿只是「先入库存档」，尚未审定，必须留在 staging 继续可见。
+        cleanup_ids = set(merged_ids)
+        for entry in skipped:
+            reason = str(entry.get("reason") or "")
+            if reason in {"角色已存在", "术语已存在", "别称与角色本名冲突"} or reason.startswith(
+                "别称已归属角色"
+            ):
+                candidate_id = str(entry.get("id") or "")
+                if candidate_id:
+                    cleanup_ids.add(candidate_id)
+        if include_pending:
+            pending_ids = {
+                str(item.get("id"))
+                for item in staging["candidates"]
+                if item.get("status") == "pending"
+            }
+            cleanup_ids -= pending_ids
+        if cleanup_ids:
             touched = {
                 clean_text(item.get("_batch_file"))
                 for item in staging["candidates"]
@@ -1364,18 +1728,73 @@ def publish_release(
             kept = [
                 item
                 for item in staging["candidates"]
-                if str(item.get("id")) not in merged_ids
+                if str(item.get("id")) not in cleanup_ids
             ]
             _persist_staging(kept, root, touched=touched, bump=False)
     return {
         "ok": True,
         "version": version,
+        "version_bumped": bump is not None,
         "added_characters": added_chars,
         "added_aliases": added_aliases,
         "added_terms": added_terms,
+        "upgraded_characters": upgraded_characters,
+        "upgraded_terms": upgraded_terms,
         "skipped": skipped,
         "character_count": len(characters),
         "alias_count": sum(len(item.get("aliases") or []) for item in characters),
+        "term_count": len(terms),
+        "revision": current_revision(root),
+        "manifest": manifest,
+    }
+
+
+def merge_staging_into_release(
+    root: str | Path | None = None,
+    include_pending: bool = False,
+) -> dict[str, Any]:
+    """「并入词库」：把草稿搬进 release，不动版本号。
+
+    ``include_pending=True`` 时待审定草稿也一起入库（标记为 pending，
+    翻译不采用），便于在词库视图里集中审核。
+    """
+    return _merge_approved_into_release(None, "", root=root, include_pending=include_pending)
+
+
+def publish_release(
+    bump: str = "patch",
+    root: str | Path | None = None,
+    include_pending: bool = False,
+) -> dict[str, Any]:
+    """「并入 + 发版」：搬运草稿并递增版本号。"""
+    return _merge_approved_into_release(bump, "", root=root, include_pending=include_pending)
+
+
+def bump_release_version(
+    bump: str = "patch",
+    notes: str = "",
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """「发版」：只递增版本号并写备注，不改任何词条数据。"""
+    if bump not in {"major", "minor", "patch"}:
+        raise ValueError("bump 必须为 major、minor 或 patch")
+    with _LOCK:
+        release = load_release(root)
+        characters = release["characters"]
+        terms = release["terms"]
+        manifest = release["manifest"] or empty_manifest()
+        old_version = str(manifest.get("version") or "1.0.0")
+        version = _bump_version(old_version, bump)
+        text = clean_text(notes) or f"发版 {old_version} → {version}"
+        manifest.update(_release_manifest(manifest, characters, terms, text))
+        manifest["version"] = version
+        save_release(characters, terms, manifest, root, bump=True)
+    return {
+        "ok": True,
+        "version": version,
+        "previous_version": old_version,
+        "notes": text,
+        "character_count": len(characters),
         "term_count": len(terms),
         "revision": current_revision(root),
         "manifest": manifest,
@@ -1387,19 +1806,82 @@ def publish_release(
 # ---------------------------------------------------------------------------
 
 
+_DOC_NAME_BAD_RE = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
+
+
 def _safe_doc_name(doc_name: str) -> str:
-    name = Path(str(doc_name or "")).name.strip()
-    if not name:
+    """把文档名规范成**保留子目录的相对路径**。
+
+    一个源文件一个文档，同名文件可能分布在不同子目录，所以不能只取 basename，
+    否则 ``01_角色图鉴/00001_x`` 与 ``05_角色档案/00001_x`` 会撞进同一个产物。
+    """
+    raw = str(doc_name or "").replace("\\", "/").strip()
+    if not raw:
         raise ValueError("doc_name 不能为空")
-    name = re.sub(r"\.json$", "", name, flags=re.I)
-    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", name).strip(" .")
-    if not name:
+    parts: list[str] = []
+    for segment in raw.split("/"):
+        segment = segment.strip()
+        if segment in {"", "."}:
+            continue
+        if segment == "..":
+            raise ValueError("doc_name 不能包含 ..")
+        segment = re.sub(r"\.json$", "", segment, flags=re.I)
+        segment = _DOC_NAME_BAD_RE.sub("_", segment).strip(" .")
+        if not segment:
+            continue
+        parts.append(segment)
+    if not parts:
         raise ValueError("doc_name 非法")
-    return name
+    return "/".join(parts)
+
+
+def _relative_translation_name(doc_name: str) -> str:
+    """``01_角色图鉴/00001_ジェリー`` → ``01_角色图鉴/00001_ジェリー_zh.json``"""
+    relative = _safe_doc_name(doc_name)
+    head, _, tail = relative.rpartition("/")
+    filename = f"{tail}{_TRANSLATION_SUFFIX}{_JSON_SUFFIX}"
+    return f"{head}/{filename}" if head else filename
 
 
 def _translation_path(doc_name: str, root: str | Path | None = None) -> Path:
-    return translations_dir(root) / f"{_safe_doc_name(doc_name)}{_JSON_SUFFIX}"
+    """工作区稿件路径：翻译过程中的唯一可写副本（运行时数据）。"""
+    path = working_translations_dir(root) / _relative_translation_name(doc_name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _export_path(doc_name: str, root: str | Path | None = None) -> Path:
+    """导出路径：只有确认过的稿子才会写到这里。"""
+    path = translations_dir(root) / _relative_translation_name(doc_name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _export_artifact_path(
+    doc_name: str,
+    kind: str = "json",
+    root: str | Path | None = None,
+) -> Path:
+    """成品路径：与**原稿同名同扩展名**，可直接覆盖原文件。"""
+    relative = _safe_doc_name(doc_name)
+    head, _, tail = relative.rpartition("/")
+    filename = f"{tail}.{kind}"
+    path = translations_dir(root) / (f"{head}/{filename}" if head else filename)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _exported_artifact(doc_name: str, root: str | Path | None = None) -> Path | None:
+    """已导出的产物：优先找同名成品，兼容旧版 ``_zh.json`` 稿件。"""
+    candidates = [
+        _export_artifact_path(doc_name, kind, root)
+        for kind in ("json", "md", "txt", "html")
+    ]
+    candidates.append(_export_path(doc_name, root))
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
 
 
 def _document_summary(document: dict[str, Any]) -> dict[str, Any]:
@@ -1428,15 +1910,14 @@ def _load_source_lookup(
             str(unit.get("unit_id")): str(unit.get("source") or "")
             for unit in parse_document(candidate)
         }
-    except (OSError, ValueError, json.JSONDecodeError):
-        return {}
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        raise ValueError(f"原文解析失败，无法对齐译文：{candidate}：{exc}") from exc
 
 
 def _prepare_units(
     incoming_units: Iterable[dict[str, Any]],
     source_lookup: dict[str, str],
     matcher: Matcher,
-    scene: str,
     group_index: int = 0,
 ) -> list[dict[str, Any]]:
     prepared: list[dict[str, Any]] = []
@@ -1449,7 +1930,7 @@ def _prepare_units(
         if raw.get("protection"):
             translation = restore_protected(translation, raw.get("protection"))
         matched = matcher.match(source)
-        qa = check_translation(source, translation, matcher, scene=scene)
+        qa = check_translation(source, translation, matcher)
         provided = clean_text(raw.get("status"))
         if not translation:
             status = "pending"
@@ -1476,7 +1957,6 @@ def _prepare_units(
 def save_translation(
     doc_name: str,
     units: Iterable[dict[str, Any]],
-    scene: str = "auto",
     source_file: str = "",
     mode: str = "append",
     task_id: str = "",
@@ -1491,7 +1971,7 @@ def save_translation(
     path = _translation_path(safe_name, root)
     matcher = Matcher.load(root)
     source_lookup = _load_source_lookup(source_file, root)
-    prepared = _prepare_units(units or [], source_lookup, matcher, scene)
+    prepared = _prepare_units(units or [], source_lookup, matcher)
     with _LOCK:
         if mode == "append" and path.is_file():
             document = _read_json(path, {})
@@ -1519,9 +1999,6 @@ def save_translation(
                 "doc_name": safe_name,
                 "task_id": task_id or document.get("task_id", ""),
                 "source_file": source_file or document.get("source_file", ""),
-                "scene": scene if scene in {"story", "skill", "ui"} else (
-                    document.get("scene") or "story"
-                ),
                 "updated_at": now_iso(),
             }
         )
@@ -1572,16 +2049,14 @@ def load_translation_view(doc_name: str, root: str | Path | None = None) -> dict
 
 
 def list_translations(root: str | Path | None = None) -> dict[str, Any]:
-    base = translations_dir(root)
+    """列出工作区稿件（含未确认）；是否已导出由 ``exported`` 标记。"""
+    base = working_translations_dir(root)
     documents: list[dict[str, Any]] = []
     if base.is_dir():
-        for path in sorted(base.glob("*.json")):
+        for path in sorted(base.rglob("*.json")):
             if path.name == "manifest.json":
                 continue
-            try:
-                payload = _read_json(path, {})
-            except ValueError:
-                continue
+            payload = _read_json(path, {})   # 损坏直接报错，不静默隐藏
             if isinstance(payload, dict) and payload.get("units") is not None:
                 documents.append(payload)
     rows = [
@@ -1589,7 +2064,6 @@ def list_translations(root: str | Path | None = None) -> dict[str, Any]:
             "doc_name": doc.get("doc_name") or Path(doc.get("source_file", "")).stem,
             "task_id": doc.get("task_id", ""),
             "source_file": doc.get("source_file", ""),
-            "scene": doc.get("scene", "story"),
             "unit_count": len(doc.get("units") or []),
             "group_count": len(doc.get("groups") or []),
             "translated_count": sum(
@@ -1605,6 +2079,7 @@ def list_translations(root: str | Path | None = None) -> dict[str, Any]:
                 1 for unit in doc.get("units") or [] if unit.get("status") == "pending"
             ),
             "updated_at": doc.get("updated_at", ""),
+            "exported": _exported_artifact(doc.get("doc_name") or "", root) is not None,
         }
         for doc in documents
     ]
@@ -1616,6 +2091,93 @@ def list_translations(root: str | Path | None = None) -> dict[str, Any]:
         "total": len(rows),
         "revision": current_revision(root),
     }
+
+
+def export_translation_document(
+    doc_name: str,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """把工作区稿件导出到 ``output/translations``（确认后自动调用）。
+
+    只导出「全部已确认」的稿件；仍有待确认句时拒绝，避免半成品进产物目录。
+    产物内容按**原文件结构替换**：JSON 回填字段值，md/txt 按行替换，
+    可直接覆盖原稿使用；原稿缺失时才退回写入完整译文文档 JSON。
+    """
+    source = _translation_path(doc_name, root)
+    if not source.is_file():
+        raise FileNotFoundError(f"翻译稿件不存在：{_safe_doc_name(doc_name)}")
+    document = _read_json(source, {})
+    units = [item for item in document.get("units") or [] if isinstance(item, dict)]
+    pending = [item for item in units if item.get("status") != "confirmed"]
+    if pending:
+        return {
+            "ok": False,
+            "doc_name": _safe_doc_name(doc_name),
+            "exported": False,
+            "pending_count": len(pending),
+            "message": f"还有 {len(pending)} 句未确认，未导出。",
+        }
+
+    product = build_translation_product(doc_name, root)
+    if product.get("ok"):
+        kind = str(product.get("kind") or "json")
+        # 产物与**原稿同名同扩展名**，拿到即可直接覆盖原文件。
+        target = _export_artifact_path(doc_name, kind, root)
+        content = str(product.get("content") or "")
+        with _LOCK:
+            _write_text(target, content)
+        return {
+            "ok": True,
+            "doc_name": _safe_doc_name(doc_name),
+            "exported": True,
+            "mode": "replace",
+            "path": str(target),
+            "pending_count": 0,
+            "message": (
+                f"已按原文件结构替换并导出："
+                f"{target.relative_to(get_project_root(root))}"
+            ),
+        }
+
+    target = _export_path(doc_name, root)
+    with _LOCK:
+        _write_json(target, document)
+    return {
+        "ok": True,
+        "doc_name": _safe_doc_name(doc_name),
+        "exported": True,
+        "mode": "document",
+        "path": str(target),
+        "pending_count": 0,
+        "message": (
+            f"原稿不可用（{product.get('message', '')}），已导出译文文档 JSON。"
+        ),
+    }
+
+
+def update_translation_profile(
+    doc_name: str,
+    profile: dict[str, Any],
+    root: str | Path | None = None,
+) -> bool:
+    """只把剧情档案写进译文文档，不动逐句译稿。
+
+    档案的长期归属是译文产物：任务删掉后档案仍应可查，且「翻译对照」的
+    档案面板要在翻译开始前就能看到内容。
+    """
+    if not isinstance(profile, dict):
+        return False
+    path = _translation_path(doc_name, root)
+    if not path.is_file():
+        return False
+    with _LOCK:
+        document = _read_json(path, {})
+        if not isinstance(document, dict):
+            return False
+        document["document_profile"] = profile
+        document["updated_at"] = now_iso()
+        _write_json(path, document)
+    return True
 
 
 def save_translation_edits(
@@ -1649,9 +2211,7 @@ def save_translation_edits(
             translation = str(update.get("translation") or "").strip()
             unit["translation"] = translation
             unit["matched_terms"] = matcher.match(source)
-            unit["qa"] = check_translation(
-                source, translation, matcher, scene=str(document.get("scene") or "story")
-            )
+            unit["qa"] = check_translation(source, translation, matcher)
             unit["status"] = "confirmed"
             unit["updated_at"] = now_iso()
             edited += 1
@@ -1675,11 +2235,17 @@ def save_translation_edits(
         document["updated_at"] = now_iso()
         _write_json(path, document)
         revision = _bump(root)
+    # 整篇确认即视为定稿，自动导出到产物目录。
+    exported: dict[str, Any] = {"ok": False, "exported": False}
+    if scope == "all" and confirmed:
+        exported = export_translation_document(safe_name, root)
     return {
         "ok": True,
         "doc_name": safe_name,
         "edited": edited,
         "confirmed": confirmed,
+        "exported": bool(exported.get("exported")),
+        "export": exported,
         "summary": summary,
         "revision": revision,
     }
@@ -1695,19 +2261,196 @@ def _escape_html(value: Any) -> str:
     )
 
 
+def _translation_map(units: Iterable[dict[str, Any]]) -> dict[str, str]:
+    """只取有译文的单元，空译文保持原文不动。"""
+    return {
+        str(unit.get("unit_id", "")): str(unit.get("translation") or "")
+        for unit in units
+        if clean_text(unit.get("translation"))
+    }
+
+
+def _resolve_source_path(doc_name: str, source_file: str, root: str | Path | None) -> Path | None:
+    """定位原稿：优先用文档记录的 source_file，回退按 doc_name 猜扩展名。"""
+    base = get_project_root(root)
+    candidates: list[Path] = []
+    if source_file:
+        raw = Path(source_file)
+        if raw.is_absolute():
+            candidates.append(raw)
+        else:
+            candidates.append(input_translate_dir(base) / source_file)
+            candidates.append(base / source_file)
+    if doc_name:
+        folder = input_translate_dir(base)
+        for suffix in (".json", ".md", ".txt"):
+            candidates.append(folder / f"{doc_name}{suffix}")
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
+
+
+def _backfill_unit_hints(
+    units: list[dict[str, Any]],
+    path: Path,
+) -> list[dict[str, Any]]:
+    """给旧稿件补上 ``json_path`` / ``line_no``。
+
+    ``unit_id`` 由 ``parse_document`` 按文档顺序统一编号，同一份原稿重新解析
+    得到的编号完全一致，因此可以按 ``unit_id`` 对齐后回填重建线索，
+    让改造前生成的译文也能直接产出原结构替换稿，不必重翻。
+    """
+    if any(unit.get("json_path") or isinstance(unit.get("line_no"), int) for unit in units):
+        return units
+    try:
+        parsed = parse_document(path)
+    except (OSError, ValueError, json.JSONDecodeError):
+        return units
+    hints = {str(item.get("unit_id")): item for item in parsed}
+    merged: list[dict[str, Any]] = []
+    for unit in units:
+        hint = hints.get(str(unit.get("unit_id")))
+        if hint:
+            unit = {**unit}
+            if hint.get("json_path"):
+                unit["json_path"] = hint["json_path"]
+            if isinstance(hint.get("line_no"), int):
+                unit["line_no"] = hint["line_no"]
+            if hint.get("kind"):
+                unit["kind"] = hint["kind"]
+        merged.append(unit)
+    return merged
+
+
+def build_translation_product(
+    doc_name: str,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """把译文按**原文件结构**替换回去，产出可直接替换原稿的成品。
+
+    JSON 走 ``rebuild_json`` 逐字段回填，保留全部非翻译字段与键序；
+    Markdown / TXT 按 ``line_no`` 逐行替换，保留空行、标题与列表前缀。
+    原文缺失或单元缺少重建线索时返回 ``ok: False``，由调用方降级为对照稿。
+    """
+    document = load_translation_view(doc_name, root)
+    source_file = clean_text(document.get("source_file"))
+    path = _resolve_source_path(doc_name, source_file, root)
+    if path is None:
+        return {
+            "ok": False,
+            "reason": "missing_source",
+            "message": "找不到原稿，无法按原结构替换；只能导出对照稿。",
+        }
+    # 旧稿件没有重建线索，按原稿重新解析后对齐补回。
+    units = _backfill_unit_hints(list(document.get("units") or []), path)
+    translations = _translation_map(units)
+    suffix = path.suffix.lower()
+    if suffix == ".json":
+        try:
+            original = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, json.JSONDecodeError) as exc:
+            return {
+                "ok": False,
+                "reason": "unreadable_source",
+                "message": f"原稿无法读取：{exc}",
+            }
+        if not any(unit.get("json_path") for unit in units):
+            return {
+                "ok": False,
+                "reason": "missing_json_path",
+                "message": "译文单元缺少 json_path，无法回填原 JSON。",
+            }
+        rebuilt = rebuild_json(original, units, translations)
+        return {
+            "ok": True,
+            "kind": "json",
+            "content": json.dumps(rebuilt, ensure_ascii=False, indent=2) + "\n",
+            "source_path": str(path),
+        }
+    if suffix in {".md", ".markdown", ".txt"}:
+        try:
+            original_text = path.read_text(encoding="utf-8-sig")
+        except OSError as exc:
+            return {
+                "ok": False,
+                "reason": "unreadable_source",
+                "message": f"原稿无法读取：{exc}",
+            }
+        if not any(isinstance(unit.get("line_no"), int) for unit in units):
+            return {
+                "ok": False,
+                "reason": "missing_line_no",
+                "message": "译文单元缺少行号，无法回填原文本。",
+            }
+        rebuilt_text = rebuild_text(
+            original_text, units, translations, suffix.lstrip(".")
+        )
+        return {
+            "ok": True,
+            "kind": suffix.lstrip("."),
+            "content": rebuilt_text,
+            "source_path": str(path),
+        }
+    return {
+        "ok": False,
+        "reason": "unsupported_source",
+        "message": f"不支持的原稿类型：{suffix}",
+    }
+
+
 def export_translation(
     doc_name: str,
     fmt: str = "txt",
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """按需导出 txt / md / json / html（零外部资源）。"""
+    """导出**原文件替换稿**：保留原结构，只把译文换回原文位置。
+
+    ``fmt`` 决定输出格式；当 fmt 与原稿类型一致时直接产出可覆盖原稿的成品，
+    否则（如原稿是 json、要导出 md）退回逐句对照稿。
+    """
     fmt = clean_text(fmt).lower() or "txt"
     if fmt not in {"txt", "md", "json", "html"}:
         raise ValueError("format 必须为 txt、md、json 或 html")
     document = load_translation_view(doc_name, root)
-    name = _safe_doc_name(doc_name)
+    name = _safe_doc_name(doc_name).rpartition("/")[2]
     units = document["units"]
     summary = document.get("summary") or {}
+
+    product = build_translation_product(doc_name, root)
+    native = product.get("kind") if product.get("ok") else ""
+    native = "md" if native == "markdown" else native
+
+    if product.get("ok") and fmt in {native, "html"}:
+        body = str(product.get("content") or "")
+        if fmt == "html":
+            # HTML 只是给原稿套一层可读外壳，正文仍按原结构替换后的文本。
+            escaped = _escape_html(body) if native != "html" else body
+            content = (
+                '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
+                f"<title>{_escape_html(name)}</title></head><body>"
+                f"<pre style=\"white-space:pre-wrap;word-break:break-word\">{escaped}</pre>"
+                "</body></html>"
+            )
+        else:
+            content = body
+        # 成品沿用原稿文件名（含扩展名），下载后可直接覆盖原文件。
+        filename = f"{name}.{native}" if native else f"{name}.{fmt}"
+        if fmt == "html" and native != "html":
+            filename = f"{name}.html"
+        return {
+            "ok": True,
+            "format": fmt,
+            "mode": "replace",
+            "filename": filename,
+            "content": content,
+            "unit_count": len(units),
+            "summary": summary,
+            "source_path": product.get("source_path", ""),
+            "revision": current_revision(root),
+        }
+
+    # 降级：格式与原稿不一致时，给逐句对照稿，并在返回值里说明原因。
     if fmt == "json":
         content = json.dumps(document, ensure_ascii=False, indent=2)
     elif fmt == "txt":
@@ -1726,7 +2469,6 @@ def export_translation(
         )
         content = (
             f"# {name}\n\n"
-            f"- 场景：{document.get('scene', 'story')}\n"
             f"- 单元：{summary.get('unit_count', 0)}"
             f"（已确认 {summary.get('confirmed_count', 0)}"
             f" / 待确认 {summary.get('pending_count', 0)}"
@@ -1754,10 +2496,13 @@ def export_translation(
     return {
         "ok": True,
         "format": fmt,
+        "mode": "compare",
         "filename": f"{name}.{fmt}",
         "content": content,
         "unit_count": len(units),
         "summary": summary,
+        "fallback_reason": product.get("reason", ""),
+        "fallback_message": product.get("message", ""),
         "revision": current_revision(root),
     }
 

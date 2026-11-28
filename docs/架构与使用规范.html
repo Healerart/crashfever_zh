@@ -60,14 +60,15 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
   <div class="hero-inner">
     <div class="kicker">CrashFever Pure MCP Localization Toolkit</div>
     <h1>CrashFever 专项翻译与术语提炼 · 架构与使用规范</h1>
-    <p>100% 纯 MCP 架构（零内置模型 API 密钥与第三方推理依赖），面向 CrashFever 日文到简体中文的术语提炼、权威词库维护、双层命中体检、正文翻译与多协作云端同步。</p>
+    <p>纯 MCP 架构，面向 CrashFever 日文到简体中文的术语提炼、翻译词库维护、双层命中体检、正文翻译与多协作云端同步。</p>
     <div class="meta">
       <span class="pill">纯 MCP 双服务</span>
-      <span class="pill">3 类权威词库 + 正交多义</span>
+      <span class="pill">8 个纯状态机工具</span>
+      <span class="pill">3 类翻译词库 + 正交多义</span>
       <span class="pill">translation_note 翻译备注</span>
       <span class="pill">自增共享草稿批次</span>
       <span class="pill">6 页深色统一管理台</span>
-      <span class="pill">100% 离线单文件 HTML</span>
+      <span class="pill">离线单文件 HTML</span>
       <a class="pill" href="MCP使用说明.html">📘 MCP 工具说明</a>
     </div>
   </div>
@@ -80,7 +81,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
     <a href="#layout">2. 目录结构与共享边界</a>
     <a href="#taxonomy">3. 词库分类、翻译备注与草稿批次</a>
     <a href="#queues">4. 双队列手动初始化与命中报告</a>
-    <a href="#rules">5. 五份权威规则与提示词</a>
+    <a href="#rules">5. 四份权威规则与提示词</a>
     <a href="#ui">6. 六页统一管理台（cf-ui）</a>
     <a href="#git">7. 安全 Git 云端同步</a>
     <a href="#install">8. 启动入口与测试验证</a>
@@ -91,7 +92,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
       <section class="card" id="overview">
         <h2>1. 核心定位与纯 MCP 原则</h2>
         <ul>
-          <li><strong>零内置 LLM API</strong>：不包含 <code>httpx</code>、<code>llm_client.py</code> 或 <code>llm.config.json</code>，所有推理均由外部 AI 客户端（Claude Desktop / Cursor / Codex / Antigravity 等）通过 MCP 协议驱动。</li>
+          <li><strong>外部 AI 客户端驱动</strong>：仓库不包含 <code>httpx</code>、<code>llm_client.py</code> 或 <code>llm.config.json</code>，所有推理均由外部 AI 客户端（Claude Desktop / Cursor / Codex / Antigravity 等）通过 MCP 协议驱动。</li>
           <li><strong>仅 3 项核心运行时依赖</strong>：<code>mcp</code>、<code>sudachipy</code>、<code>sudachidict-core</code>，本地管理台完全基于 Python 标准库 <code>http.server</code>。</li>
           <li><strong>3 个标准命令入口</strong>：<code>cf-translate-mcp</code>（正文翻译 MCP）、<code>cf-extract-mcp</code>（术语提炼 MCP）、<code>cf-ui</code>（本地 6 页深色管理台，Windows 可双击 <code>启动管理台.bat</code>）。</li>
         </ul>
@@ -100,12 +101,11 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
       <section class="card" id="layout">
         <h2>2. 目录结构与共享边界</h2>
         <pre><code>crashfever-专项翻译/
-├── rules/                      # 5 份权威规则与提示词（入库共享）
-│   ├── style_guide.md          # 文风总纲与固定句式（Aを Bでドロップ → 将[A]转为[B]掉落）
+├── rules/                      # 4 份权威规则与提示词（入库共享、整篇注入）
+│   ├── style_guide.md          # 文风总纲与固定句式，翻译时整篇注入
 │   ├── term_extraction.txt     # 术语提炼（仅输出 5 精简字段，后端自动补抓语境）
-│   ├── document_profile.txt    # 长剧情单轮档案提炼（技能/UI 自动跳过）
-│   ├── translation.txt         # 正文分组翻译提示词
-│   └── document_audit.txt      # >=3 组长剧情可选全文一致性审校
+│   ├── document_profile.txt    # 文件级整体分析，分块时注入「前情已知设定」
+│   └── translation.txt         # 正文分组翻译提示词
 ├── data/
 │   ├── release/                # 权威发布词库（入库共享，唯一翻译约束源）
 │   │   ├── characters.json     # 角色 canonical + aliases
@@ -113,15 +113,18 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 │   │   └── manifest.json       # 版本与规模统计
 │   ├── staging/
 │   │   └── batches/            # 自增共享草稿批次 batch_NNNN_YYYYMMDD_*.json（入库共享）
-│   ├── tasks/                  # 本地持久化任务状态机 ext-* / tr-*（Git 忽略）
-│   └── runtime/                # revision.txt、mcp-write.lock 与实机注入样本（Git 忽略）
-├── input/
+│   ├── tasks/                  # 本地持久化任务状态机 ext-* / tr-*（Git 忽略，一个文件一个 tr-*）
+│   ├── profiles/               # 剧情档案缓存，按源文件内容 SHA256 命名（Git 忽略，可重建）
+│   └── runtime/                # revision.txt、mcp-write.lock、注入样本与翻译工作稿（Git 忽略）
+│       └── translations/       # 未确认的逐句译稿，确认后才导出到 output/
+├── input/                      # 原稿：完全不跟踪，仅保留 .gitkeep
 │   ├── to_extract/             # 手动放入待提炼原稿/文件夹（Git 忽略）
 │   └── to_translate/           # 手动放入待翻译原稿/文件夹（Git 忽略）
 ├── output/
 │   ├── checkups/               # 初始化自动生成的命中报告 *.json（Git 忽略）
-│   └── translations/           # 翻译结果与对照文档（Git 忽略）
+│   └── translations/           # 整篇确认后自动导出的定稿 _zh.json（Git 忽略）
 ├── src/cf_translate/           # 核心引擎、双 MCP、本地 Web 与 Git 同步后端
+├── tmp/                        # 临时文件夹：一次性脚本 / 迁移工具 / 实验代码（Git 忽略，不入库）
 └── docs/                     # 离线 HTML 文档（架构与使用规范、MCP 使用说明）</code></pre>
       </section>
 
@@ -145,13 +148,21 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
           </div>
         </div>
         <h3>自增共享草稿批次（<code>data/staging/batches/</code>）</h3>
-        <p>新提炼或手动导入到草稿区的词条会自动按编号递增写入 <code>data/staging/batches/batch_0001_YYYYMMDD_&lt;tag&gt;.json</code>，多人并行提炼后通过 Git 拉取不会在同一个 JSON 文件上发生合并冲突；读取草稿时后端自动扫描合并全部批次（兼容旧版 <code>candidates.json</code>），批准发布进 <code>data/release/</code> 后自动清理已清空的批次文件。</p>
+        <p>新提炼或手动导入到草稿区的词条会自动按编号递增写入 <code>data/staging/batches/batch_0001_YYYYMMDD_&lt;tag&gt;.json</code>，多人并行提炼后通过 Git 拉取不会在同一个 JSON 文件上发生合并冲突；读取草稿时后端自动扫描合并全部批次，批准发布进 <code>data/release/</code> 后自动清理已清空的批次文件。</p>
+        <h3>并入词库：可选的「含待审定草稿」</h3>
+        <p>「并入词库」默认只搬 <code>status=approved</code> 的草稿。勾选 <strong>含待审定草稿</strong> 后，<code>status=pending</code> 的草稿也会一并写入 <code>data/release/</code>，但在词库里标记为 <code>status="pending"</code>：</p>
+        <ul>
+          <li><strong>词库视图可见</strong>：审定页与词库页都能看到，便于集中复核，不必在草稿区与词库区来回切换。</li>
+          <li><strong>翻译不采用</strong>：<code>Matcher.load()</code> 只加载 <code>status=="approved"</code> 的条目，<code>pending</code> 条目不会进入翻译提示词与术语约束。</li>
+          <li><strong>草稿保留</strong>：pending 草稿入库后仍留在 <code>data/staging/</code>，因为尚未审定，需要继续出现在审定页。</li>
+          <li><strong>批准后原地升级</strong>：草稿转为 <code>approved</code> 后再次并入，会把词库里同名 <code>pending</code> 条目升级为 <code>approved</code> 并同步最新译名，不会重复新增或误报「已存在」。</li>
+        </ul>
       </section>
 
       <section class="card" id="queues">
         <h2>4. 双队列手动初始化与命中报告</h2>
         <p>把原稿文件或整个子目录放入 <code>input/to_extract/</code> 或 <code>input/to_translate/</code> 后，无需等待外部命令行，可直接在「进度管理」页的收件箱目录树中按单文件、多文件或整目录一键初始化进度档案：</p>
-        <p>也可以由支持 MCP 的 AI 客户端直接调用任务工具：提炼线 <code>init_extract_task → next_extract_step → submit_extract_step</code>，翻译线 <code>init_translate_task → next_translate_step → submit_profile_step / submit_translate_step / submit_audit_step</code>。管理台初始化与 MCP 初始化共用同一套 <code>task_id</code> 状态机。多个 MCP 子代理各自启动独立进程时，任务 JSON、staging 批次和 revision 的写操作通过 <code>data/runtime/mcp-write.lock</code> 串行化；<code>next_extract_step</code> 按 <code>agent_id</code> 抢占式领取并返回 <code>claim_token</code>（默认 900 秒 TTL），提交时必须回传该 token，避免多个子代理拿到同一块或错位提交。</p>
+        <p>也可以由支持 MCP 的 AI 客户端直接调用任务工具（两个服务各 4 个、合计 8 个纯状态机工具）：提炼线 <code>list_extract_tasks / init_extract_task → next_extract_step → submit_extract_step</code>；翻译线 <code>list_translate_tasks / init_translate_task → next_translate_step → submit_translate_step</code>，其中 <code>submit_translate_step</code> 按任务当前阶段自动路由整体分析与分组译文；<code>init_translate_task</code> 传入多个文件时为每个文件各建一个独立任务，档案互不共享。管理台初始化与 MCP 初始化共用同一套 <code>task_id</code> 状态机。多个 MCP 子代理各自启动独立进程时，任务 JSON、staging 批次和 revision 的写操作通过 <code>data/runtime/mcp-write.lock</code> 串行化；提炼线 <code>next_extract_step</code> 按 <code>claim_token</code> 抢占式领取（默认 900 秒 TTL，<code>agent_id</code> 仅作可选调试标识），提交时必须回传该 token；翻译线 <code>next_translate_step</code> 同样按 <code>agent_id</code> 做组级领取，<code>profiling</code> 阶段全局串行，无空闲组时返回 <code>waiting</code>，避免多个子代理拿到同一块或错位提交。草稿审定、翻译词库发布、手动导入与 Git 同步只在 Web 管理台完成，不通过 MCP 暴露。</p>
         <p>提炼任务完成时会自动把原稿按原相对目录复制到 <code>input/to_translate/</code>（保留子目录结构；目标已存在则跳过），无需手动搬运即可进入翻译队列。</p>
         <table>
           <thead><tr><th>队列</th><th>入口目录</th><th>命中词库范围</th><th>初始化产物</th></tr></thead>
@@ -159,13 +170,13 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
             <tr>
               <td>术语提炼队列</td>
               <td><code>input/to_extract/</code></td>
-              <td>同时匹配 <strong>已批准（release）</strong> + <strong>已提炼（staging 草稿）</strong> + 高频未收录预警</td>
+              <td>同时匹配 <strong>已批准（release）</strong> + <strong>已提炼（staging 草稿）</strong></td>
               <td>建立 <code>ext-*</code> 进度档案；自动输出 <code>output/checkups/extract_&lt;文件名&gt;_&lt;id&gt;.json</code> 报告</td>
             </tr>
             <tr>
               <td>正文翻译队列</td>
               <td><code>input/to_translate/</code></td>
-              <td>严格仅匹配 <strong>已批准（release）</strong>（含多义消歧与 <code>translation_note</code>）+ 高频未收录预警，绝不混入未批准草稿</td>
+              <td>严格仅匹配 <strong>已批准（release）</strong>（含多义消歧与 <code>translation_note</code>），绝不混入未批准草稿；词库中标记为 <code>pending</code> 的条目同样不参与匹配</td>
               <td>建立 <code>tr_*</code> 进度档案与初始译文骨架；自动输出 <code>output/checkups/translate_&lt;文件名&gt;_&lt;id&gt;.json</code> 报告</td>
             </tr>
           </tbody>
@@ -173,15 +184,14 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
       </section>
 
       <section class="card" id="rules">
-        <h2>5. 五份权威规则与提示词</h2>
+        <h2>5. 四份权威规则与提示词</h2>
         <p>全部位于 <code>rules/</code> 目录，可在管理台「流程与提示词」页查看实时注入样本、在线编辑并自动校验占位符完整性：</p>
         <ul>
           <li><code>term_extraction.txt</code>：必需占位符 <code>{ref_glossary}</code>、<code>{text}</code>；</li>
           <li><code>document_profile.txt</code>：必需占位符 <code>{chunk_text}</code>；</li>
           <li><code>style_guide.md</code>：共享文风总纲，可独立编辑或在翻译提示词页联动编辑；</li>
           <li><code>translation.txt</code>：必需占位符 <code>{style_guide}</code>、<code>{document_profile}</code>、<code>{terms}</code>、<code>{units_text}</code>；</li>
-          <li><code>document_audit.txt</code>：必需占位符 <code>{document_profile}</code>、<code>{style_guide}</code>、<code>{units_text}</code>。</li>
-        </ul>
+                  </ul>
       </section>
 
       <section class="card" id="ui">
@@ -190,7 +200,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
         <ol>
           <li><strong>进度管理</strong>：全局 KPI、收件箱目录树浏览（适配万级文件）、提炼/翻译双队列手动初始化、命中报告弹窗与「打开文件夹」、任务逐块矩阵。</li>
           <li><strong>提炼审定</strong>：三栏卡片审校、自动抓语境展开、批量批准/忽略、角色别称归并、手动导入词库、一键发布版本。</li>
-          <li><strong>权威词库</strong>：全部/角色/机制/专名筛选、分页检索、别称管理、多义消歧、翻译备注编辑与导出。</li>
+          <li><strong>翻译词库</strong>：全部/角色/机制/专名筛选、分页检索、别称管理、多义消歧、翻译备注编辑与导出。</li>
           <li><strong>翻译对照</strong>：原文与译文逐句并排、修改即直存与 QA 重算、初始化命中体检单与剧情档案切换、TXT/MD/JSON/HTML 导出。</li>
           <li><strong>流程与提示词</strong>：交互式双线 SVG 泳道图、输出契约、实机注入样本与 <code>rules/</code> 模板校验写回。</li>
           <li><strong>同步与状态</strong>：Git 云端拉取/白名单提交上传/冲突中止恢复，以及本地服务健康状态与核心只读 API 诊断。</li>
@@ -222,7 +232,7 @@ uv run pytest -q --basetemp .pytest_tmp</code></pre>
 
 <footer class="page">
   <span>CrashFever 专项翻译与术语提炼 · 离线自包含文档</span>
-  <span>零外部 CDN · 人类与 AI 双重可读</span>
+  <span>人类与 AI 双重可读</span>
 </footer>
 
 </body>

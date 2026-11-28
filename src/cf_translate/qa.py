@@ -1,7 +1,7 @@
 """确定性翻译 QA 校验（不调用任何模型）。
 
 覆盖：术语漏译、连接符 ``+`` / ``/`` / ``&``、尺寸 ``(大)/(特大)/(超大)``、
-数字 / 百分比 / 占位符变量、技能句第一人称。
+数字 / 百分比 / 占位符变量、凭空添加的第一人称。
 """
 
 from __future__ import annotations
@@ -20,7 +20,16 @@ _PLACEHOLDER_RE = re.compile(
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?%?")
 _SIZE_RE = re.compile(r"[（(](特大|超大|大|中|小)[）)]")
 _CONNECTOR_RE = re.compile(r"[+&/]")
-_FIRST_PERSON_RE = re.compile(r"(?<!自)我|我们|咱们")
+_ZH_FIRST_PERSON_RE = re.compile(r"(?<!自)我|我们|咱们")
+# 日文原文里的第一人称：出现时译文用「我」是忠实原文，不该报警。
+_JA_FIRST_PERSON_RE = re.compile(
+    r"私|僕|俺|あたし|わたし|わたくし|自分|我々|こちら"
+)
+# 译文里残留的日文：平假名是语法成分，中日文里出现必属未翻译；
+# 片假名可能是「术语表未收录的专有名词按原文保留」，只给软告警。
+_HIRAGANA_RE = re.compile(r"[\u3041-\u309F]+")
+_KATAKANA_RE = re.compile(r"[\u30A0-\u30FF]{2,}")
+_ANY_JA_RE = re.compile(r"[\u3041-\u309F\u30A0-\u30FF]")
 
 
 def _warning(
@@ -43,7 +52,6 @@ def check_translation(
     source: str,
     translation: str,
     matcher: Matcher,
-    scene: str = "all",
 ) -> dict[str, Any]:
     """执行确定性 QA，返回 ``{passed, warnings, errors, summary, counts}``。"""
     source = source or ""
@@ -133,17 +141,70 @@ def check_translation(
                 )
             )
 
-    # 6) 技能文本禁止主观第一人称。
-    if scene in {"skill"}:
-        hits = sorted(set(_FIRST_PERSON_RE.findall(translation)))
+    # 6) 不凭原文凭空添加第一人称。
+    #    原文日文没有第一人称，译文却出现「我 / 我们 / 咱们」→ 这是模型自行代入，
+    #    技能、机制、界面文案都属此类。原文本身有第一人称（剧情台词）时不报。
+    if not _JA_FIRST_PERSON_RE.search(source):
+        hits = sorted(set(_ZH_FIRST_PERSON_RE.findall(translation)))
         if hits:
             warnings.append(
                 _warning(
-                    "skill_first_person",
-                    f"技能描述使用了主观第一人称：{'、'.join(hits)}",
+                    "invented_first_person",
+                    f"原文无第一人称，译文却出现主观代词：{'、'.join(hits)}",
                     hits=hits,
                 )
             )
+
+    # 7) 未翻译：译文与原文完全一致，且原文含假名。
+    if translation.strip() and translation.strip() == source.strip():
+        # 原文含平假名 → 一定有语法成分没译，属硬伤；
+        # 纯汉字/片假名的专名按文风可以原样保留，只给软告警。
+        if _HIRAGANA_RE.search(source):
+            warnings.append(
+                _warning("untranslated", "译文与原文完全相同，疑似未翻译")
+            )
+        elif _ANY_JA_RE.search(source):
+            warnings.append(
+                _warning(
+                    "untranslated",
+                    "译文与原文完全相同：纯专名可保留，否则应译出",
+                    severity="warn",
+                )
+            )
+
+    # 8) 平假名残留：中文正文不可能含平假名，出现即为没译。
+    hiragana_hits = _HIRAGANA_RE.findall(translation_masked)
+    if hiragana_hits:
+        # 单字片段（い、す）对定位没帮助，展示时优先给较长的片段
+        shown = sorted(set(hiragana_hits), key=len, reverse=True)[:3]
+        warnings.append(
+            _warning(
+                "kana_residual",
+                f"译文残留日文假名 {len(hiragana_hits)} 处，如：{'、'.join(shown)}",
+                hits=shown,
+                count=len(hiragana_hits),
+            )
+        )
+
+    # 9) 片假名残留：与原文同形时才提示，可能是故意保留的专名。
+    source_kata = set(_KATAKANA_RE.findall(source_masked))
+    kept = sorted(
+        {
+            run
+            for run in _KATAKANA_RE.findall(translation_masked)
+            if run in source_kata
+        }
+    )
+    same_as_source = translation.strip() == source.strip()
+    if kept and not hiragana_hits and not same_as_source:
+        warnings.append(
+            _warning(
+                "kana_kept",
+                f"译文中保留了原文片假名：{'、'.join(kept[:5])}（未收录专名可保留，其余应译出）",
+                severity="warn",
+                hits=kept[:5],
+            )
+        )
 
     if not translation.strip():
         warnings.insert(0, _warning("empty_translation", "译文为空"))

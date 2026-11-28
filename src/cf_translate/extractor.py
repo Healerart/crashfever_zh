@@ -10,64 +10,17 @@ from __future__ import annotations
 
 import json
 import re
-from collections import Counter
+import unicodedata
 from pathlib import Path
 from typing import Any, Iterable
 
 from .matcher import Matcher
-from .noise import COMMON_WORDS
 from .paths import input_extract_dir, rules_dir
 from .schema import as_string_list
 
 
 SUPPORTED_INPUT_SUFFIXES = {".json", ".md", ".markdown", ".txt"}
 CONTEXT_SENTENCE_RE = re.compile(r"[^。！？!?\n]+[。！？!?]?")
-_UNLISTED_STOP = {
-    "プレイヤー",
-    "キャラクター",
-    "モンスター",
-    "エネミー",
-    "ユーザー",
-    "ゲーム",
-    "ステージ",
-    "クエスト",
-    "データ",
-    "レベル",
-    "ポイント",
-    "アイテム",
-    "テキスト",
-    "メッセージ",
-    "バトル",
-    "チーム",
-    "パーティー",
-    "デッキ",
-    "カード",
-    "イベント",
-    "ストーリー",
-    "システム",
-    "プログラム",
-    "サービス",
-    "コンテンツ",
-    "リザルト",
-    "ミッション",
-    "ログイン",
-    "ボーナス",
-    "チャンス",
-    "タイミング",
-    "ケース",
-    "パターン",
-    "ルール",
-    "スタート",
-    "スタイル",
-    "スピード",
-    "サイズ",
-    "タイプ",
-    "シリーズ",
-    "セリフ",
-    "セット",
-    "コーナー",
-    "センター",
-}
 
 
 def read_rule(name: str, root: str | Path | None = None) -> str:
@@ -175,23 +128,72 @@ def candidates_from_payload(payload: Any) -> list[dict[str, Any]]:
     return []
 
 
+def _nfkc(text: str) -> str:
+    """NFKC 归一化：把半角片假名（ﾎﾟｲｽﾞﾝ）折成全角（ポイズン）。
+
+    原文里半角与全角混用很常见（如 ``お邪魔&ﾎﾟｲｽﾞﾝﾌﾞﾚｲｸ&ｳｨﾙｽ無効``），
+    模型提交的是规范全角形，逐字比较会整条漏掉语境。
+    """
+    return unicodedata.normalize("NFKC", str(text or ""))
+
+
+def surface_in_text(src: str, text: str) -> str:
+    """返回 ``src`` 在原文里**实际出现的形态**；找不到时原样返回。
+
+    模型习惯把半角片假名写成规范全角（``ﾎﾟｲｽﾞﾝﾌﾞﾚｲｸ`` → ``ポイズンブレイク``），
+    但词库要收录原文真实形态，否则翻译时匹配不到。
+
+    不能用逐字符偏移映射：NFKC 会把 ``ﾎ`` + ``ﾟ`` 两个字符合成 ``ポ`` 一个，
+    偏移会错位。这里改用滑窗，对每个起点归一化后再比对。
+    """
+    raw = str(src or "").strip()
+    source = str(text or "")
+    if not raw or not source:
+        return raw
+    if raw in source:
+        return raw
+
+    needle = _nfkc(raw)
+    if not needle:
+        return raw
+    # 半角片假名最多 2 个字符折成 1 个，窗口开够即可覆盖。
+    span = len(needle) * 2 + 2
+    for start in range(len(source)):
+        window = source[start : start + span]
+        if not _nfkc(window).startswith(needle):
+            continue
+        # 逐字符扩展，找到归一化后正好等于 needle 的最短原文片段。
+        for end in range(start + 1, min(len(source), start + span) + 1):
+            piece = source[start:end]
+            folded = _nfkc(piece)
+            if folded == needle:
+                return piece
+            if len(folded) > len(needle):
+                break
+    return raw
+
+
 def extract_contexts_for_source(
     src: str,
     chunk_text: str,
     max_items: int = 3,
 ) -> list[str]:
-    """从原文切块中抓取包含 ``src`` 的真实原句（去重、限量）。"""
-    needle = str(src or "").strip()
+    """从原文切块中抓取包含 ``src`` 的真实原句（去重、限量）。
+
+    比对前两边都做 NFKC 归一化，避免半角片假名导致漏抓；
+    返回的是**原文原样**的句子，不改动字符形态。
+    """
+    needle = _nfkc(str(src or "").strip())
     text = str(chunk_text or "")
     if not needle or not text:
         return []
     contexts: list[str] = []
     for match in CONTEXT_SENTENCE_RE.finditer(text):
         sentence = match.group(0).strip()
-        if not sentence or needle not in sentence:
+        if not sentence or needle not in _nfkc(sentence):
             continue
         if len(sentence) > 400:
-            index = sentence.find(needle)
+            index = _nfkc(sentence).find(needle)
             start = max(0, index - 120)
             sentence = sentence[start : start + 320].strip()
         if sentence not in contexts:
@@ -217,7 +219,6 @@ def reference_for_text(text: str, matcher: Matcher | None = None) -> list[dict[s
                 "target": match.get("target"),
                 "category": match.get("category") or match.get("domain"),
                 "kind": match.get("kind"),
-                "alias_kind": match.get("alias_kind", ""),
                 "ambiguous": bool(match.get("ambiguous")),
                 "ambiguous_reason": match.get("ambiguous_reason", ""),
                 "related": match.get("related") or [],
@@ -229,15 +230,67 @@ def reference_for_text(text: str, matcher: Matcher | None = None) -> list[dict[s
     return result
 
 
+def _staging_reference_rows(
+    text: str,
+    root: str | Path | None = None,
+) -> list[dict[str, Any]]:
+    """把**草稿区已存在**的词条按当前切块命中情况挑出来。
+
+    草稿（pending / approved 之外的中间态）不进 ``Matcher``，所以同一词在
+    多个文件里会被反复提炼。这里在渲染提示词时补一份，让模型知道
+    「这些词已在待处理队列，不要重复输出」。
+    """
+    from .store import load_staging
+
+    source = str(text or "")
+    if not source:
+        return []
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in load_staging(root).get("candidates") or []:
+        if not isinstance(item, dict):
+            continue
+        src = str(item.get("src") or "").strip()
+        target = str(item.get("target") or "").strip()
+        if len(src) < 2 or not target or src in seen:
+            continue
+        if src not in source:
+            continue
+        seen.add(src)
+        rows.append(
+            {
+                "src": src,
+                "target": target,
+                "category": item.get("category") or "",
+                "kind": "staging",
+                "ambiguous": bool(item.get("ambiguous")),
+                "ambiguous_reason": item.get("ambiguous_reason", ""),
+                "related": item.get("related") or [],
+            }
+        )
+    return rows
+
+
 def render_extraction_prompt(
     text: str,
     ref_glossary: Iterable[dict[str, Any]] | None = None,
     root: str | Path | None = None,
     template: str | None = None,
+    include_staging: bool = True,
 ) -> str:
-    """渲染 ``rules/term_extraction.txt``：显式替换占位符，避开示例双花括号。"""
+    """渲染 ``rules/term_extraction.txt``：显式替换占位符，避开示例双花括号。
+
+    ``include_staging`` 为真时，把草稿区里命中当前切块的词条并入参考词库，
+    避免同一词在不同文件里被重复提炼。
+    """
     template = template if template is not None else read_rule("term_extraction.txt", root)
     reference = list(ref_glossary or [])
+    if include_staging:
+        known = {str(row.get("src") or "") for row in reference if isinstance(row, dict)}
+        for row in _staging_reference_rows(text, root):
+            if row["src"] not in known:
+                known.add(row["src"])
+                reference.append(row)
     reference_text = (
         json.dumps(reference, ensure_ascii=False, indent=2) if reference else "[]"
     )
@@ -263,13 +316,21 @@ def normalize_extracted_items(
     source_doc: str = "",
     task_id: str = "",
 ) -> list[dict[str, Any]]:
-    """把极简字段（含旧键名）统一成草稿，并自动抓取真实语境。"""
+    """把极简字段（含旧键名）统一成草稿，并自动抓取真实语境。
+
+    ``src`` 会被还原成原文里**实际出现的形态**：模型常把半角片假名写成
+    规范全角，若直接入库，翻译阶段按原文匹配就会漏词。
+    """
     result: list[dict[str, Any]] = []
     for raw in items or []:
         if not isinstance(raw, dict):
             continue
         cleaned = _drop_model_meta(raw)
         src = str(cleaned.get("src") or cleaned.get("source") or "").strip()
+        if src and chunk_text:
+            # 用原文真实形态覆盖模型提交的规范形；找不到时保持原值。
+            cleaned["src"] = surface_in_text(src, chunk_text)
+            src = cleaned["src"]
         ctx = extract_contexts_for_source(src, chunk_text) if src else []
         # 兼容旧键名：target/tgt、kind/domain/category、related_*。
         cleaned.setdefault("target", cleaned.get("tgt") or "")
@@ -290,64 +351,12 @@ def normalize_extracted_items(
     return result
 
 
-def detect_unlisted_candidates(
-    texts: Iterable[str],
-    matcher: Matcher,
-    min_freq: int = 2,
-    limit: int = 30,
-) -> list[dict[str, Any]]:
-    """统计高频、未被词库覆盖的疑似新词（片假名 / 汉字名词）。"""
-    counter: Counter[str] = Counter()
-    samples: dict[str, str] = {}
-    for text in texts or []:
-        source = str(text or "")
-        if not source:
-            continue
-        for token in matcher.tokens(source):
-            surface = token["surface"]
-            pos = token.get("pos") or ""
-            if pos and not pos.startswith("名詞"):
-                continue
-            if pos.startswith("名詞") and ("数詞" in pos or "代名詞" in pos):
-                continue
-            if len(surface) < 2:
-                continue
-            if surface in COMMON_WORDS or surface in _UNLISTED_STOP:
-                continue
-            if token.get("covered"):
-                continue
-            if not (
-                re.fullmatch(r"[\u30a0-\u30ffー・]+", surface)
-                or re.fullmatch(r"[\u4e00-\u9fff々]+", surface)
-                or re.fullmatch(r"[A-Z][A-Z0-9_\-]{2,}", surface)
-            ):
-                continue
-            counter[surface] += 1
-            contexts = extract_contexts_for_source(surface, source, max_items=1)
-            samples.setdefault(surface, contexts[0] if contexts else source[:120])
-    rows: list[dict[str, Any]] = []
-    for surface, count in counter.most_common():
-        if count < max(2, int(min_freq)):
-            continue
-        rows.append(
-            {
-                "src": surface,
-                "count": count,
-                "category_hint": "专名",
-                "sample": samples.get(surface, ""),
-            }
-        )
-        if len(rows) >= max(1, int(limit)):
-            break
-    return rows
-
-
 def prepare_extraction_payload(
     source_path: str = "",
     max_chunk_chars: int = 3000,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """零任务的一次性预览（MCP 零散工具与单测共用）。"""
+    """不创建任务的一次性预览（MCP 工具与单测共用）。"""
     from .parser import extract_clean_chunks
     from .paths import get_project_root
 

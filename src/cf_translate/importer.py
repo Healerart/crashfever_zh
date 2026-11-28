@@ -3,7 +3,7 @@
 支持的载荷
 ==========
 
-* JSON：``characters.json`` / ``terms.json`` / ``candidates.json`` / ``{characters, terms}``
+* JSON：``characters.json`` / ``terms.json`` / ``{characters, terms}``
   整包 / 通用数组 / 单个词条对象；
 * CSV / TSV / Excel 粘贴：中英文表头均可（``原文,译文,分类,备注,多义,消歧指引,关联角色``）；
 * 无表头粘贴：按 ``原文 → 译名 → 分类 → 备注 → 多义 → 消歧 → 关联 → 别称`` 位置解析。
@@ -32,7 +32,6 @@ from .paths import (
 )
 from .revision import bump_revision, current_revision
 from .schema import (
-    ALIAS_KINDS,
     CATEGORIES,
     as_bool,
     as_string_list,
@@ -74,9 +73,9 @@ _HEADERS = {
     ),
     "related": ("related", "related_character", "related_characters", "关联角色", "关联", "所属角色"),
     "aliases": ("aliases", "alias", "别称", "别名"),
-    "alias_kind": ("alias_kind", "别称类型", "关系", "称谓"),
     "ambiguous": ("ambiguous", "多义", "是否多义"),
     "ambiguous_reason": ("ambiguous_reason", "消歧", "消歧指引", "多义说明", "歧义说明"),
+    "contexts": ("contexts", "context", "语境", "例句", "原文语境", "真实语境"),
     "status": ("status", "状态"),
 }
 
@@ -202,8 +201,11 @@ _POSITIONAL_FIELDS = (
     "ambiguous_reason",
     "related",
     "aliases",
-    "alias_kind",
+    "contexts",
 )
+
+# 语境在一格内用这些分隔符拆分（Excel 单格无法换行时的常用写法）。
+_CONTEXT_SPLIT_RE = re.compile(r"\s*(?:\|\||｜｜|\n|；;)\s*")
 
 
 def _text_source(text: str) -> tuple[list[dict[str, Any]], str]:
@@ -264,31 +266,25 @@ def _alias_entries(raw: Any, default_target: str = "") -> list[dict[str, str]]:
             src = clean_text(item.get("src") or item.get("source") or item.get("name"))
             if not src:
                 continue
-            kind = clean_text(item.get("kind") or item.get("alias_kind"))
             entries.append(
                 {
                     "src": src,
                     "target": clean_text(item.get("target") or item.get("tgt")) or default_target,
-                    "kind": kind if kind in ALIAS_KINDS else "",
                 }
             )
         else:
             text = clean_text(item)
             if not text:
                 continue
-            kind = ""
+            src = text
             if ":" in text or "：" in text:
-                src, _, kind = re.split(r"[:：]", text, maxsplit=1)
-                kind = clean_text(kind)
-            else:
-                src = text
+                src, _, _ = re.split(r"[:：]", text, maxsplit=1)
             if not clean_text(src):
                 continue
             entries.append(
                 {
                     "src": clean_text(src),
                     "target": default_target,
-                    "kind": kind if kind in ALIAS_KINDS else "",
                 }
             )
     unique: dict[str, dict[str, str]] = {}
@@ -315,6 +311,28 @@ def _split_names(raw: Any) -> list[str]:
     return names
 
 
+def _context_entries(raw: Any) -> list[str]:
+    """语境例句：数组原样保留，单格文本按 || / ｜｜ / 换行 / 分号拆分。
+
+    语境只供人工核对，不参与匹配与注入，导入时不做任何清洗或去噪。
+    """
+    if raw is None:
+        return []
+    if isinstance(raw, (list, tuple, set)):
+        items: list[Any] = list(raw)
+    else:
+        text = str(raw or "").strip()
+        if not text:
+            return []
+        items = _CONTEXT_SPLIT_RE.split(text)
+    contexts: list[str] = []
+    for item in items:
+        text = clean_text(item)
+        if text and text not in contexts:
+            contexts.append(text)
+    return contexts
+
+
 def _record(row: dict[str, Any], hint: str, default_category: str) -> dict[str, Any]:
     src = _cell(row, "src")
     target = _cell(row, "target")
@@ -337,15 +355,9 @@ def _record(row: dict[str, Any], hint: str, default_category: str) -> dict[str, 
         if name and name != src
     ]
     aliases = _alias_entries(row.get("aliases") or row.get("alias") or row.get("别称"), target)
-    alias_kind = _cell(row, "alias_kind")
     if category != "角色":
         related = []
         aliases = []
-        alias_kind = ""
-    elif not alias_kind and related:
-        alias_kind = "简称"
-    if alias_kind and alias_kind not in ALIAS_KINDS:
-        alias_kind = "简称" if related else ""
     ambiguous, ambiguous_reason = normalize_ambiguous(
         {
             "ambiguous": row.get("ambiguous"),
@@ -361,10 +373,12 @@ def _record(row: dict[str, Any], hint: str, default_category: str) -> dict[str, 
         "target": target,
         "aliases": aliases,
         "related": related,
-        "alias_kind": alias_kind,
         "ambiguous": ambiguous,
         "ambiguous_reason": ambiguous_reason,
         "translation_note": _cell(row, "translation_note"),
+        "contexts": _context_entries(
+            row.get("contexts") or row.get("context") or row.get("语境") or row.get("例句")
+        ),
         "status": _cell(row, "status"),
     }
 
@@ -477,7 +491,6 @@ def _merge_release_character(
                 {
                     "src": alias["src"],
                     "target": alias["target"],
-                    "kind": alias["kind"] or "简称",
                     "translation_note": translation_note_of(alias),
                 }
             )
@@ -524,7 +537,6 @@ def _staging_alias_row(record: dict[str, Any], canonical: str, alias: dict[str, 
         "src": alias["src"],
         "target": alias["target"] or record["target"],
         "related": [canonical],
-        "alias_kind": alias["kind"] or "简称",
         "ambiguous": False,
         "ambiguous_reason": "",
         "translation_note": translation_note_of(alias) or translation_note_of(record),
@@ -556,10 +568,10 @@ def _apply_staging(
                 "src": record["src"],
                 "target": record["target"],
                 "related": record["related"],
-                "alias_kind": record["alias_kind"],
                 "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
                 "translation_note": record.get("translation_note", ""),
+                "contexts": record.get("contexts") or [],
                 "status": record["status"] or "pending",
             }
         ]
@@ -589,18 +601,17 @@ def _apply_staging(
                     {
                         "target": item["target"] or clean_text(current.get("target")),
                         "related": item["related"] or current.get("related") or [],
-                        "alias_kind": item["alias_kind"],
                         "ambiguous": item["ambiguous"],
                         "ambiguous_reason": item["ambiguous_reason"],
                         "translation_note": item.get("translation_note")
                         or clean_text(current.get("translation_note")),
+                        "contexts": item.get("contexts") or current.get("contexts") or [],
                         "status": item["status"],
                     }
                 )
             else:  # merge：仅补空字段
                 for field in (
                     "target",
-                    "alias_kind",
                     "ambiguous_reason",
                     "translation_note",
                 ):
@@ -608,6 +619,13 @@ def _apply_staging(
                         patch[field] = item[field]
                 if _empty(current.get("related")) and item.get("related"):
                     patch["related"] = item["related"]
+                # 语境只补不覆盖：合并已有与导入的例句，去重保序。
+                merged_contexts = list(current.get("contexts") or [])
+                for context in item.get("contexts") or []:
+                    if context not in merged_contexts:
+                        merged_contexts.append(context)
+                if merged_contexts != list(current.get("contexts") or []):
+                    patch["contexts"] = merged_contexts
                 if item["ambiguous"] and not current.get("ambiguous"):
                     patch["ambiguous"] = True
                     patch["ambiguous_reason"] = item["ambiguous_reason"] or clean_text(
@@ -701,7 +719,6 @@ def _apply_release(
                     "target": record["target"]
                     or clean_text(existing.get("target"))
                     or canonical,
-                    "kind": record["alias_kind"] or "简称",
                     "translation_note": record.get("translation_note", ""),
                 }
                 added += 1
@@ -728,9 +745,21 @@ def _apply_release(
                 continue
             payload: dict[str, Any]
             if existing is None:
+                if not clean_text(record.get("target")):
+                    skipped += 1
+                    skipped_items.append(
+                        {
+                            "index": index,
+                            "src": src,
+                            "category": category,
+                            "reason": "缺少译名 target，未写入",
+                        }
+                    )
+                    actions.append({"index": index, "src": src, "action": "skipped"})
+                    continue
                 payload = {
                     "canonical": src,
-                    "target": record["target"] or src,
+                    "target": record["target"],
                     "aliases": record["aliases"],
                     "translation_note": record.get("translation_note", ""),
                     "ambiguous": record["ambiguous"],
@@ -780,9 +809,21 @@ def _apply_release(
             actions.append({"index": index, "src": src, "action": "skipped"})
             continue
         if existing_term is None:
+            if not clean_text(record.get("target")):
+                skipped += 1
+                skipped_items.append(
+                    {
+                        "index": index,
+                        "src": src,
+                        "category": category,
+                        "reason": "缺少译名 target，未写入",
+                    }
+                )
+                actions.append({"index": index, "src": src, "action": "skipped"})
+                continue
             payload = {
                 "src": src,
-                "target": record["target"] or src,
+                "target": record["target"],
                 "domain": category,
                 "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
@@ -890,6 +931,7 @@ def import_terms(
                 "ambiguous_reason": record["ambiguous_reason"],
                 "related": record["related"],
                 "aliases": [alias["src"] for alias in record["aliases"]],
+                "context_count": len(record.get("contexts") or []),
             }
         )
     errors = list(result.get("errors") or [])

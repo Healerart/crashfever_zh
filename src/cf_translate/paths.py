@@ -45,7 +45,21 @@ def runtime_dir(root: str | Path | None = None) -> Path:
 
 
 def translations_dir(root: str | Path | None = None) -> Path:
+    """已确认并导出的最终译文，长期资产。"""
     return get_project_root(root) / "output" / "translations"
+
+
+def working_translations_dir(root: str | Path | None = None) -> Path:
+    """翻译工作区：逐句原文、译稿、QA 与确认状态都在这里滚动更新。
+
+    未确认的稿件不进 output，避免半成品混进产物目录。
+    """
+    return get_project_root(root) / "data" / "runtime" / "translations"
+
+
+def profiles_dir(root: str | Path | None = None) -> Path:
+    """剧情档案缓存目录，按源文件内容 SHA256 命名。"""
+    return get_project_root(root) / "data" / "profiles"
 
 
 def checkups_dir(root: str | Path | None = None) -> Path:
@@ -92,6 +106,8 @@ def ensure_project_layout(root: str | Path | None = None) -> Path:
         tasks_dir(base),
         runtime_dir(base),
         translations_dir(base),
+        working_translations_dir(base),
+        profiles_dir(base),
         checkups_dir(base),
         input_extract_dir(base),
         input_translate_dir(base),

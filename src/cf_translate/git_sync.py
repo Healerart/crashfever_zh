@@ -40,7 +40,6 @@ _FORBIDDEN_PREFIXES = (
     "output/",
     "data/tasks/",
     "data/runtime/",
-    "data/staging/candidates.json",
 )
 
 _COMMIT_TIMEOUT = 120
@@ -206,6 +205,7 @@ def git_pull(root: str | Path | None = None) -> dict[str, Any]:
             "revision": current_revision(base),
         }
     revision = bump_revision(base)
+    clear_upstream_cache(base)
     return {
         "ok": True,
         "is_repo": True,
@@ -220,6 +220,137 @@ def git_pull(root: str | Path | None = None) -> dict[str, Any]:
 def _default_message() -> str:
     return f"同步共享词库与代码 {datetime.now().strftime('%Y-%m-%d %H:%M')}"
 
+
+# ---------------------------------------------------------------------------
+# 上游变更检测（供 MCP 工具在调用前提醒）
+# ---------------------------------------------------------------------------
+
+# 词库/规则/提示词这些「会直接影响提炼与翻译结果」的路径，变更才值得提醒。
+_UPSTREAM_CRITICAL_PREFIXES = (
+    "data/release/",
+    "rules/",
+    "docs/",
+    "src/cf_translate/",
+)
+
+_CHECK_CACHE_TTL_SECONDS = 120
+_check_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+def _critical_files_in(rev_range: str, root: Path) -> list[str]:
+    """列出指定提交区间内改动过的关键文件（去重、限量）。"""
+    result = _run(root, ["diff", "--name-only", rev_range])
+    if result.returncode != 0:
+        return []
+    seen: list[str] = []
+    for line in result.stdout.splitlines():
+        path = normalize_rel(line)
+        if not path or path in seen:
+            continue
+        if any(path.startswith(prefix) for prefix in _UPSTREAM_CRITICAL_PREFIXES):
+            seen.append(path)
+    return seen[:20]
+
+
+def check_upstream(
+    root: str | Path | None = None,
+    fetch: bool = True,
+    cache_seconds: int = _CHECK_CACHE_TTL_SECONDS,
+) -> dict[str, Any]:
+    """检测上游是否有更新（不修改工作区）。
+
+    只做 ``git fetch``，不做 merge/rebase，因此可以安全地在每次 MCP 调用前执行。
+    结果按 ``cache_seconds`` 缓存，避免高频调用反复打网络。
+
+    返回字段：
+      - ``has_update``：上游是否有本地尚未包含的提交
+      - ``behind`` / ``ahead``：落后 / 领先提交数
+      - ``critical_files``：改动了词库、规则或引擎代码的文件列表
+      - ``affects_glossary``：是否改动了 ``data/release/``（词表本身变了）
+      - ``reminder``：给模型/用户看的一句话提醒，无更新时为空串
+    """
+    import time
+
+    base = get_project_root(root)
+    cache_key = str(base)
+    now = time.time()
+    cached = _check_cache.get(cache_key)
+    if cached and cache_seconds > 0 and now - cached[0] < cache_seconds:
+        return cached[1]
+
+    def _empty(message: str) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "is_repo": False,
+            "has_update": False,
+            "behind": 0,
+            "ahead": 0,
+            "critical_files": [],
+            "affects_glossary": False,
+            "reminder": "",
+            "message": message,
+        }
+
+    if not _is_repo(base):
+        result = _empty("当前目录不是 Git 仓库，跳过上游检查")
+        _check_cache[cache_key] = (now, result)
+        return result
+
+    fetch_note = ""
+    if fetch:
+        fetched = _run(base, ["fetch", "--quiet", "--prune"])
+        if fetched.returncode != 0:
+            # 网络不可用不阻塞主流程，退化为「只比较已有远端引用」。
+            fetch_note = "（离线，仅比较本地已知的远端状态）"
+
+    ahead, behind, upstream = _ahead_behind(base)
+    if not upstream:
+        result = _empty("当前分支没有配置上游，跳过上游检查")
+        _check_cache[cache_key] = (now, result)
+        return result
+
+    critical: list[str] = []
+    if behind > 0:
+        critical = _critical_files_in(f"HEAD..{upstream}", base)
+
+    affects_glossary = any(path.startswith("data/release/") for path in critical)
+    if behind <= 0:
+        reminder = ""
+    elif affects_glossary:
+        reminder = (
+            f"⚠️ 上游词库有更新（落后 {behind} 个提交）："
+            f"{'、'.join(critical[:3])} 等 {len(critical)} 个文件已变更。"
+            "建议先在管理台「同步与状态」页拉取，再继续提炼或翻译，"
+            "否则会基于过期词库产出结果。"
+        )
+    elif critical:
+        reminder = (
+            f"⚠️ 上游有更新（落后 {behind} 个提交），涉及 "
+            f"{'、'.join(critical[:3])} 等 {len(critical)} 个关键文件，建议先拉取。"
+        )
+    else:
+        reminder = f"ℹ️ 上游有 {behind} 个新提交（不涉及词库/规则/引擎），可按需拉取。"
+
+    result = {
+        "ok": True,
+        "is_repo": True,
+        "upstream": upstream,
+        "has_update": behind > 0,
+        "behind": behind,
+        "ahead": ahead,
+        "critical_files": critical,
+        "affects_glossary": affects_glossary,
+        "reminder": reminder + fetch_note if reminder else "",
+        "message": "上游有更新" if behind > 0 else "已是最新",
+    }
+    _check_cache[cache_key] = (now, result)
+    return result
+
+
+def clear_upstream_cache(root: str | Path | None = None) -> None:
+    """清空检测缓存（拉取/推送后调用，避免读到旧结论）。"""
+    base = str(get_project_root(root))
+    _check_cache.pop(base, None)
 
 def git_push(
     root: str | Path | None = None,
