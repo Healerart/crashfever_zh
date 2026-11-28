@@ -147,8 +147,9 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
             </ul>
           </div>
         </div>
-        <h3>自增共享草稿批次（<code>data/staging/batches/</code>）</h3>
-        <p>新提炼或手动导入到草稿区的词条会自动按编号递增写入 <code>data/staging/batches/batch_0001_YYYYMMDD_&lt;tag&gt;.json</code>，多人并行提炼后通过 Git 拉取不会在同一个 JSON 文件上发生合并冲突；读取草稿时后端自动扫描合并全部批次，批准发布进 <code>data/release/</code> 后自动清理已清空的批次文件。</p>
+        <h3>自增草稿批次（<code>data/staging/batches/</code>）</h3>
+        <p>新提炼或手动导入到草稿区的词条会自动按编号递增写入 <code>data/staging/batches/batch_0001_YYYYMMDD_&lt;tag&gt;.json</code>，读取草稿时后端自动扫描合并全部批次，批准发布进 <code>data/release/</code> 后自动清理已清空的批次文件。</p>
+        <p><strong>草稿批次不入 Git</strong>：草稿是未审定中间产物，且含原文语境摘录，只在本机流转。需要跨机共享时，请先把草稿审定并入 <code>data/release/</code> 再同步词库。</p>
         <h3>并入词库：可选的「含待审定草稿」</h3>
         <p>「并入词库」默认只搬 <code>status=approved</code> 的草稿。勾选 <strong>含待审定草稿</strong> 后，<code>status=pending</code> 的草稿也会一并写入 <code>data/release/</code>，但在词库里标记为 <code>status="pending"</code>：</p>
         <ul>
@@ -210,7 +211,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
       <section class="card" id="git">
         <h2>7. 安全 Git 云端同步</h2>
         <div class="note ok">
-          白名单机制保证管理台内的「提交并上传」只会暂存与推送共享目录（<code>data/release/</code>、<code>data/staging/batches/</code>、<code>rules/</code>、<code>docs/</code>、<code>README.md</code>、<code>src/</code>、<code>tests/</code>、<code>pyproject.toml</code>、<code>uv.lock</code>、<code>启动管理台.bat</code>、<code>.gitignore</code>），绝不会误传个人 <code>input/</code> 原稿、<code>output/</code> 产物或 <code>data/tasks/</code> 本地进度。
+          白名单机制保证管理台内的「提交并上传」只会暂存与推送共享目录（<code>data/release/</code>、<code>rules/</code>、<code>docs/</code>、<code>README.md</code>、<code>src/</code>、<code>tests/</code>、<code>pyproject.toml</code>、<code>uv.lock</code>、<code>启动管理台.bat</code>、<code>.gitignore</code>），绝不会误传个人 <code>input/</code> 原稿、<code>output/</code> 产物、<code>data/staging/</code> 草稿或 <code>data/tasks/</code> 本地进度。
         </div>
         <p>执行拉取（Pull）成功后后端自动递增 <code>revision</code> 触发界面刷新；若产生合并冲突会展示冲突文件并提供一键中止恢复（Abort）。所有 Git 子进程均禁用交互式凭据挂起（<code>GIT_TERMINAL_PROMPT=0</code>）。</p>
       </section>

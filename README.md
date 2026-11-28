@@ -110,7 +110,8 @@ uv run pytest -q --basetemp .pytest_tmp   # 应全绿；跑完可删除 .pytest_
 | 目录 / 文件 | 说明 |
 | :--- | :--- |
 | `rules/` | 4 份 CrashFever 专项提示词与风格规范（术语提炼、风格指南、剧情档案提炼、分组翻译） |
-| `data/release/` | 共享翻译词库（`characters.json`、`terms.json`、`manifest.json`） |
+| `data/release/` | 共享翻译词库（`characters.json`、`terms.json`、`manifest.json`），唯一入库的数据目录 |
+| `data/staging/` | 待审定术语草稿（含原文语境摘录），**本地流转、不入库** |
 | `input/` | 本地只读收件箱（`to_extract/`、`to_translate/`，个人原稿不入库） |
 | `src/cf_translate/` | 纯 MCP 核心引擎、双线状态机、切词匹配、确定性 QA 与本地管理台 |
 | `docs/架构与使用规范.html` | 完整离线架构与接口规范文档 |

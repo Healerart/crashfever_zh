@@ -10,9 +10,11 @@ tmp/
 .backup/
 .ruff_cache/
 
-# 入库边界：只有「翻译词库」与「术语草稿」进 Git，其余全部本地。
-#   进 Git：data/release/（翻译词库）、data/staging/batches/*.json（术语草稿）
-#   不进 Git：input/（原稿）、output/（译文与体检报告）、任务状态机、运行时与缓存
+# 入库边界：只有「翻译词库」进 Git，其余全部本地。
+#   进 Git：data/release/（翻译词库）
+#   不进 Git：input/（原稿）、output/（译文与体检报告）、data/staging/（术语草稿）、
+#              任务状态机、运行时与缓存
+# 说明：草稿含原文语境摘录，属于未审定中间产物，只在本机流转，不入库。
 
 # 原稿：完全不跟踪，只留占位
 input/**
@@ -24,12 +26,12 @@ output/**
 !output/**/
 !output/**/.gitkeep
 
-# 术语草稿：唯一允许入库的中间产物，按自增批次分文件避免冲突
+# 术语草稿：本地中间产物，含原文语境摘录，不入库
 data/staging/*
 !data/staging/.gitkeep
 !data/staging/batches/
 !data/staging/batches/.gitkeep
-!data/staging/batches/*.json
+# 历史词库条目的本地改动（edits.json）：并入前只在本地，并入后清空
 
 # 任务状态机 / 运行时 / 剧情档案缓存：本地可重建
 data/tasks/*
