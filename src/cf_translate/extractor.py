@@ -176,24 +176,37 @@ def surface_in_text(src: str, text: str) -> str:
 def extract_contexts_for_source(
     src: str,
     chunk_text: str,
-    max_items: int = 3,
+    max_items: int = 10,
+    exact: bool = False,
 ) -> list[str]:
     """从原文切块中抓取包含 ``src`` 的真实原句（去重、限量）。
 
-    比对前两边都做 NFKC 归一化，避免半角片假名导致漏抓；
-    返回的是**原文原样**的句子，不改动字符形态。
+    ``exact=False``（默认，提炼阶段用）：两边都做 NFKC 归一化后比对，
+    半角原文也能命中全角词条，避免模型提交规范全角时整条漏抓。
+
+    ``exact=True``（按需语境匹配用）：只认原文里的**精确形态**，
+    半角 ``ﾎﾟｲｽﾞﾝ`` 不会被 ``ポイズン`` 命中——人工补语境时要求字面一致。
+
+    返回的都是**原文原样**的句子，不改动字符形态。
     """
-    needle = _nfkc(str(src or "").strip())
+    raw = str(src or "").strip()
     text = str(chunk_text or "")
-    if not needle or not text:
+    if not raw or not text:
         return []
+    needle = raw if exact else _nfkc(raw)
+    if not needle:
+        return []
+
     contexts: list[str] = []
     for match in CONTEXT_SENTENCE_RE.finditer(text):
         sentence = match.group(0).strip()
-        if not sentence or needle not in _nfkc(sentence):
+        if not sentence:
+            continue
+        haystack = sentence if exact else _nfkc(sentence)
+        if needle not in haystack:
             continue
         if len(sentence) > 400:
-            index = _nfkc(sentence).find(needle)
+            index = haystack.find(needle)
             start = max(0, index - 120)
             sentence = sentence[start : start + 320].strip()
         if sentence not in contexts:

@@ -91,6 +91,62 @@ def category_of(item: dict[str, Any]) -> str:
     return "机制"
 
 
+def normalize_contexts(value: Any, limit: int = 10, max_chars: int = 320) -> list[str]:
+    """归一化语境数组：精确去重、限条数、限单条长度。
+
+    沿用原 localization-console 的 merge_term_contexts 语义（精确去重），
+    上限取 10 条；单条超长时截断，避免词库文件被长段落撑大。
+    语境只作人工审核参考，不进翻译提示词。
+    """
+    items = as_string_list(value)
+    result: list[str] = []
+    for text in items:
+        snippet = text if len(text) <= max_chars else text[:max_chars].rstrip() + "…"
+        if snippet and snippet not in result:
+            result.append(snippet)
+        if len(result) >= max(1, int(limit)):
+            break
+    return result
+
+
+def normalize_context_sources(
+    value: Any, contexts: Any = None, max_chars: int = 320
+) -> dict[str, str]:
+    """归一化「语境原句 → 来源文档」映射。
+
+    只保留仍然存在的语境，避免语境被替换后留下无主的来源记录。
+    """
+    if not isinstance(value, dict):
+        return {}
+    keep = set(normalize_contexts(contexts)) if contexts is not None else None
+    result: dict[str, str] = {}
+    for raw_key, raw_value in value.items():
+        key = str(raw_key or "").strip()
+        label = str(raw_value or "").strip()
+        if not key or not label:
+            continue
+        if len(key) > max_chars:
+            key = key[:max_chars].rstrip() + "…"
+        if keep is not None and key not in keep:
+            continue
+        result[key] = label
+    return result
+
+
+def merge_contexts(
+    existing: Any, incoming: Any, limit: int = 10, max_chars: int = 320
+) -> list[str]:
+    """合并两批语境：精确去重、保序、限量（已有在前）。"""
+    merged: list[str] = []
+    for text in as_string_list(existing) + as_string_list(incoming):
+        snippet = text if len(text) <= max_chars else text[:max_chars].rstrip() + "…"
+        if snippet and snippet not in merged:
+            merged.append(snippet)
+        if len(merged) >= max(1, int(limit)):
+            break
+    return merged
+
+
 def translation_note_of(item: dict[str, Any] | None) -> str:
     """专属翻译备注：统一给翻译流程看的提示，不进入翻译词库的普通说明字段。"""
     if not isinstance(item, dict):
@@ -169,6 +225,10 @@ def normalize_character(item: dict[str, Any]) -> dict[str, Any]:
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
         "translation_note": translation_note_of(item),
+        "contexts": normalize_contexts(item.get("contexts")),
+        "context_sources": normalize_context_sources(
+            item.get("context_sources"), item.get("contexts")
+        ),
         "status": _normalize_release_status(item),
     }
 
@@ -192,6 +252,10 @@ def normalize_term(item: dict[str, Any]) -> dict[str, Any]:
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
         "translation_note": translation_note_of(item),
+        "contexts": normalize_contexts(item.get("contexts")),
+        "context_sources": normalize_context_sources(
+            item.get("context_sources"), item.get("contexts")
+        ),
         "status": _normalize_release_status(item),
     }
 
