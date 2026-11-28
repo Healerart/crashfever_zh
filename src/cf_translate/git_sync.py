@@ -23,7 +23,6 @@ from .revision import bump_revision, current_revision
 
 SYNC_ALLOWLIST = (
     "data/release/",
-    "data/staging/batches/",
     "rules/",
     "docs/",
     "README.md",
@@ -352,6 +351,51 @@ def clear_upstream_cache(root: str | Path | None = None) -> None:
     base = str(get_project_root(root))
     _check_cache.pop(base, None)
 
+_PUSH_REASON_HINTS: dict[str, str] = {
+    "upstream_ahead": "远程有新提交，请先点「拉取」再上传",
+    "conflict": "存在合并冲突，请先解决冲突再上传",
+    "auth": "没有推送权限，请检查 Git 凭据或仓库访问权限",
+    "no_upstream": "当前分支没有设置上游，请先绑定远程分支",
+    "network": "无法连接远端，请检查网络后重试",
+    "rejected": "远端拒绝了本次推送，请先拉取后再试",
+    "unknown": "推送失败，请查看下方 Git 输出",
+}
+
+
+def _classify_push_failure(output: str) -> str:
+    """把 Git 的推送失败输出归类，便于前端给出可执行的下一步。
+
+    只看输出文本，不猜状态：``rejected`` 通常意味着远程有本地没有的提交。
+    """
+    text = str(output or "")
+    lowered = text.lower()
+    if (
+        "non-fast-forward" in lowered
+        or "fetch first" in lowered
+        or "[rejected]" in lowered
+        or "updates were rejected" in lowered
+        or "remote contains work" in lowered
+    ):
+        return "upstream_ahead"
+    if "conflict" in lowered or "unmerged" in lowered:
+        return "conflict"
+    if "permission denied" in lowered or "403" in text or "authentication failed" in lowered:
+        return "auth"
+    if "no upstream branch" in lowered or "has no upstream" in lowered:
+        return "no_upstream"
+    if "could not resolve host" in lowered or "connection refused" in lowered or "timed out" in lowered:
+        return "network"
+    if "rejected" in lowered:
+        return "rejected"
+    return "unknown"
+
+
+def _conflict_files(base: Path) -> list[str]:
+    """列出工作区里处于冲突状态的文件。"""
+    result = _run(base, ["diff", "--name-only", "--diff-filter=U"])
+    return [normalize_rel(item) for item in result.stdout.split() if item.strip()]
+
+
 def git_push(
     root: str | Path | None = None,
     message: str = "",
@@ -375,16 +419,31 @@ def git_push(
         if ahead > 0 and requested is None:
             push = _run(base, ["push"])
             pushed = push.returncode == 0
+            output = (push.stdout + push.stderr).strip()
+            if not pushed:
+                reason = _classify_push_failure(output)
+                return {
+                    "ok": False,
+                    "is_repo": True,
+                    "committed": False,
+                    "pushed": False,
+                    "staged": [],
+                    "reason": reason,
+                    "conflicts": _conflict_files(base),
+                    "blocked": [row["path"] for row in changed if not is_allowed(row["path"])],
+                    "message": _PUSH_REASON_HINTS.get(reason, _PUSH_REASON_HINTS["unknown"]),
+                    "output": output,
+                    "revision": current_revision(base),
+                }
             return {
-                "ok": pushed,
+                "ok": True,
                 "is_repo": True,
                 "committed": False,
-                "pushed": pushed,
+                "pushed": True,
                 "staged": [],
                 "blocked": [row["path"] for row in changed if not is_allowed(row["path"])],
-                "message": (push.stdout + push.stderr).strip()
-                or ("已推送未同步提交" if pushed else "推送失败"),
-                "output": (push.stdout + push.stderr).strip(),
+                "message": output or "已推送未同步提交",
+                "output": output,
                 "revision": current_revision(base),
             }
         return {
@@ -423,16 +482,33 @@ def git_push(
         }
     push = _run(base, ["push"])
     pushed = push.returncode == 0
+    output = (push.stdout + push.stderr).strip()
+    if not pushed:
+        reason = _classify_push_failure(output)
+        # 提交已经落在本地：必须明确告知，否则再点一次会产生第二个 commit。
+        prefix = "已在本地提交，但" if committed else ""
+        return {
+            "ok": False,
+            "is_repo": True,
+            "committed": committed,
+            "pushed": False,
+            "staged": staged_candidates,
+            "reason": reason,
+            "conflicts": _conflict_files(base),
+            "message": prefix + _PUSH_REASON_HINTS.get(reason, _PUSH_REASON_HINTS["unknown"]),
+            "commit_message": commit_message,
+            "output": output,
+            "revision": current_revision(base),
+        }
     return {
-        "ok": pushed,
+        "ok": True,
         "is_repo": True,
         "committed": committed,
-        "pushed": pushed,
+        "pushed": True,
         "staged": staged_candidates,
-        "message": (push.stdout + push.stderr).strip()
-        or ("已推送" if pushed else "推送失败"),
+        "message": output or "已推送",
         "commit_message": commit_message,
-        "output": (push.stdout + push.stderr).strip(),
+        "output": output,
         "revision": current_revision(base),
     }
 
