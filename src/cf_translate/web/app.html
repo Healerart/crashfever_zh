@@ -184,7 +184,7 @@ code,.mono{font-family:var(--mono)}
   box-shadow:0 14px 40px rgba(0,0,0,.45);font-size:12px;animation:toastIn .2s ease-out;
 }
 .toast.ok{border-color:rgba(52,211,153,.4)}
-.toast.err{border-color:rgba(248,113,113,.45);color:#fecaca}
+.toast.warn{border-color:rgba(251,191,36,.42);color:#fde68a}.toast.err{border-color:rgba(248,113,113,.45);color:#fecaca}
 .toast.leaving{opacity:0;transform:translateY(6px);transition:.25s}
 
 /* ---------- progress ---------- */
@@ -342,13 +342,10 @@ code,.mono{font-family:var(--mono)}
 .name-input:focus{outline:none;border-color:rgba(129,140,248,.6);box-shadow:0 0 0 3px rgba(129,140,248,.12)}
 .name-row{display:flex;align-items:flex-start;gap:7px}
 .name-row .grow{flex:1}
-.save-btn{
-  padding:6px 9px;font-size:10.5px;border-radius:8px;white-space:nowrap;
-  border:1px solid rgba(129,140,248,.35);background:rgba(129,140,248,.12);color:#c7d2fe;
-  opacity:.5;cursor:pointer;transition:.16s;margin-top:16px;
-}
-.save-btn.on{opacity:1;box-shadow:0 4px 14px rgba(99,102,241,.18)}
-.save-btn:hover{background:rgba(129,140,248,.22)}
+/* 自动保存状态提示：替代原来的保存按钮 */
+.save-hint{flex:0 0 auto;margin-top:16px;font-size:10px;color:var(--faint);white-space:nowrap;min-height:1em}
+.save-hint.ok{color:#6ee7b7}
+.save-hint.err{color:#fca5a5}
 .alias-row,.rel-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .alias-chip,.rel-chip{
   display:inline-flex;align-items:center;gap:4px;max-width:100%;
@@ -405,6 +402,8 @@ code,.mono{font-family:var(--mono)}
 .seg-btn{border:0;background:transparent;color:var(--muted);font-size:11.5px;padding:6px 12px;border-radius:7px;cursor:pointer}
 .seg-btn:hover{color:var(--text)}
 .seg-btn.on{background:rgba(255,255,255,.07);color:#e8edfb;box-shadow:inset 0 0 0 1px rgba(148,163,184,.16)}
+.seg-btn .sort-arrow{font-size:10px;color:#a5b4fc;letter-spacing:-1px}
+.seg-btn.on .sort-arrow{color:#c7d2fe}
 .term-empty{padding:34px;text-align:center;color:var(--faint);font-size:12px;border:1px dashed rgba(148,163,184,.18);border-radius:14px;background:rgba(255,255,255,.012)}
 
 /* ---------- translations ---------- */
@@ -643,6 +642,58 @@ code,.mono{font-family:var(--mono)}
 .table td{padding:5px 7px;border-bottom:1px solid rgba(148,163,184,.06);color:#c3cee2;vertical-align:top;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .table tr:hover td{background:rgba(255,255,255,.02)}
 .act-added{color:#6ee7b7}.act-updated{color:#93c5fd}.act-skipped{color:#94a3b8}.act-merged{color:#fcd34d}
+/* 并入后的变更明细面板 */
+.merge-diff{margin:8px 0 0;border:1px solid rgba(148,163,184,.18);border-radius:10px;background:rgba(255,255,255,.02);overflow:hidden}
+.md-head{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;font-size:11.5px;color:#cbd5e1;border-bottom:1px solid rgba(148,163,184,.14)}
+.md-close{border:0;background:transparent;color:var(--faint);font-size:15px;line-height:1;cursor:pointer;padding:0 3px}
+.md-close:hover{color:var(--text)}
+.md-list{margin:0;padding:4px 0;list-style:none;max-height:220px;overflow:auto}
+.md-list li{display:flex;gap:8px;align-items:baseline;padding:4px 10px;font-size:11px;line-height:1.6}
+.md-list li:hover{background:rgba(255,255,255,.025)}
+.md-tag{flex:0 0 auto;font-size:10px;padding:1px 5px;border-radius:4px}
+.md-tag.add{color:#6ee7b7;background:rgba(110,231,183,.12)}
+.md-tag.upd{color:#93c5fd;background:rgba(147,197,253,.12)}
+.md-tag.del{color:#fca5a5;background:rgba(252,165,165,.12)}
+.md-src{flex:0 0 auto;color:#e2e8f4;font-family:var(--mono);font-size:10.5px}
+.md-chg{color:#94a3b8;word-break:break-word}
+.md-chg b{color:#e8edfb;font-weight:600}
+.md-field{color:#a5b4fc;font-size:9.5px;text-transform:uppercase;letter-spacing:.4px}
+/* 并入确认弹窗 */
+.mc-lede{margin:0 0 10px;font-size:12px;line-height:1.75;color:#cbd5e1}
+.mc-lede b{color:#e8edfb}
+.mc-lede code{font-family:var(--mono);font-size:11px;padding:1px 4px;border-radius:3px;background:rgba(148,163,184,.12)}
+.mc-list{max-height:46vh;overflow:auto;border:1px solid rgba(148,163,184,.16);border-radius:8px;padding:4px 0;margin:0 0 8px}
+.mc-skip{margin:8px 0 0;font-size:11px;color:#94a3b8}
+/* 卡片内变更高亮：直接标出「相对词库基线改了什么」 */
+.chg-chip{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;padding:1px 5px;border-radius:4px;
+  background:rgba(251,191,36,.12);color:#fcd34d;border:1px solid rgba(251,191,36,.28);white-space:nowrap}
+.chg-chip.cat{background:rgba(147,197,253,.12);color:#93c5fd;border-color:rgba(147,197,253,.3)}
+.chg-chip.on{background:rgba(251,191,36,.18)}
+.chg-chip.new{background:rgba(110,231,183,.14);color:#6ee7b7;border-color:rgba(110,231,183,.32)}
+.chg-chip.done-add{background:rgba(110,231,183,.18);color:#6ee7b7;border-color:rgba(110,231,183,.42)}
+.chg-chip.done-upd{background:rgba(147,197,253,.18);color:#93c5fd;border-color:rgba(147,197,253,.42)}
+.chg-chip.done-del{background:rgba(252,165,165,.16);color:#fca5a5;border-color:rgba(252,165,165,.4)}
+/* 已删除条目的灰卡 */
+.term-card.ghost{opacity:.52;filter:grayscale(.55);border-style:dashed}
+.term-card.ghost:hover{opacity:.68}
+/* 本次写入的变更一览 */
+.merge-summary{margin-bottom:12px;border:1px solid rgba(110,231,183,.24);border-radius:11px;
+  background:rgba(110,231,183,.05);overflow:hidden}
+.ms-head{display:flex;align-items:center;gap:10px;padding:9px 11px;
+  border-bottom:1px solid rgba(148,163,184,.14);flex-wrap:wrap}
+.ms-title{font-size:12px;color:#cbd5e1}
+.ms-title b{color:#e8edfb;font-size:13px;margin-left:2px}
+
+.field.chg .name-input,.trans-note-box.chg .textarea,.amb-box.chg .textarea{
+  border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.05)}
+.chg-old{font-style:normal;font-size:9.5px;color:#fcd34d;opacity:.85;margin-left:6px;
+  padding:0 4px;border-radius:3px;background:rgba(251,191,36,.1);white-space:nowrap}
+/* 只读视图 */
+.ro-value{padding:5px 8px;font-size:12.5px;color:#e2e8f4;line-height:1.7;
+  background:rgba(148,163,184,.05);border:1px solid rgba(148,163,184,.12);border-radius:7px}
+.ro-value.ro-note{font-size:11.5px;color:#a8b5c9;white-space:pre-wrap}
+.alias-chip.ro{opacity:.9;cursor:default}
+.status-sel.ro{cursor:default;pointer-events:none;opacity:.85}
 .inbox-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .inbox-col{border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.14);padding:8px 9px;display:flex;flex-direction:column;gap:6px;min-height:86px}
 .inbox-col h5{margin:0;font-size:11px;color:#dbe3f2;display:flex;justify-content:space-between;gap:8px}
@@ -947,6 +998,8 @@ code,.mono{font-family:var(--mono)}
           <p class="lede">程序自动抓取语境、模型只提交 5 字段；人工在这里补译名、别称、归并自指角色，批准后一键发布进翻译词库。</p>
         </div>
         <div class="head-actions">
+          <button class="btn" type="button" data-act="st-match-contexts" title="从 input/ 里的本地原稿扫描，为语境不足 10 条的条目补抓真实原句（只读原稿，不改译名）">📖 匹配语境</button>
+          <button class="btn" type="button" data-act="st-refresh-contexts" title="丢弃现有语境，按精确形态重新扫描并替换（已满 10 条的条目也会重抓）">🔄 重新替换语境</button>
           <button class="btn" type="button" data-act="st-add">＋ 手动新增</button>
           <button class="btn" type="button" data-act="open-term-import" data-store="staging">📥 手动导入词库</button>
           <button class="btn ghost" type="button" data-act="st-refresh">刷新</button>
@@ -968,6 +1021,14 @@ code,.mono{font-family:var(--mono)}
             <button class="seg-btn" type="button" data-act="st-origin" data-value="history">🏛 历史词库 <b id="stO-history">0</b></button>
             <button class="seg-btn" type="button" data-act="st-origin" data-value="staging">✨ 新提炼 <b id="stO-staging">0</b></button>
           </div>
+          <span class="rf-divider"></span>
+          <span class="rf-label">变更</span>
+          <div class="seg-switch" id="stDiffSeg" role="group" aria-label="变更筛选">
+            <button class="seg-btn" type="button" data-act="st-diff" data-value="all">全部</button>
+            <button class="seg-btn" type="button" data-act="st-diff" data-value="changed">变更 <b id="stD-changed">0</b></button>
+            <button class="seg-btn" type="button" data-act="st-diff" data-value="added">新增 <b id="stD-added">0</b></button>
+            <button class="seg-btn" type="button" data-act="st-diff" data-value="deleted">删除 <b id="stD-deleted">0</b></button>
+          </div>
           <span class="grow"></span>
           <span class="term-count" id="stCount">—</span>
         </div>
@@ -981,8 +1042,8 @@ code,.mono{font-family:var(--mono)}
           </div>
           <span class="rf-label">排序</span>
           <div class="seg-switch" id="stSortSeg" role="group" aria-label="排序方式">
-            <button class="seg-btn" type="button" data-act="st-sort" data-value="extract">提取顺序</button>
-            <button class="seg-btn" type="button" data-act="st-sort" data-value="literal">字面顺序</button>
+            <button class="seg-btn" type="button" data-act="st-sort" data-value="extract">提取顺序<span class="sort-arrow"></span></button>
+            <button class="seg-btn" type="button" data-act="st-sort" data-value="literal">字面顺序<span class="sort-arrow"></span></button>
           </div>
           <input class="inp search rf-search" id="stSearch" type="search" placeholder="搜索原词 / 译名 / 备注 / 别称 / 语境…" aria-label="搜索词条">
           <label class="toggle" title="按关联角色 / 术语类别聚合展示（仅新提炼草稿）"><input type="checkbox" id="stGroup">分组</label>
@@ -1018,16 +1079,17 @@ code,.mono{font-family:var(--mono)}
       </div>
       <div class="publish-bar">
         <div class="pb-actions">
-          <span class="title">📦 并入词库</span>
-          <span class="muted tiny">把「已确认」的新提炼草稿搬进翻译词库，不改版本号。</span>
-          <label class="chk-inline" title="待审定草稿也一并入库：词库里可见、便于集中审核，但翻译不采用">
+          <span class="title">📦 写入词表文件</span>
+          <span class="muted tiny">把草稿改动应用到 <code>data/release/</code> 词表文件，不改版本号。</span>
+          <label class="chk-inline" title="待确认草稿也一并写入：词表里可见、便于集中审核，但翻译不采用">
             <input type="checkbox" id="mergeIncludePending" data-act="merge-pending-toggle">
-            含待审定草稿
+            含待确认草稿
           </label>
           <span class="grow"></span>
-          <button class="btn primary" type="button" data-act="merge-into-release" id="mergeBtn">并入词库</button>
+          <button class="btn primary" type="button" data-act="merge-into-release" id="mergeBtn">写入词表</button>
           <span class="muted tiny" id="publishHint"></span>
         </div>
+        <div class="merge-diff" id="mergeDiff" hidden></div>
         <div class="pb-actions pb-release">
           <span class="title">🏷️ 发版</span>
           <span class="muted tiny">只递增版本号并写备注，不改任何词条。</span>
@@ -1040,6 +1102,14 @@ code,.mono{font-family:var(--mono)}
           <input class="inp" id="releaseNotes" placeholder="本版备注（可选）" aria-label="发版备注" style="max-width:220px">
           <button class="btn" type="button" data-act="bump-version" id="bumpBtn">发版</button>
           <span class="muted tiny" id="versionHint"></span>
+        </div>
+      </div>
+      <div class="merge-summary" id="mergeSummary" hidden>
+        <div class="ms-head">
+          <span class="ms-title">✓ 已写入词表 <b id="msCount">0</b> 条变更</span>
+          <span class="muted tiny">下方卡片已标注改动位置；可在上方「变更」筛选里只看新增或删除</span>
+          <span class="grow"></span>
+          <button class="btn sm ghost" type="button" data-act="ms-close">清除标记</button>
         </div>
       </div>
       <div class="term-board" id="stagingBoard">
@@ -1066,9 +1136,7 @@ code,.mono{font-family:var(--mono)}
           <p class="lede">1,787+ 角色、182+ 机制与专名，是翻译一致性的唯一事实来源。支持别称、多义消歧与人工审校的完整增删改。</p>
         </div>
         <div class="head-actions">
-          <button class="btn" type="button" data-act="rel-add-character">＋ 新增角色</button>
-          <button class="btn" type="button" data-act="rel-add-term">＋ 新增机制/专名</button>
-          <button class="btn" type="button" data-act="open-term-import" data-store="release">📥 手动导入词库</button>
+          <span class="muted tiny">翻译词库为只读视图：改动请在「提炼审定」页进行</span>
         </div>
       </div>
       <div class="term-toolbar">
@@ -1083,12 +1151,13 @@ code,.mono{font-family:var(--mono)}
           <input type="checkbox" id="relOnlyPending" data-act="rel-pending-filter">
           只看未审定
         </label>
-        <select class="sel" id="relSort" data-act="rel-sort" aria-label="词库排序方式" title="排序方式">
-          <option value="literal">五十音顺序</option>
-          <option value="target">按中文译名</option>
-          <option value="status">未审定优先</option>
-          <option value="category">按分类分组</option>
-        </select>
+        <span class="rf-label">排序</span>
+        <div class="seg-switch" id="relSortSeg" role="group" aria-label="词库排序方式">
+          <button class="seg-btn" type="button" data-act="rel-sort" data-value="literal">五十音<span class="sort-arrow"></span></button>
+          <button class="seg-btn" type="button" data-act="rel-sort" data-value="target">中文译名<span class="sort-arrow"></span></button>
+          <button class="seg-btn" type="button" data-act="rel-sort" data-value="status">未审定优先<span class="sort-arrow"></span></button>
+          <button class="seg-btn" type="button" data-act="rel-sort" data-value="category">分类分组<span class="sort-arrow"></span></button>
+        </div>
         <span class="grow"></span>
         <span class="term-count" id="relSummary">—</span>
         <button class="btn ghost" type="button" data-act="rel-export">导出本页 JSON</button>
@@ -1384,6 +1453,20 @@ code,.mono{font-family:var(--mono)}
   </main>
 </div>
 
+<div class="modal" id="mergeConfirmModal" role="dialog" aria-modal="true" aria-labelledby="mergeConfirmTitle">
+  <div class="modal-panel wide">
+    <div class="modal-head">
+      <div class="modal-title" id="mergeConfirmTitle">🔍 确认写入词表</div>
+      <button class="modal-close" type="button" data-act="close-modal" data-modal="mergeConfirmModal" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body" id="mergeConfirmBody"></div>
+    <div class="modal-foot">
+      <button class="btn ghost" type="button" data-act="close-modal" data-modal="mergeConfirmModal">取消</button>
+      <button class="btn primary" type="button" data-act="merge-confirm-exec">确认写入</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="termImportModal" role="dialog" aria-modal="true" aria-labelledby="termImportTitle">
   <div class="modal-panel wide">
     <div class="modal-head">
@@ -1575,13 +1658,13 @@ const S = {
   qSel: { extract: new Set(), translate: new Set() },
   staging: null,
   releaseTargets: {},
-  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', keyword: '', group: false, page: 1, pageSize: 100 },
+  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', desc: false, keyword: '', group: false, page: 1, pageSize: 100, diff: 'all' },
   stBusy: false,
   seeds: new Map(),
   cards: new Map(),
   dirty: new Set(),
   selected: new Set(),
-  release: { category: '角色', keyword: '', page: 1, pageSize: 100, sort: 'literal', onlyPending: false, data: null },
+  release: { category: '角色', keyword: '', page: 1, pageSize: 100, sort: 'literal', desc: false, onlyPending: false, data: null },
   trans: { docs: null, doc: null, docName: '', panel: 'audit', onlyWarn: false, loading: false },
   prompts: null,
   promptKey: '',
@@ -1696,6 +1779,27 @@ function post(path, body) {
   return api(path, { method: 'POST', body: body == null ? {} : body });
 }
 
+/* 允许业务失败（ok:false）也返回响应体：Git 操作需要读 reason / conflicts 做提示。 */
+async function postRaw(path, body) {
+  let res;
+  try {
+    res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body == null ? {} : body),
+    });
+  } catch (e) {
+    throw new Error('无法连接本地服务：' + e.message);
+  }
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  if (!res.ok) {
+    const msg = (data && (data.error || data.message)) || ('HTTP ' + res.status);
+    throw new Error(msg);
+  }
+  return data || {};
+}
+
 function debounce(fn, ms) {
   let t = null;
   return function () {
@@ -1785,8 +1889,6 @@ function markDirty(key, on) {
   $$('[data-card]').forEach((card) => {
     if (card.dataset.card !== key) return;
     card.dataset.dirty = on ? '1' : '0';
-    const b = card.querySelector('.save-btn');
-    if (b) b.classList.toggle('on', !!on);
   });
 }
 function discardDirty(tab) {
@@ -2802,18 +2904,30 @@ async function gitAction(kind) {
   try {
     let res;
     if (kind === 'pull') {
-      res = await post('/api/git/pull', {});
+      res = await postRaw('/api/git/pull', {});
     } else if (kind === 'abort') {
-      res = await post('/api/git/abort', {});
+      res = await postRaw('/api/git/abort', {});
     } else {
       const msgEl = $('#gitCommitMsg');
       const message = (msgEl && msgEl.value || '').trim();
       const paths = Array.from(S.gitSel);
       if (!paths.length) { toast('请至少勾选一个要上传的共享变更', 'warn'); if (btn) btn.disabled = false; return; }
-      res = await post('/api/git/push', message ? { message: message, paths: paths } : { paths: paths });
+      res = await postRaw('/api/git/push', message ? { message: message, paths: paths } : { paths: paths });
     }
     S.gitLog = '$ git ' + kind + '\n' + String(res.output || res.message || '').trim();
-    toast(res.message || ('git ' + kind + ' 完成'), res.ok === false ? 'err' : 'ok');
+    if (res.ok === false && res.reason) {
+      // 推送失败已分类：给出可执行的下一步，而不是丢一段英文原文。
+      toast(res.message || ('git ' + kind + ' 失败'), 'err');
+      if (res.conflicts && res.conflicts.length) {
+        toast('冲突文件：' + res.conflicts.slice(0, 3).join('、') +
+          (res.conflicts.length > 3 ? ' 等 ' + res.conflicts.length + ' 个' : ''), 'err');
+      }
+      if (res.committed && !res.pushed) {
+        toast('提示：本地已生成提交，拉取后再点一次上传即可', 'warn');
+      }
+    } else {
+      toast(res.message || ('git ' + kind + ' 完成'), res.ok === false ? 'err' : 'ok');
+    }
     await loadGitStatus();
     await syncRevision();
   } catch (e) {
@@ -2979,13 +3093,19 @@ function statusPill(status) {
 }
 /* 卡片状态可改：点开下拉切换「已确认 / 待确认 / 已忽略」，改完立即生效。
    仅 approved 会注入翻译；pending/ignored 等于临时停用该条，条目仍留在词库。 */
-function statusSelect(status) {
+function statusSelect(status, readonly) {
   const cur = status || 'approved';
   const opts = [
     ['approved', '● 已确认·参与正文'],
     ['pending', '⏳ 待确认·不参与正文'],
     ['ignored', '⊘ 已忽略·不参与正文'],
   ];
+  if (readonly) {
+    // 只读视图：状态只作展示，不给切换入口。
+    const label = (opts.find(([v]) => v === cur) || opts[0])[1];
+    return '<span class="status-sel ro ' + (STATUS_UI[cur] || STATUS_UI.pending).cls + '">' +
+      esc(label) + '</span>';
+  }
   return '<select class="status-sel ' + (STATUS_UI[cur] || STATUS_UI.pending).cls +
     '" data-act="set-status" title="点击切换状态：只有「已确认」会注入翻译">' +
     opts.map(([v, label]) =>
@@ -3007,7 +3127,68 @@ function catSwitchHtml(cat) {
   }).join('') + '</span>';
 }
 
+/* 翻译词库页只读：不渲染任何编辑控件，改动统一在审定页做。 */
+function renderReadonlyCard(seed) {
+  const cat = seed.category || '专名';
+  const status = seed.status || 'approved';
+  const contexts = Array.isArray(seed.contexts) ? seed.contexts : [];
+  const aliases = Array.isArray(seed.aliases) ? seed.aliases : [];
+  const amb = !!seed.ambiguous;
+  const key = cardKey(seed);
+  const u = S.ui.get(key) || {};
+
+  let head = '<div class="card-head"><div class="card-head-left">' +
+    statusSelect(status, true) + catBadge(cat);
+  if (amb) head += '<span class="amb-badge">⚖️ 多义</span>';
+  head += '</div><span class="card-key" title="' + esc(seed.row_id || seed.id || '') + '">' +
+    esc(shortKey(seed)) + '</span></div>';
+
+  let body = '<div class="src-box"><div class="term-src">' + esc(seed.src || '—') + '</div></div>' +
+    '<div class="field"><span class="f-label">中文译名</span>' +
+    '<div class="ro-value">' + esc(seed.target || '—') + '</div></div>';
+
+  if (aliases.length) {
+    body += '<div class="field"><span class="f-label">别称 / 关联名</span><div class="alias-row">' +
+      aliases.map((a) => '<span class="alias-chip ro">' + esc(a.src) +
+        (a.target ? ' → ' + esc(a.target) : '') + '</span>').join('') + '</div></div>';
+  }
+
+  if (contexts.length) {
+    body += '<div class="ctx-drawer"><button class="ctx-toggle" type="button" data-act="toggle-ctx">' +
+      (u.ctxOpen ? '▼' : '▶') + ' 查看真实语境 (' + contexts.length + ')</button>';
+    if (u.ctxOpen) {
+      const roMap = (seed.context_sources && typeof seed.context_sources === 'object')
+        ? seed.context_sources : {};
+      body += '<div class="ctx-list">' + contexts.slice(0, 10).map((c) => {
+        const label = roMap[c] || '';
+        return '<div class="ctx-item"><div class="ctx-quote">' + esc(c) + '</div>' +
+          (label ? '<div class="ctx-meta">📄 ' + esc(label) + '</div>' : '') +
+          '</div>';
+      }).join('') + '</div>';
+    }
+    body += '</div>';
+  }
+
+  const tn = seed.translation_note == null ? '' : String(seed.translation_note);
+  if (tn) {
+    body += '<div class="field"><span class="f-label">🎯 翻译备注</span>' +
+      '<div class="ro-value ro-note">' + esc(tn) + '</div></div>';
+  }
+  if (amb && seed.ambiguous_reason) {
+    body += '<div class="field"><span class="f-label">⚖️ 多义消歧</span>' +
+      '<div class="ro-value ro-note">' + esc(seed.ambiguous_reason) + '</div></div>';
+  }
+
+  return '<article class="term-card ro" data-card="' + esc(key) + '">' + head + body + '</article>';
+}
+
 function renderTermCard(seed) {
+  // 已删除的条目只作展示，不提供任何编辑入口。
+  if (seed._ghost_deleted) return renderGhostCard(seed);
+  // 已记删除、尚未写入词表的条目：灰卡 + 撤销入口。
+  if (seed._edit_deleted) return renderPendingDeleteCard(seed);
+  // 词库页整页只读：直接走精简渲染，不生成任何编辑控件。
+  if (S.tab === 'release') return renderReadonlyCard(seed);
   const key = cardKey(seed);
   S.seeds.set(key, seed);
   const w = S.cards.get(key) || seed;
@@ -3020,12 +3201,30 @@ function renderTermCard(seed) {
   const aliases = Array.isArray(w.aliases) ? w.aliases : [];
   const related = Array.isArray(w.related) ? w.related : [];
   const dirty = S.dirty.has(key);
+  // 相对词库基线的改动：{字段: {old, new}}，用于在卡片上直接高亮。
+  const isNew = !!seed._is_new;
+  const before = seed._edit_before || null;
+  const isEdited = !isNew && seed._edit_action === 'update' && !!before;
+  const catFrom = seed._edit_category_from || '';
+  const changedFields = {};
+  if (isEdited) {
+    for (const field of ['target', 'translation_note', 'ambiguous_reason', 'status', 'aliases']) {
+      if (!(field in before)) continue;
+      const oldV = before[field];
+      const newV = w[field];
+      const norm = (v) => (Array.isArray(v) ? JSON.stringify(v) : (v == null ? '' : String(v)));
+      if (norm(oldV) !== norm(newV)) changedFields[field] = { old: oldV, new: newV };
+    }
+  }
+  const hasChanges = Object.keys(changedFields).length > 0 || !!catFrom;
+  const chip = (label, oldV) =>
+    '<span class="chg-chip" title="原值：' + esc(String(oldV == null ? '—' : oldV)) + '">' +
+    esc(label) + '</span>';
 
   let head = '<div class="card-head"><div class="card-head-left">';
-  if (!isHistory) {
-    head += '<label class="sel-box" title="选择此草稿"><input type="checkbox" data-act="sel" data-id="' +
-      esc(seed.id) + '"' + (S.selected.has(seed.id) ? ' checked' : '') + ' aria-label="选择草稿 ' + esc(seed.src) + '"></label>';
-  }
+  // 历史条目与新提炼草稿都可勾选，批量操作统一走同一套选择集合。
+  head += '<label class="sel-box" title="选择此词条"><input type="checkbox" data-act="sel" data-id="' +
+    esc(seed.id) + '"' + (S.selected.has(seed.id) ? ' checked' : '') + ' aria-label="选择词条 ' + esc(seed.src) + '"></label>';
   head += statusSelect(status) + catBadge(cat);
   /* 来源徽章只在审定页有意义：词库页整页都是历史条目，无需逐卡重复。 */
   if (S.tab === 'staging') {
@@ -3034,6 +3233,21 @@ function renderTermCard(seed) {
       : '<span class="origin-badge new">✨ 新提炼</span>';
   }
   if (amb) head += '<span class="amb-badge">⚖️ 多义</span>';
+  // 本次写入结果标记：优先于「待写入」提示，避免同一张卡两种语义。
+  const mark = mergeMarkOf(seed);
+  if (mark === 'added') {
+    head += '<span class="chg-chip done-add">✓ 已新增</span>';
+  } else if (mark === 'updated') {
+    head += '<span class="chg-chip done-upd">✓ 已修改</span>';
+  } else if (mark === 'deleted') {
+    head += '<span class="chg-chip done-del">✓ 已删除</span>';
+  } else if (catFrom && catFrom !== cat) {
+    head += '<span class="chg-chip cat" title="分类已改动">分类 ' + esc(catFrom) + ' → ' + esc(cat) + '</span>';
+  } else if (isNew) {
+    head += '<span class="chg-chip new" title="词库中没有这条，写入后新增">＋ 词库无此条</span>';
+  } else if (hasChanges) {
+    head += '<span class="chg-chip on">✎ 已改动</span>';
+  }
   head += '</div><span class="card-key" title="' + esc(seed.row_id || seed.id || '') + '">' + esc(shortKey(seed)) + '</span></div>';
 
   let srcBox = '<div class="src-box">';
@@ -3094,10 +3308,16 @@ function renderTermCard(seed) {
       (u.ctxOpen ? '▼' : '▶') + ' 查看真实语境 (' + contexts.length + ')' +
       '</button>';
     if (u.ctxOpen) {
-      ctxZone += '<div class="ctx-list">' + contexts.slice(0, 8).map((c, i) =>
-        '<div class="ctx-item"><div class="ctx-quote">' + esc(c) + '</div>' +
-        '<div class="ctx-meta">' + esc(seed.source_doc || '原文摘录') + ' · #' + (i + 1) + '</div></div>'
-      ).join('') + '</div>';
+      // 来源优先用「这句来自哪个原稿」；老数据没有来源时退回条目自身来源文档。
+      const srcMap = (seed.context_sources && typeof seed.context_sources === 'object')
+        ? seed.context_sources : {};
+      const fallback = S.tab === 'staging' ? (seed.source_doc || '') : '';
+      ctxZone += '<div class="ctx-list">' + contexts.slice(0, 10).map((c) => {
+        const label = srcMap[c] || fallback;
+        return '<div class="ctx-item"><div class="ctx-quote">' + esc(c) + '</div>' +
+          (label ? '<div class="ctx-meta">📄 ' + esc(label) + '</div>' : '') +
+          '</div>';
+      }).join('') + '</div>';
     }
     ctxZone += '</div>';
   }
@@ -3106,7 +3326,11 @@ function renderTermCard(seed) {
   const tn = w.translation_note == null ? '' : String(w.translation_note);
   let transNoteZone;
   if (tn || u.transNoteOpen) {
-    transNoteZone = '<div class="trans-note-box"><span class="f-label">🎯 翻译备注 <em>注入翻译</em></span>' +
+    transNoteZone = '<div class="trans-note-box' + (changedFields.translation_note ? ' chg' : '') + '">' +
+      '<span class="f-label">🎯 翻译备注 <em>注入翻译</em>' +
+      (changedFields.translation_note
+        ? '<em class="chg-old">原 ' + esc(String(changedFields.translation_note.old || '空')) + '</em>'
+        : '') + '</span>' +
       '<textarea class="textarea trans-note-textarea" data-field="translation_note" ' +
       'placeholder="给翻译模型看的提示，例：技能场景统一译作「洞察」；不加敬称；保留英文 Count">' +
       esc(tn) + '</textarea>' +
@@ -3117,7 +3341,11 @@ function renderTermCard(seed) {
 
   let ambZone = '';
   if (amb) {
-    ambZone = '<div class="amb-box"><span class="f-label">⚖️ 多义消歧</span>' +
+    ambZone = '<div class="amb-box' + (changedFields.ambiguous_reason ? ' chg' : '') + '">' +
+      '<span class="f-label">⚖️ 多义消歧' +
+      (changedFields.ambiguous_reason
+        ? '<em class="chg-old">原 ' + esc(String(changedFields.ambiguous_reason.old || '空')) + '</em>'
+        : '') + '</span>' +
       '<textarea class="textarea amb-reason" data-field="ambiguous_reason" placeholder="说明不同语境下的含义与取舍，例：技能场景=嘲讽；UI 字段=洞察">' +
       esc(w.ambiguous_reason || '') + '</textarea></div>';
   }
@@ -3145,10 +3373,15 @@ function renderTermCard(seed) {
   return '<article class="term-card' + (amb ? ' is-amb' : '') + '" data-card="' + esc(key) +
     '" data-dirty="' + (dirty ? '1' : '0') + '">' +
     head + srcBox +
-    '<div class="field"><span class="f-label">中文译名</span><div class="name-row">' +
+    '<div class="field' + (changedFields.target ? ' chg' : '') + '">' +
+      '<span class="f-label">中文译名' +
+        (changedFields.target
+          ? '<em class="chg-old">原 ' + esc(String(changedFields.target.old || '—')) + '</em>'
+          : '') +
+      '</span><div class="name-row">' +
       '<input class="name-input grow" data-field="target" value="' + esc(w.target || '') +
         '" placeholder="填写中文译名…" aria-label="中文译名">' +
-      '<button class="save-btn' + (dirty ? ' on' : '') + '" type="button" data-act="save-card" title="保存本条改动">💾 保存</button>' +
+      '<span class="save-hint"></span>' +
     '</div></div>' +
     relZone + aliasZone + ctxZone + transNoteZone + ambZone + mergeZone + foot +
   '</article>';
@@ -3187,7 +3420,10 @@ async function loadStaging() {
   if (f.origin !== 'all') qs.set('origin', f.origin);
   if (f.category !== 'all') qs.set('category', f.category);
   if (f.keyword) qs.set('keyword', f.keyword);
+  // 变更筛选交给后端：前端只筛当前页会漏掉排在后面的改动。
+  if (f.diff && f.diff !== 'all') qs.set('diff', f.diff);
   qs.set('sort', f.sort || 'extract');
+  if (f.desc) qs.set('desc', '1');
   qs.set('page', String(f.page || 1));
   qs.set('page_size', String(f.pageSize || 100));
   if (S.stBusy) return;
@@ -3205,13 +3441,18 @@ async function loadStaging() {
 function stagingItems() {
   return (S.staging && S.staging.items) || [];
 }
-/* 只有新提炼草稿可勾选；历史词库条目已生效，不参与批量批准。 */
+/* 当前页可勾选的条目：草稿与历史词库统一纳入，批量操作走同一套选择集合。 */
 function selectableStagingItems() {
-  return stagingItems().filter((it) => (it.origin || 'staging') === 'staging');
+  return stagingItems();
 }
 function visibleSelectedIds() {
   const ids = new Set(selectableStagingItems().map((it) => it.id));
   return Array.from(S.selected).filter((id) => ids.has(id));
+}
+/* 按 id 反查条目，批量操作据此区分草稿 / 历史。 */
+function selectedItems() {
+  const map = new Map(selectableStagingItems().map((it) => [it.id, it]));
+  return visibleSelectedIds().map((id) => map.get(id)).filter(Boolean);
 }
 
 /* 同步审定筛选区：分段按钮高亮 + 各维度计数 + 已生效条件回显 */
@@ -3233,11 +3474,21 @@ function renderReviewFilterState(d) {
   $$('#stStatusSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.value === (f.status || 'all')));
   $$('#stOriginSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.value === (f.origin || 'all')));
   $$('#stCatSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.value === (f.category || 'all')));
-  $$('#stSortSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.value === (f.sort || 'extract')));
+  // 改动数：当前页里带改动标记的条目数。
+  // 全库统计，不受当前页限制。
+  const dc = d.diff_counts || {};
+  setN('stD-changed', dc.changed);
+  setN('stD-added', dc.added);
+  setN('stD-deleted', dc.deleted);
+  $$('#stDiffSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.value === (f.diff || 'all')));
+  paintSortSeg('#stSortSeg', f.sort || 'extract', !!f.desc);
 
   const chips = [];
   if (f.status && f.status !== 'all') {
     chips.push({ label: '状态：' + ({ pending: '待确认', approved: '已确认', ignored: '已忽略' })[f.status], key: 'status' });
+  }
+  if (f.diff && f.diff !== 'all') {
+    chips.push({ label: '只看改动', key: 'diff' });
   }
   if (f.origin && f.origin !== 'all') {
     chips.push({ label: '来源：' + ({ history: '历史词库', staging: '新提炼' })[f.origin], key: 'origin' });
@@ -3256,31 +3507,179 @@ function renderReviewFilterState(d) {
     '<button class="btn sm ghost" type="button" data-act="st-clear-filters">重置全部</button>';
 }
 
+/* 排序按钮组：高亮当前项，并在选中项后显示 ↑ / ↓ 表示正序或倒序。 */
+function paintSortSeg(selector, active, desc) {
+  $$(selector + ' .seg-btn').forEach((b) => {
+    const on = b.dataset.value === active;
+    b.classList.toggle('on', on);
+    const arrow = b.querySelector('.sort-arrow');
+    if (arrow) arrow.textContent = on ? (desc ? ' ↓' : ' ↑') : '';
+    b.title = on ? (desc ? '再点一次切换为正序' : '再点一次切换为倒序') : '点击按此项排序';
+  });
+}
+
+/* 撤销对历史条目的本地改动（删除 / 改分类 / 改译名都走这里）。 */
+async function undoDelete(key) {
+  const seed = S.seeds.get(key);
+  if (!seed) return;
+  try {
+    await post('/api/review/discard-edit', {
+      item: { category: seed.category, src: seed.src, canonical: seed.canonical || seed.src },
+    });
+    toast('已撤销改动：' + (seed.src || key), 'ok');
+    await syncRevision();
+    await refreshCurrentTermView();
+  } catch (e) {
+    toast('撤销失败：' + e.message, 'err');
+  }
+}
+
+/* 已记删除但尚未写入词表的条目：灰卡 + 撤销。 */
+function renderPendingDeleteCard(seed) {
+  const cat = seed.category || '专名';
+  const key = cardKey(seed);
+  // 卡片动作分发要靠 S.seeds 找到条目，这里必须先登记。
+  S.seeds.set(key, seed);
+  const head = '<div class="card-head"><div class="card-head-left">' +
+    '<span class="status-sel ro">⊘ 待删除</span>' + catBadge(cat) +
+    '<span class="chg-chip del">＋ 写入后移除</span>' +
+    '</div><span class="card-key">' + esc(shortKey(seed)) + '</span></div>';
+  const body = '<div class="src-box"><div class="term-src">' + esc(seed.src || '—') + '</div></div>' +
+    '<div class="field"><span class="f-label">原译名</span>' +
+    '<div class="ro-value">' + esc(seed.target || '—') + '</div></div>';
+  const foot = '<div class="term-foot">' +
+    '<button class="foot-btn" type="button" data-act="undo-delete">↩ 撤销删除</button></div>';
+  return '<article class="term-card ghost pending-del" data-card="' + esc(key) + '">' +
+    head + body + foot + '</article>';
+}
+
+/* 已删除条目的灰卡：整卡降透明度，标注「已删除」。 */
+function renderGhostCard(seed) {
+  const cat = seed.category || '专名';
+  const key = cardKey(seed);
+  const head = '<div class="card-head"><div class="card-head-left">' +
+    '<span class="status-sel ro">⊘ 已删除</span>' + catBadge(cat) +
+    '<span class="chg-chip done-del">✓ 已从词表移除</span>' +
+    '</div><span class="card-key">' + esc(shortKey(seed)) + '</span></div>';
+  const body = '<div class="src-box"><div class="term-src">' + esc(seed.src || '—') + '</div></div>' +
+    '<div class="field"><span class="f-label">原译名</span>' +
+    '<div class="ro-value">' + esc(seed.target || '—') + '</div></div>' +
+    (seed.translation_note
+      ? '<div class="field"><span class="f-label">🎯 翻译备注</span>' +
+        '<div class="ro-value ro-note">' + esc(seed.translation_note) + '</div></div>'
+      : '');
+  return '<article class="term-card ghost" data-card="' + esc(key) + '">' + head + body + '</article>';
+}
+
+/* 已删除的条目：用灰卡补回列表，标记「已删除」。 */
+function deletedGhostCards() {
+  const m = S.lastMerge;
+  if (!m || !(m.deleted || []).length) return [];
+  // 只在第一页追加，避免每页都重复出现。
+  if ((S.staging && S.staging.page) > 1) return [];
+  return (m.deleted || []).map((it) => {
+    const old = it.old || {};
+    return {
+      id: 'ghost::' + (it.category || '') + '::' + it.src,
+      row_id: (it.category || '') + '::' + it.src,
+      category: it.category || old.domain || '专名',
+      src: it.src,
+      canonical: it.src,
+      target: old.target || '',
+      status: old.status || 'approved',
+      aliases: old.aliases || [],
+      alias_count: (old.aliases || []).length,
+      contexts: old.contexts || [],
+      ambiguous: !!old.ambiguous,
+      ambiguous_reason: old.ambiguous_reason || '',
+      translation_note: old.translation_note || '',
+      origin: 'history',
+      _ghost: true,
+      _ghost_deleted: true,
+      source_doc: '',
+      task_id: '',
+    };
+  });
+}
+
+/* 本次写入后给卡片打标记：新增 / 修改 / 删除。 */
+function mergeMarkOf(seed) {
+  const m = S.lastMerge;
+  if (!m || !seed) return '';
+  const src = String(seed.src || seed.canonical || '');
+  if (!src) return '';
+  if ((m.added || []).some((x) => String(x.src) === src)) return 'added';
+  if ((m.updated || []).some((x) => String(x.src) === src)) return 'updated';
+  if ((m.deleted || []).some((x) => String(x.src) === src)) return 'deleted';
+  return '';
+}
+
+/* 卡片相对词库基线是否有改动（含分类变更）。 */
+function cardHasChanges(seed) {
+  if (!seed) return false;
+  // 新增：词库基线里没有这条原文，并入后会成为新词条。
+  if (seed._is_new) return true;
+  if (seed._edit_action !== 'update') return false;
+  if (seed._edit_category_from) return true;
+  const before = seed._edit_before || {};
+  const norm = (v) => (Array.isArray(v) ? JSON.stringify(v) : (v == null ? '' : String(v)));
+  for (const field of ['target', 'translation_note', 'ambiguous_reason', 'status', 'aliases']) {
+    if (!(field in before)) continue;
+    if (norm(before[field]) !== norm(seed[field])) return true;
+  }
+  return false;
+}
+
 function renderStaging() {
   const d = S.staging;
   const board = $('#stagingBoard');
   if (!d) { board.innerHTML = '<div class="term-empty">尚未载入。</div>'; return; }
+  // 筛选已由后端完成（diff 参数），这里不再按页过滤，否则会漏掉后面的改动。
   const items = d.items || [];
   const counts = d.counts || {};
   if (S.stFilter.group && d.groups && d.groups.length) {
-    board.innerHTML = d.groups.map((g) =>
-      '<div class="term-group"><div class="group-head">' +
+    board.innerHTML = d.groups.map((g) => {
+      const rows = g.items || [];
+      if (!rows.length) return '';
+      return '<div class="term-group"><div class="group-head">' +
         '<span class="g-name">' + esc(g.label) + '</span>' +
         catBadge(g.category) +
-        '<span class="g-count">' + fmt(g.count) + ' 条 · 待确认 ' + fmt(g.pending_count) + '</span>' +
+        '<span class="g-count">' + fmt(rows.length) + ' 条 · 待确认 ' + fmt(g.pending_count) + '</span>' +
       '</div><div class="term-grid">' +
-      (g.items || []).map((it) => renderTermCard(it)).join('') +
-      '</div></div>'
-    ).join('') || '<div class="term-empty">当前筛选下没有草稿。</div>';
-  } else if (items.length) {
-    renderCardsInto(board, items);
+      rows.map((it) => renderTermCard(it)).join('') +
+      '</div></div>';
+    }).join('') || '<div class="term-empty">当前筛选下没有改动过的条目。</div>';
   } else {
-    board.innerHTML = '<div class="term-empty">当前筛选下没有词条。可点「手动新增」，或用「手动导入词库」批量导入。</div>';
+    // 写入后补回被删条目的灰卡（数据里已经没有它们了）。
+    const ghosts = deletedGhostCards();
+    const all = items.concat(ghosts);
+    if (all.length) {
+      renderCardsInto(board, all);
+    } else {
+      board.innerHTML = '<div class="term-empty">' +
+        (S.stFilter.diff && S.stFilter.diff !== 'all'
+          ? '没有匹配的变更。切换「变更」筛选可查看全部改动。'
+          : '当前筛选下没有词条。可点「手动新增」，或用「手动导入词库」批量导入。') +
+        '</div>';
+    }
   }
   $('#stCount').textContent = '显示 ' + fmt(d.filtered == null ? items.length : Math.min(d.filtered, (d.page || 1) * (d.page_size || 100))) +
     ' / ' + fmt(d.total) + ' 条';
   const sc = d.staging_counts || { approved: 0 };
-  $('#publishHint').textContent = '待并入：' + fmt(sc.approved) + ' 条已确认草稿';
+  const pd = d.pending_diff || { added: 0, updated: 0, deleted: 0, total: 0, unchanged: 0 };
+  const hint = $('#publishHint');
+  if (hint) {
+    // 「待并入」显示真正会改变词表的条数，而不是草稿区 approved 总数。
+    const parts = [];
+    if (pd.added) parts.push('新增 ' + fmt(pd.added));
+    if (pd.updated) parts.push('修改 ' + fmt(pd.updated));
+    if (pd.deleted) parts.push('删除 ' + fmt(pd.deleted));
+    hint.textContent = parts.length
+      ? ('待写入：' + parts.join(' · '))
+      : (pd.unchanged
+          ? '待写入：无变化（' + fmt(pd.unchanged) + ' 条与词表一致）'
+          : '待写入：0 条');
+  }
   const ver = (S.release && S.release.data && S.release.data.version) || '';
   if ($('#versionHint')) $('#versionHint').textContent = ver ? ('当前 v' + ver) : '';
   renderReviewFilterState(d);
@@ -3308,10 +3707,11 @@ function renderStaging() {
 }
 
 /* 统一保存：所有卡片（历史词库 / 新提炼）走同一端点，后端按 origin 分流存储。 */
-async function saveCard(key) {
+async function saveCard(key, opts) {
   const seed = S.seeds.get(key);
   const w = S.cards.get(key);
   if (!seed || !w) return;
+  const silent = !!(opts && opts.silent);
   const payload = {
     id: seed.id,
     origin: seed.origin || 'staging',
@@ -3332,6 +3732,12 @@ async function saveCard(key) {
   markDirty(key, false);
   S.cards.delete(key);
   S.ui.delete(key);
+  if (silent) {
+    // 自动保存：只刷新计数，不重建页面（重建会丢焦点、打断输入）。
+    setCardSaveHint(key, '已自动保存');
+    await syncRevision();
+    return res;
+  }
   if (res.migrated) {
     toast('已转换分类：' + res.migrated.from + ' → ' + res.migrated.to, 'ok');
   } else {
@@ -3339,6 +3745,32 @@ async function saveCard(key) {
   }
   await syncRevision();
   await refreshCurrentTermView();
+  return res;
+}
+
+/* 自动保存调度：同一张卡片的连续输入合并成一次请求。 */
+const cardSaveTimers = new Map();
+function scheduleCardSave(key) {
+  setCardSaveHint(key, '编辑中…');
+  clearTimeout(cardSaveTimers.get(key));
+  cardSaveTimers.set(key, setTimeout(async () => {
+    cardSaveTimers.delete(key);
+    try {
+      await saveCard(key, { silent: true });
+    } catch (e) {
+      setCardSaveHint(key, '保存失败');
+      toast('自动保存失败：' + e.message, 'err');
+    }
+  }, 700));
+}
+
+function setCardSaveHint(key, text) {
+  const card = document.querySelector('[data-card="' + key.replace(/"/g, '\\"') + '"]');
+  if (!card) return;
+  const el = card.querySelector('.save-hint');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'save-hint' + (text === '保存失败' ? ' err' : (text === '已自动保存' ? ' ok' : ''));
 }
 
 /* 只改状态：用 seed 的已保存值提交，不会顺带提交卡片上未保存的编辑。 */
@@ -3380,15 +3812,12 @@ async function setCardStatus(key, status, el) {
   }
 }
 
+/* 手动保存入口（Ctrl+S 等场景）：与自动保存走同一函数。 */
 async function performSave(key) {
-  const btn = $('[data-card="' + key + '"] .save-btn');
-  if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
   try {
     await saveCard(key);
   } catch (e) {
     toast('保存失败：' + e.message, 'err');
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '💾 保存'; }
   }
 }
 
@@ -3404,7 +3833,8 @@ async function performDelete(key) {
       src: seed.src,
       canonical: seed.category === '角色' ? (seed.canonical || seed.src) : ''
     });
-    if (!isHistory) S.selected.delete(seed.id);
+    // 删除成功后不论草稿还是历史条目，都要从选择集合里移除。
+    S.selected.delete(seed.id);
     markDirty(key, false);
     S.cards.delete(key);
     S.ui.delete(key);
@@ -3450,15 +3880,43 @@ async function mergeDraft(key) {
 }
 
 async function batchSetStatus(status) {
-  const ids = visibleSelectedIds();
-  if (!ids.length) { toast('请先勾选要处理的词条', 'err'); return; }
+  const items = selectedItems();
+  if (!items.length) { toast('请先勾选要处理的词条', 'err'); return; }
+  const drafts = items.filter((it) => (it.origin || 'staging') === 'staging');
+  const history = items.filter((it) => it.origin === 'history');
+  const label = status === 'approved' ? '已批准 ' : '已忽略 ';
   try {
-    const res = await post('/api/staging/save', { updates: ids.map((id) => ({ id: id, status: status })) });
-    if (res.errors && res.errors.length) throw new Error(res.errors.join('；'));
-    toast((status === 'approved' ? '已批准 ' : '已忽略 ') + ids.length + ' 条草稿', 'ok');
-    ids.forEach((id) => S.selected.delete(id));
+    let done = 0;
+    if (drafts.length) {
+      const res = await post('/api/staging/save', {
+        updates: drafts.map((it) => ({ id: it.id, status: status }))
+      });
+      if (res.errors && res.errors.length) throw new Error(res.errors.join('；'));
+      done += drafts.length;
+    }
+    // 历史词库条目改状态要逐条走 release 保存接口，字段与草稿不同。
+    for (const it of history) {
+      const body = {
+        category: it.category,
+        status: status,
+        target: it.target,
+        translation_note: it.translation_note || ''
+      };
+      if (it.category === '角色') {
+        body.canonical = it.canonical || it.src;
+        body.old_canonical = it.canonical || it.src;
+        body.aliases = it.aliases || [];
+      } else {
+        body.src = it.src;
+        body.old_src = it.src;
+        body.domain = it.domain || it.category;
+      }
+      await post('/api/release/save', body);
+      done += 1;
+    }    toast(label + done + ' 条词条', 'ok');
+    items.forEach((it) => S.selected.delete(it.id));
     await syncRevision();
-    await loadStaging();
+    await refreshCurrentTermView();
   } catch (e) {
     toast('批量操作失败：' + e.message, 'err');
   }
@@ -3489,41 +3947,148 @@ async function addStagingCandidate() {
   }
 }
 
-/* 「并入词库」：搬已确认草稿，不动版本号。 */
+/* 本次写入的工具条：只更新计数与选中态，明细靠下方卡片自身标注。 */
+function renderMergeSummary() {
+  const wrap = $('#mergeSummary');
+  if (!wrap) return;
+  const edited = S.lastMerge;
+  if (!edited) { wrap.hidden = true; return; }
+  const added = edited.added || [];
+  const updated = edited.updated || [];
+  const deleted = edited.deleted || [];
+  const total = added.length + updated.length + deleted.length;
+  if (!total) { wrap.hidden = true; return; }
+
+  const el = $('#msCount');
+  if (el) el.textContent = fmt(total);
+  wrap.hidden = false;
+}
+
+/* 把变更清单渲染成 HTML 行，供预览与结果共用。 */
+function renderDiffRows(edited) {
+  const rows = [];
+  const fmtChange = (c) => {
+    const oldV = Array.isArray(c.old) ? (c.old.join('、') || '—') : (c.old || '—');
+    const newV = Array.isArray(c.new) ? (c.new.join('、') || '—') : (c.new || '—');
+    return esc(String(oldV)) + ' → <b>' + esc(String(newV)) + '</b>';
+  };
+  (edited.added || []).forEach((it) => {
+    rows.push('<li><span class="md-tag add">新增</span>' +
+      '<span class="md-src">' + esc(it.src) + '</span>' +
+      '<span class="md-chg">→ ' + esc((it.new && it.new.target) || '') + '</span></li>');
+  });
+  (edited.updated || []).forEach((it) => {
+    const changes = (it.changes || []).map((c) =>
+      '<span class="md-field">' + esc(c.field) + '</span> ' + fmtChange(c)
+    ).join('；');
+    rows.push('<li><span class="md-tag upd">修改</span>' +
+      '<span class="md-src">' + esc(it.src) + '</span>' +
+      '<span class="md-chg">' + changes + '</span></li>');
+  });
+  (edited.deleted || []).forEach((it) => {
+    rows.push('<li><span class="md-tag del">删除</span>' +
+      '<span class="md-src">' + esc(it.src) + '</span>' +
+      '<span class="md-chg">原译名 ' + esc((it.old && it.old.target) || '—') + '</span></li>');
+  });
+  return rows;
+}
+
+/* 并入后展示变更明细：哪条从什么变成什么，方便对比。 */
+function showMergeDiff(edited) {
+  const wrap = $('#mergeDiff');
+  if (!wrap) return;
+  const rows = renderDiffRows(edited);
+  if (!rows.length) { wrap.hidden = true; return; }
+  wrap.innerHTML = '<div class="md-head">本次写入的变更（' + rows.length + ' 条）' +
+    '<button class="md-close" type="button" data-act="close-merge-diff">×</button></div>' +
+    '<ul class="md-list">' + rows.join('') + '</ul>';
+  wrap.hidden = false;
+}
+
+/* 第一次点击：拉预览差异，弹确认框；第二次确认才真正并入。 */
+async function confirmMerge() {
+  const d = S.staging;
+  const withPending = !!(d && d.includePending);
+  const btn = $('#mergeBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '正在比对…'; }
+  try {
+    const pv = await post('/api/staging/merge-preview', { include_pending: withPending });
+    if (!pv.edited_count) {
+      toast(
+        (pv.skipped && pv.skipped.length)
+          ? '没有需要写入的改动：' + pv.skipped.length + ' 条草稿与词表一致'
+          : '没有需要写入的改动',
+        'warn'
+      );
+      return;
+    }
+    openMergeConfirm(pv, withPending);
+  } catch (e) {
+    toast('比对失败：' + e.message, 'err');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '写入词表'; }
+  }
+}
+
+/* 二次确认弹窗：先看差异，再决定是否并入。 */
+function openMergeConfirm(preview, withPending) {
+  const modal = $('#mergeConfirmModal');
+  if (!modal) return;
+  const edited = preview.edited || {};
+  const rows = renderDiffRows(edited);
+  const count = (n) => Number(n || 0);
+  const summary = [];
+  if (count((edited.added || []).length)) summary.push('新增 ' + count(edited.added.length));
+  if (count((edited.updated || []).length)) summary.push('修改 ' + count(edited.updated.length));
+  if (count((edited.deleted || []).length)) summary.push('删除 ' + count(edited.deleted.length));
+
+  const body = $('#mergeConfirmBody');
+  if (body) {
+    body.innerHTML =
+      '<p class="mc-lede">即将写入 <b>' + preview.edited_count + '</b> 条变更：' +
+        esc(summary.join(' · ')) + '。' +
+        (withPending ? '（含待审定草稿，翻译暂不采用）' : '') +
+        '确认后 <code>data/release/</code> 会被改写，需再点「提交并上传」才会同步到远程。</p>' +
+      (rows.length
+        ? '<ul class="md-list mc-list">' + rows.join('') + '</ul>'
+        : '') +
+      ((preview.skipped && preview.skipped.length)
+        ? '<p class="mc-skip">另有 ' + preview.skipped.length + ' 条草稿与词表一致，将被跳过并清理。</p>'
+        : '');
+  }
+  modal.classList.add('open');
+  S.pendingMerge = { withPending: withPending };
+}
+
+/* 真正执行并入（第二次确认后调用）。 */
 async function mergeIntoRelease() {
   const d = S.staging;
-  const approved = d && d.staging_counts ? Number(d.staging_counts.approved) : 0;
-  const pending = d && d.staging_counts ? Number(d.staging_counts.pending) : 0;
-  const withPending = !!(d && d.includePending);
-  if (!approved && !(withPending && pending)) {
-    toast(
-      withPending
-        ? '没有可并入的草稿：已确认与待审定都是空的'
-        : '没有「已确认」的新提炼草稿可并入：请先批量批准（或勾选「含待审定草稿」）',
-      'err'
-    );
-    return;
-  }
+  const withPending = !!(S.pendingMerge && S.pendingMerge.withPending);
   const btn = $('#mergeBtn');
-  btn.disabled = true;
-  const old = btn.textContent;
-  btn.textContent = '并入中…';
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '写入中…'; }
   try {
     const res = await post('/api/staging/merge', { include_pending: withPending });
-    toast('已并入：角色 +' + res.added_characters + ' / 别名 +' +
+    toast('已写入：角色 +' + res.added_characters + ' / 别名 +' +
       res.added_aliases + ' / 术语 +' + res.added_terms +
+      (res.edited_count ? ' / 改动 ' + res.edited_count : '') +
       '（版本仍为 v' + res.version + (withPending ? '；含待审定，翻译不采用' : '') + '）', 'ok');
+    // 变更明细留在页面上（发版区下方），供逐条核对；卡片同步打标记。
+    S.lastMerge = res.edited || null;
+    S.msFilter = 'all';
     if (res.skipped && res.skipped.length) {
       toast('跳过 ' + res.skipped.length + ' 条：' + res.skipped.slice(0, 3).map((s) => s.src + '（' + s.reason + '）').join('；'), 'err');
     }
+    toast('词表文件已更新，需点「提交并上传」才会同步到远程', 'warn');
     S.selected.clear();
+    closeModal('mergeConfirmModal');
     await syncRevision();
     await loadStaging();
+    renderMergeSummary();
   } catch (e) {
-    toast('并入失败：' + e.message, 'err');
+    toast('写入失败：' + e.message, 'err');
   } finally {
-    btn.disabled = false;
-    btn.textContent = old;
+    if (btn) { btn.disabled = false; btn.textContent = old || '写入词表'; }
   }
 }
 
@@ -3558,6 +4123,7 @@ async function loadRelease() {
   });
   if (r.keyword) qs.set('keyword', r.keyword);
   qs.set('sort', r.sort || 'literal');
+  if (r.desc) qs.set('desc', '1');
   if (r.onlyPending) qs.set('status', 'pending');
   const data = await api('/api/release/items?' + qs.toString());
   S.release.data = data;
@@ -3585,8 +4151,7 @@ function renderRelease() {
   $('#relPrev').disabled = d.page <= 1;
   $('#relNext').disabled = d.page >= d.page_count;
   // 回填排序与筛选控件，避免刷新后与后端状态脱节。
-  const sortSel = $('#relSort');
-  if (sortSel && d.sort && sortSel.value !== d.sort) sortSel.value = d.sort;
+  paintSortSeg('#relSortSeg', d.sort || 'literal', !!d.desc);
   const pendingChk = $('#relOnlyPending');
   if (pendingChk) pendingChk.checked = !!S.release.onlyPending;
   autoSizeAll($('#view-release'));
@@ -3644,6 +4209,56 @@ async function submitRelAdd() {
     await loadRelease();
   } catch (e) {
     toast('新增失败：' + e.message, 'err');
+  }
+}
+
+/* 语境匹配（提炼审定页）：从本地原稿为条目补抓真实原句。
+   草稿与历史词库条目都支持；只写 contexts，不动译名与状态。
+   refresh=true 时丢弃现有语境重抓替换，否则只补不满 10 条的条目。 */
+async function matchStagingContexts(btn, refresh) {
+  if (S.matchingContexts) return;
+  if (refresh && !confirm('重新替换会丢弃现有语境并按精确形态重抓，确定继续？')) return;
+  S.matchingContexts = true;
+  const original = btn ? btn.textContent : '';
+  // 首次全量扫描上万原稿要几秒，按钮上做秒级计时，避免看起来卡死。
+  const startedAt = Date.now();
+  let tickTimer = null;
+  if (btn) { btn.disabled = true; btn.textContent = (refresh ? '正在重新替换…' : '正在匹配语境…') + ' 0s'; }
+  tickTimer = setInterval(() => {
+    if (!btn) return;
+    const sec = Math.round((Date.now() - startedAt) / 1000);
+    btn.textContent = (refresh ? '正在重新替换… ' : '正在匹配语境… ') + sec + 's';
+  }, 1000);
+  try {
+    const res = await post('/api/review/match-contexts', { refresh: !!refresh });
+    const n = res.matched_terms || 0;
+    const skipped = res.skipped_full || 0;
+    const updated = res.updated || 0;
+    let msg;
+    if (!n) {
+      msg = skipped
+        ? '所有条目语境均已满 10 条，如需重抓请用「重新替换语境」'
+        : '没有找到可补的语境：请确认 input/ 里有原稿，且原文形态与条目完全一致';
+    } else if (!updated) {
+      // 只有「来源也完全相同」才说无需更新；否则可能是来源刚补上。
+      msg = n + ' 条命中、共 ' + (res.total_contexts || 0) +
+            ' 条原句，与现有语境完全一致（' +
+            (res.scanned_files ? '已扫描 ' + res.scanned_files + ' 个原稿' : '未扫描到原稿') +
+            '），无需更新';
+    } else {
+      msg = '语境匹配完成：' + n + ' 条命中，共 ' + (res.total_contexts || 0) +
+            ' 条原句，更新 ' + updated + ' 条' +
+            (res.scanned_files ? '（扫描 ' + res.scanned_files + ' 个原稿）' : '') +
+            (skipped ? '；' + skipped + ' 条已满 10 条跳过' : '');
+    }
+    toast(msg, n && updated ? 'ok' : 'warn');
+    if (updated) await loadStaging();
+  } catch (err) {
+    toast('语境匹配失败：' + (err && err.message ? err.message : err), 'err');
+  } finally {
+    S.matchingContexts = false;
+    if (tickTimer) clearInterval(tickTimer);
+    if (btn) { btn.disabled = false; btn.textContent = original; }
   }
 }
 
@@ -4673,12 +5288,20 @@ function closeModal(id) {
   if (m) m.classList.remove('open');
 }
 
-function readFilesAsText(fileList, allowExt) {
+function readFilesAsText(fileList, allowExt, label) {
   const list = Array.from(fileList || []);
   const jobs = list.map((file) => new Promise((resolve) => {
-    const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+    const dot = file.name.lastIndexOf('.');
+    const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : '';
     if (allowExt && allowExt.indexOf(ext) < 0) {
-      toast('不支持的文件格式：' + file.name, 'err');
+      // 明确说出支持哪些格式，以及当前文件是什么格式，避免用户反复试。
+      const got = ext ? ext + ' 文件' : '无扩展名文件';
+      const supported = allowExt.map((x) => x.replace('.', '').toUpperCase()).join(' / ');
+      toast(
+        (label ? label + '：' : '') + '不支持 ' + got + '「' + file.name + '」' +
+        '；仅支持 ' + supported + ' 文本文件',
+        'err'
+      );
       resolve(null);
       return;
     }
@@ -4912,6 +5535,7 @@ function handleCardAction(act, btn, card) {
     return;
   }
   if (act === 'save-card') { performSave(key); return; }
+  if (act === 'undo-delete') { undoDelete(key); return; }
   if (act === 'del-card') {
     if (!btn.dataset.armed) {
       btn.dataset.armed = '1';
@@ -4929,6 +5553,7 @@ function handleCardAction(act, btn, card) {
       w.category = cat;
       markDirty(key, true);
       rerenderCard(key);
+      scheduleCardSave(key);
     }
     return;
   }
@@ -4937,6 +5562,7 @@ function handleCardAction(act, btn, card) {
     if (!w.ambiguous) w.ambiguous_reason = '';
     markDirty(key, true);
     rerenderCard(key);
+    scheduleCardSave(key);
     return;
   }
   if (act === 'open-trans-note') {
@@ -4957,6 +5583,7 @@ function handleCardAction(act, btn, card) {
       w.related.splice(idx, 1);
       markDirty(key, true);
       rerenderCard(key);
+      scheduleCardSave(key);
     }
     return;
   }
@@ -4984,6 +5611,7 @@ function handleCardAction(act, btn, card) {
       w.aliases.splice(idx, 1);
       markDirty(key, true);
       rerenderCard(key);
+      scheduleCardSave(key);
     }
     return;
   }
@@ -5000,6 +5628,7 @@ function handleCardAction(act, btn, card) {
     u.aliasEdit = -1;
     markDirty(key, true);
     rerenderCard(key);
+    scheduleCardSave(key);
     return;
   }
   if (act === 'merge') {
@@ -5025,14 +5654,14 @@ const debouncedRelease = debounce(() => { S.release.page = 1; loadRelease(); }, 
 const debouncedPromptValidate = debounce(() => validateCurrentPrompt(), 360);
 const unitSaveTimers = new Map();
 
-function bindDropzone(dzSel, inputSel, allowExt, onFiles) {
+function bindDropzone(dzSel, inputSel, allowExt, onFiles, label) {
   const dz = $(dzSel);
   const inp = $(inputSel);
   if (!dz || !inp) return;
   dz.addEventListener('click', () => inp.click());
   dz.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } });
   inp.addEventListener('change', async () => {
-    const files = await readFilesAsText(inp.files, allowExt);
+    const files = await readFilesAsText(inp.files, allowExt, label);
     inp.value = '';
     if (files.length) onFiles(files);
   });
@@ -5041,7 +5670,7 @@ function bindDropzone(dzSel, inputSel, allowExt, onFiles) {
   dz.addEventListener('drop', async (e) => {
     e.preventDefault();
     dz.classList.remove('drag');
-    const files = await readFilesAsText(e.dataTransfer && e.dataTransfer.files, allowExt);
+    const files = await readFilesAsText(e.dataTransfer && e.dataTransfer.files, allowExt, label);
     if (files.length) onFiles(files);
   });
 }
@@ -5064,12 +5693,17 @@ function bindEvents() {
     }
 
     if (e.target.closest('[data-act="rel-sort"]')) {
-      const val = e.target.value || 'literal';
-      if (val !== S.release.sort) {
-        S.release.sort = val;
-        S.release.page = 1;   // 换排序回到第一页，避免停在越界页
-        loadRelease();
+      const btn = e.target.closest('[data-act="rel-sort"]');
+      const want = btn.dataset.value || 'literal';
+      // 点同一项切换正序/倒序；换项则回到该项正序。
+      if (S.release.sort === want) {
+        S.release.desc = !S.release.desc;
+      } else {
+        S.release.sort = want;
+        S.release.desc = false;
       }
+      S.release.page = 1;   // 换排序回到第一页，避免停在越界页
+      loadRelease();
       return;
     }
 
@@ -5104,7 +5738,7 @@ function bindEvents() {
 
     const card = btn.closest('[data-card]');
     if (card && [
-      'edit-src', 'save-card', 'del-card', 'set-cat', 'toggle-amb',
+      'edit-src', 'save-card', 'del-card', 'undo-delete', 'set-cat', 'toggle-amb',
       'open-trans-note', 'toggle-ctx', 'rel-del', 'alias-tray', 'alias-edit', 'alias-cancel',
       'alias-del', 'alias-confirm', 'merge', 'merge-cancel', 'merge-confirm'
     ].indexOf(act) >= 0) {
@@ -5165,7 +5799,23 @@ function bindEvents() {
       case 'st-approve-selected': batchSetStatus('approved'); break;
       case 'st-ignore-selected': batchSetStatus('ignored'); break;
       case 'st-clear-selected': S.selected.clear(); renderStaging(); break;
-      case 'merge-into-release': mergeIntoRelease(); break;
+      case 'merge-into-release': confirmMerge(); break;
+      case 'merge-confirm-exec': mergeIntoRelease(); break;
+      case 'ms-filter':
+        S.msFilter = btn.dataset.value || 'all';
+        renderMergeSummary();
+        renderStaging();
+        break;
+      case 'ms-close':
+        S.lastMerge = null;
+        renderMergeSummary();
+        renderStaging();
+        break;
+      case 'close-merge-diff': {
+        const box = $('#mergeDiff');
+        if (box) box.hidden = true;
+        break;
+      }
       case 'merge-pending-toggle':
         if (S.staging) S.staging.includePending = !!btn.checked;
         break;
@@ -5178,6 +5828,8 @@ function bindEvents() {
       case 'rel-add-term': openRelAdd('term'); break;
       case 'rel-add-submit': submitRelAdd(); break;
       case 'rel-export': exportReleasePage(); break;
+      case 'st-match-contexts': matchStagingContexts(btn, false); break;
+      case 'st-refresh-contexts': matchStagingContexts(btn, true); break;
       case 'rel-page':
         S.release.page = Math.max(1, S.release.page + Number(btn.dataset.dir || 0));
         loadRelease();
@@ -5196,23 +5848,38 @@ function bindEvents() {
         S.stFilter.page = 1;
         loadStaging();
         break;
+      case 'st-diff':
+        // 变更筛选走后端：前端按页过滤会漏掉排在后面的改动。
+        S.stFilter.diff = btn.dataset.value || 'all';
+        S.stFilter.page = 1;
+        loadStaging();
+        break;
       case 'st-cat':
         S.stFilter.category = btn.dataset.value || 'all';
         S.stFilter.page = 1;
         loadStaging();
         break;
-      case 'st-sort':
-        S.stFilter.sort = btn.dataset.value || 'extract';
+      case 'st-sort': {
+        // 点同一项切换正序/倒序；换项则用该项默认（正序）。
+        const want = btn.dataset.value || 'extract';
+        if (S.stFilter.sort === want) {
+          S.stFilter.desc = !S.stFilter.desc;
+        } else {
+          S.stFilter.sort = want;
+          S.stFilter.desc = false;
+        }
         S.stFilter.page = 1;
         loadStaging();
         break;
+      }
       case 'st-clear-filter': {
         const k = btn.dataset.key;
         if (k === 'keyword') { S.stFilter.keyword = ''; const s = $('#stSearch'); if (s) s.value = ''; }
         else if (k === 'status') S.stFilter.status = 'all';
         else if (k === 'origin') S.stFilter.origin = 'all';
         else if (k === 'category') S.stFilter.category = 'all';
-        else if (k === 'sort') S.stFilter.sort = 'extract';
+        else if (k === 'sort') { S.stFilter.sort = 'extract'; S.stFilter.desc = false; }
+        else if (k === 'diff') { S.stFilter.diff = 'all'; }
         S.stFilter.page = 1;
         loadStaging();
         break;
@@ -5221,6 +5888,7 @@ function bindEvents() {
         S.stFilter.status = 'all';
         S.stFilter.origin = 'all';
         S.stFilter.category = 'all';
+        S.stFilter.diff = 'all';
         S.stFilter.keyword = '';
         S.stFilter.page = 1;
         { const s = $('#stSearch'); if (s) s.value = ''; }
@@ -5340,6 +6008,8 @@ function bindEvents() {
         const w = workFor(key, seed);
         w[fieldEl.dataset.field] = fieldEl.value;
         markDirty(key, true);
+        // 改动已隔离在草稿/edits，无需手动保存：停手片刻就自动落盘。
+        scheduleCardSave(key);
       }
       return;
     }
@@ -5449,15 +6119,36 @@ function bindEvents() {
     S.termFiles = S.termFiles.concat(files);
     renderTermFileChips();
     $('#termCommitBtn').disabled = true;
-  });
+  }, '词库导入');
   bindDropzone('#inboxDrop', '#inboxFileInput', ['.json', '.md', '.txt'], (files) => {
     S.inboxFiles = S.inboxFiles.concat(files);
     renderInboxFileChips();
-  });
+  }, '原稿导入');
+}
+
+/* 导入格式以后端为准：拉一次 /api/formats，把提示文案与 accept 都刷成真实值。 */
+async function loadImportFormats() {
+  try {
+    const f = await api('/api/formats');
+    S.formats = f;
+    const map = [
+      { input: '#inboxFileInput', hint: '#inboxDrop .dz-sub', suffixes: f.inbox_suffixes, hintText: f.inbox_hint },
+      { input: '#termFileInput', hint: '#termDrop .dz-sub', suffixes: f.term_suffixes, hintText: f.term_hint },
+    ];
+    for (const row of map) {
+      const inp = $(row.input);
+      if (inp && row.suffixes) inp.setAttribute('accept', row.suffixes.join(','));
+      const el = $(row.hint);
+      if (el && row.hintText) el.textContent = row.hintText + ' · 支持多文件';
+    }
+  } catch (_) {
+    /* 拿不到就沿用 HTML 里的默认文案 */
+  }
 }
 
 function init() {
   bindEvents();
+  loadImportFormats();
   const onResize = debounce(() => autoSizeAll(document.getElementById('view-' + S.tab)), 160);
   window.addEventListener('resize', onResize);
   pollRevision(false);
