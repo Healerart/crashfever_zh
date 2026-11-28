@@ -36,6 +36,15 @@ def staging_batches_dir(root: str | Path | None = None) -> Path:
     return staging_dir(root) / "batches"
 
 
+def staging_edits_path(root: str | Path | None = None) -> Path:
+    """历史词库条目的本地改动（单文件，只保留最新状态）。
+
+    词库 ``data/release/`` 是上游拉取的基线，本地永不直接改；所有对历史
+    条目的编辑 / 删除都记在这里，并入词库时才真正写回基线。
+    """
+    return staging_dir(root) / "edits.json"
+
+
 def tasks_dir(root: str | Path | None = None) -> Path:
     return get_project_root(root) / "data" / "tasks"
 

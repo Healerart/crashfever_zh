@@ -42,6 +42,9 @@ from .schema import (
 
 # 仅 .json / .md / .txt 文本原稿可进收件箱。
 UPLOAD_SUFFIXES = (".json", ".md", ".txt")
+# 词库导入支持的格式：JSON 结构化、CSV/TSV 表格、TXT 制表分隔。
+# 前端拖拽区的提示必须与此保持一致，否则用户会拿被拒的格式反复尝试。
+TERM_IMPORT_SUFFIXES = (".json", ".csv", ".tsv", ".txt")
 TARGET_STORES = ("staging", "release")
 CONFLICT_MODES = ("skip", "merge", "overwrite")
 DEFAULT_CATEGORIES = ("角色", "机制", "专名")
@@ -995,7 +998,8 @@ def safe_upload_name(name: Any) -> str:
         raise _error(f"文件名过长（最多 {MAX_UPLOAD_NAME} 字符）：{candidate}")
     suffix = Path(candidate).suffix.lower()
     if suffix not in UPLOAD_SUFFIXES:
-        raise _error(f"仅支持 .json / .md / .txt 原稿：{candidate}")
+        supported = " / ".join(UPLOAD_SUFFIXES)
+        raise _error(f"仅支持 {supported} 原稿：{candidate}（当前为 {suffix or '无扩展名'}）")
     if IMMUTABLE_FILE_CHARS.search(candidate):
         raise _error(f"文件名包含非法字符：{candidate}")
     return candidate
