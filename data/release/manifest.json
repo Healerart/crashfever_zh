@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
-  "updated_at": "2026-11-28T19:54:00+08:00",
+  "updated_at": "2026-11-29T02:13:30+08:00",
   "character_count": 1787,
   "alias_count": 0,
-  "term_count": 226,
-  "notes": "由旧 localization-console 的 CrashFever/已批准记录一次性只读导入。",
-  "last_operation": "术语保存：ポストウォー",
-  "mechanism_count": 210,
+  "term_count": 227,
+  "notes": "并入：新增角色 0、别名 0、术语 0",
+  "last_operation": "语境匹配：171 条",
+  "mechanism_count": 211,
   "proper_noun_count": 16
 }

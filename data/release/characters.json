@@ -1,14 +1,5 @@
 [
   {
-    "canonical": "AA",
-    "target": "AA",
-    "aliases": [],
-    "ambiguous": true,
-    "ambiguous_reason": "同名异义：作为角色名时指角色AA；本片段“被害レベルAA”中指危害等级AA，应保留为等级标识，不按角色名处理。",
-    "translation_note": "",
-    "status": "approved"
-  },
-  {
     "canonical": "ASH:3-013",
     "target": "ASH:3-013",
     "aliases": [],
@@ -339,7 +330,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "かぐや",
+      "魔性妖艶 かぐや"
+    ]
   },
   {
     "canonical": "くらーけん",
@@ -546,7 +541,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "アカネ",
+      "炎戦少女 アカネ"
+    ]
   },
   {
     "canonical": "アキレス",
@@ -978,7 +977,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "野生児 アマラ",
+      "孤高の狼憑き アマラ",
+      "森翠統べる獣姫 アマラ"
+    ]
   },
   {
     "canonical": "アメノウズメ",
@@ -1527,7 +1531,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "自身が先頭の時、お邪魔パネルを破壊、ポイズンを受けずにポイズンパネルを破壊できる",
+      "ポイズンブレイク&ウィルス無効",
+      "自身が先頭の時、ポイズンを受けずにポイズンパネルを破壊できる",
+      "ポイズンマスターサキ"
+    ]
   },
   {
     "canonical": "イゾルデ",
@@ -1761,7 +1771,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "躁乱の異児 ウィリアム",
+      "ウィリアム"
+    ]
   },
   {
     "canonical": "ウィルバー",
@@ -2283,7 +2297,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "エレキポット",
+      "ハイボルテージ エレキポット"
+    ]
   },
   {
     "canonical": "エレナ",
@@ -2292,7 +2310,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "踊り子 エレナ",
+      "雷光舞姫 エレナ"
+    ]
   },
   {
     "canonical": "エレメンタルコロッサス",
@@ -2472,7 +2494,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "オセ",
+      "識徒 オセ",
+      "精解の預知者 オセ",
+      "全解の預智聖 オセ"
+    ]
   },
   {
     "canonical": "オニマルクニツナ",
@@ -2814,7 +2842,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ランニングカレント",
+      "カレントオーバードライブ"
+    ]
   },
   {
     "canonical": "カロン",
@@ -2913,7 +2945,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ガイル",
+      "通話対応型 ガイル"
+    ]
   },
   {
     "canonical": "ガイル・エアリア",
@@ -3138,7 +3174,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ガロア？"
+    ]
   },
   {
     "canonical": "ガンカイ",
@@ -3336,7 +3375,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ゴールドキング"
+    ]
   },
   {
     "canonical": "キング・ドライグ",
@@ -3615,7 +3657,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "狂女 クララ",
+      "冷酷な狂嬢 クララ"
+    ]
   },
   {
     "canonical": "クラレント",
@@ -3642,7 +3688,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "クラーケン",
+      "海姫 クラーケン",
+      "誇り高き多触姫・クラーケン"
+    ]
   },
   {
     "canonical": "クリエ",
@@ -3651,7 +3702,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ディア・マイ・クリエイター",
+      "反逆者 クリエ",
+      "咆哮の先導者 クリエ"
+    ]
   },
   {
     "canonical": "クリス",
@@ -4047,7 +4103,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ケルベロス",
+      "番犬 ケルベロス",
+      "地獄の大門番 ケルベロス"
+    ]
   },
   {
     "canonical": "ケンキーズ",
@@ -4065,7 +4126,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ケンジ",
+      "蒼斬のレジスタンス ケンジ"
+    ]
   },
   {
     "canonical": "ケンタウロス",
@@ -4353,7 +4418,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ゴクウ",
+      "斉天大聖 ゴクウ"
+    ]
   },
   {
     "canonical": "ゴッホ",
@@ -4641,7 +4710,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "サンダーステップのヒロ"
+    ]
   },
   {
     "canonical": "サンダーバード",
@@ -4650,7 +4722,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "サンダーバード",
+      "伝令者 サンダーバード",
+      "閃速の伝令者 サンダーバード"
+    ]
   },
   {
     "canonical": "サンレオン",
@@ -4830,7 +4907,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "シスター シャルロッテ",
+      "邪を狩りし者 シャルロッテ"
+    ]
   },
   {
     "canonical": "シャーマン",
@@ -4938,7 +5019,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ショウイン",
+      "微笑みの筆跡 ショウイン"
+    ]
   },
   {
     "canonical": "ショウキ",
@@ -5091,7 +5176,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "シンデレラ",
+      "雷撃蹴技を極めし者 シンデレラ"
+    ]
   },
   {
     "canonical": "シンドバッド",
@@ -5190,7 +5279,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ジェリー",
+      "イレギュラー・ジェリー",
+      "拾って下さい ジェリー"
+    ]
   },
   {
     "canonical": "ジェリ神様",
@@ -5343,7 +5437,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "エージェント ジョー",
+      "エースエージェント ジョー"
+    ]
   },
   {
     "canonical": "ジョーカー",
@@ -5451,7 +5549,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "スケアクロウ",
+      "護衛機人 スケアクロウ"
+    ]
   },
   {
     "canonical": "スコルピオ",
@@ -5523,7 +5625,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ストール",
+      "思想家 ストール",
+      "自由の思想家 ストール"
+    ]
   },
   {
     "canonical": "ストーンウォール",
@@ -6054,7 +6161,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "秋祭のタマモ",
+      "妖狐演舞 タマモ"
+    ]
   },
   {
     "canonical": "タマモ",
@@ -6063,7 +6174,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "秋祭のタマモ",
+      "妖狐演舞 タマモ"
+    ]
   },
   {
     "canonical": "タマヨリヒメ",
@@ -6189,7 +6304,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ダックス",
+      "探求者 ダックス",
+      "自由の探求者 ダックス"
+    ]
   },
   {
     "canonical": "ダフネ",
@@ -6306,7 +6426,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "チェン・リー",
+      "ドランクマスター チェン・リー"
+    ]
   },
   {
     "canonical": "チエミ",
@@ -6333,7 +6457,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "お針子チハヤ",
+      "清福の仕立屋 チハヤ"
+    ]
   },
   {
     "canonical": "チャイコフスキー",
@@ -6522,7 +6650,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ティンク",
+      "電子妖精 ティンク"
+    ]
   },
   {
     "canonical": "ティーチ",
@@ -6711,7 +6843,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "スパークスディストーション"
+    ]
   },
   {
     "canonical": "ディスペァ",
@@ -6792,7 +6927,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ヒューマンデストロイヤー",
+      "ドラゴンデストロイヤー",
+      "マシンデストロイヤー",
+      "アニマルデストロイヤー"
+    ]
   },
   {
     "canonical": "デストロイヤー・BL",
@@ -6954,7 +7095,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "トニー",
+      "フレイムエッジ トニー"
+    ]
   },
   {
     "canonical": "トホ",
@@ -6972,7 +7117,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "蒼薙のトモエ",
+      "蒼昇刃姫 トモエ"
+    ]
   },
   {
     "canonical": "トライデント",
@@ -7008,7 +7157,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "帰結の確真論 トラヴァー"
+    ]
   },
   {
     "canonical": "トリシューラ",
@@ -7071,7 +7223,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ストール",
+      "思想家 ストール",
+      "自由の思想家 ストール"
+    ]
   },
   {
     "canonical": "ドゥルガー",
@@ -7089,7 +7246,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "コールドガン"
+    ]
   },
   {
     "canonical": "ドクター・ルドベック",
@@ -7143,7 +7303,13 @@
     "ambiguous": true,
     "ambiguous_reason": "官方核心种族【龙族】。遇到【種族ドラゴン】结构时省略“种族”，直接翻译为【龙族角色】（例：種族ドラゴンユニット ➔ 龙族角色）。",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ドラゴンブレイカー",
+      "ドラゴンに効果大",
+      "ドラゴンクラッシャー",
+      "ドラゴンデストロイヤー"
+    ]
   },
   {
     "canonical": "ドラゴンゾンビ",
@@ -7197,7 +7363,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "エアナイフ",
+      "スナイパー ロビンフッド"
+    ]
   },
   {
     "canonical": "ナイチンゲール",
@@ -7314,7 +7484,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "拡散性ニムダ",
+      "高速拡散性ニムダE"
+    ]
   },
   {
     "canonical": "ニャルラトテップ",
@@ -7404,7 +7578,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "レッドターミネイター",
+      "ブルーターミネイター"
+    ]
   },
   {
     "canonical": "ネイピア",
@@ -7422,7 +7600,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "フォルネウス",
+      "公爵 フォルネウス",
+      "偽愛の大公爵 フォルネウス",
+      "襲愛の真公爵 フォルネウス"
+    ]
   },
   {
     "canonical": "ネオン",
@@ -7719,7 +7903,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ハチ",
+      "勇犬 ハチ"
+    ]
   },
   {
     "canonical": "ハッカドール1号",
@@ -7746,7 +7934,15 @@
     "ambiguous": true,
     "ambiguous_reason": "一词多义：参考表既有义项为角色【哈皮】；本句祝福语「1年中ハッピーをあげる」中为日常概念，指【幸福】（全年赐予幸福），该语境应译为【幸福】；仅当明确指代该角色时译【哈皮】",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ハッピー100",
+      "ハッピー101",
+      "ハッピー3000！",
+      "ハッピー！",
+      "ハッピー3001！",
+      "ハッピー☆"
+    ]
   },
   {
     "canonical": "ハップル",
@@ -7809,7 +8005,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "鳥人ハヤト",
+      "迅雷の刀剣 ハヤト",
+      "電翔紫閃の雷刃 ハヤト"
+    ]
   },
   {
     "canonical": "ハリス",
@@ -7890,7 +8091,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "始末屋 ハンナ",
+      "隻眼の掃除屋 ハンナ"
+    ]
   },
   {
     "canonical": "ハンニバル",
@@ -8061,7 +8266,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "バフォメット",
+      "異教徒 バフォメット",
+      "黒魔の異端師 バフォメット"
+    ]
   },
   {
     "canonical": "バベッジ",
@@ -8232,7 +8442,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "現場急行 パトラインカスタム"
+    ]
   },
   {
     "canonical": "パブロフ",
@@ -8367,7 +8580,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ヒュウガ",
+      "燃えゆる吐息 ヒュウガ",
+      "燃えさかる豪息 ヒュウガ"
+    ]
   },
   {
     "canonical": "ヒュウガ・レアル",
@@ -8574,7 +8792,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ファイアブレス",
+      "ファイアフォックス",
+      "探索者 ファイアフォックス",
+      "双炎の探索者 ファイアフォックス"
+    ]
   },
   {
     "canonical": "ファイアフォックス",
@@ -8583,7 +8807,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ファイアフォックス",
+      "探索者 ファイアフォックス",
+      "双炎の探索者 ファイアフォックス"
+    ]
   },
   {
     "canonical": "ファウスト",
@@ -8835,7 +9064,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "フォルネウス",
+      "公爵 フォルネウス",
+      "偽愛の大公爵 フォルネウス",
+      "襲愛の真公爵 フォルネウス"
+    ]
   },
   {
     "canonical": "フォンちゃん",
@@ -9024,7 +9259,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "リトルフレイム",
+      "リトルフレイムバーン",
+      "フレイムバーンナップ",
+      "フレイムエッジ トニー"
+    ]
   },
   {
     "canonical": "フレイヤ",
@@ -9303,7 +9544,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ブレット",
+      "燃える悪戯魂 ブレット"
+    ]
   },
   {
     "canonical": "ブレーメン",
@@ -9519,7 +9764,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "プロミス・ヘルプ・ユー"
+    ]
   },
   {
     "canonical": "ヘルシング",
@@ -9636,7 +9884,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ベヒモス",
+      "放蕩者 ベヒモス",
+      "鈍重な彷徨者 ベヒモス"
+    ]
   },
   {
     "canonical": "ベリアル",
@@ -9645,7 +9898,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ベリアル",
+      "逆徒 ベリアル",
+      "猛進の大逆者 ベリアル",
+      "熱環の大逆聖 ベリアル"
+    ]
   },
   {
     "canonical": "ベル",
@@ -9654,7 +9913,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "眠りのベル",
+      "このユニットをユニット強化の素材にするとスキルレベルが1上昇する"
+    ]
   },
   {
     "canonical": "ベルセルクル",
@@ -9834,7 +10097,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ホルス",
+      "猛禽 ホルス",
+      "迅雷の王禽 ホルス",
+      "帥軍の空臨神 ホルス"
+    ]
   },
   {
     "canonical": "ホレリス",
@@ -9933,7 +10202,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ポアソンチャレンジ ダメージUP",
+      "ポアソンチャレンジ内で自身の全ての攻撃の威力UP"
+    ]
   },
   {
     "canonical": "ポセイドン",
@@ -9951,7 +10224,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "パトドッグ ポチ",
+      "パトドッグリーダー ポチ"
+    ]
   },
   {
     "canonical": "ポムポムプリン",
@@ -9987,7 +10264,16 @@
     "ambiguous": true,
     "ambiguous_reason": "同形异义：独立角色名「マイ」译为【小舞】；在「マイ・ブラッディ・クリスマス」「マイブラセル」中为英语 my，译作【我的】；「マイヤー」是角色【迈耶尔】的本名，不将其中的「マイ」拆作角色名。；同一原词可指角色「小舞」或第一人称代词「我」，需依语境区分；作为角色名时译「小舞」；本文本为マイヤー（迈耶尔）的卡片，技能名「マイ・ブラッディ・グラットニー」与连携名「マイブラセル」中的「マイ」均为マイヤー的自称简称，应随マイヤー译为【迈耶尔】（如「迈耶尔·血色暴食」「迈耶尔布拉塞尔」），不应译作独立角色マイ（小舞）；仅当独立指代マイ本人（参考表标准名）时才译为【小舞】",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "スターマイン",
+      "ディア・マイ・クリエイター",
+      "マイ",
+      "翠槍のレジスタンス マイ",
+      "ペンギンスマイル",
+      "カマイタチ",
+      "ディアマイフレンド"
+    ]
   },
   {
     "canonical": "マイノグーラ",
@@ -10068,7 +10354,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "マグリット",
+      "癒しのグラフィティ マグリット"
+    ]
   },
   {
     "canonical": "マサムネ",
@@ -10113,7 +10403,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "デジタルマジシャン マーロン"
+    ]
   },
   {
     "canonical": "マスティマ",
@@ -10185,7 +10478,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "炎のマッドハッター",
+      "森のマッドハッター",
+      "水のマッドハッター",
+      "雷のマッドハッター"
+    ]
   },
   {
     "canonical": "マナァズ",
@@ -10212,7 +10511,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "マミコ",
+      "黄槌のレジスタンス マミコ"
+    ]
   },
   {
     "canonical": "マリア",
@@ -10320,7 +10623,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "マービー",
+      "沈黙のジャミング マービー"
+    ]
   },
   {
     "canonical": "マーメイド",
@@ -10329,7 +10636,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "マーメイド",
+      "蒼き閃光 元マーメイド"
+    ]
   },
   {
     "canonical": "マーリン",
@@ -10374,7 +10685,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "マーロン",
+      "デジタルマジシャン マーロン"
+    ]
   },
   {
     "canonical": "ミィム・ミクラー",
@@ -11004,7 +11319,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "潜伏型メリッサ",
+      "擬態潜伏型メリッサ2.0"
+    ]
   },
   {
     "canonical": "メリム",
@@ -11148,7 +11467,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "増幅型モリス",
+      "偽装増幅型G・モリス"
+    ]
   },
   {
     "canonical": "モルドレッド",
@@ -11265,7 +11588,19 @@
     "ambiguous": true,
     "ambiguous_reason": "非独立时不应该翻译为幽妮",
     "translation_note": "ユニヴァース的缩写ユニ",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "4ターン黄属性ユニットの攻撃力50UP",
+      "1ターンで15個以上お邪魔パネルを破壊した場合に全ユニットの攻撃力2000UP",
+      "1ターンで30個以上お邪魔パネルを破壊した場合に全ユニットのタップ回数2UP",
+      "中央を縦にCP変換+レーザー(縦)+1ターン黄属性ユニットの攻撃力2500UP",
+      "1ターン黄属性ユニットの攻撃力100UP",
+      "クエスト開始時、種族ゴッドユニットのスキルターン1短縮",
+      "ユニットスキル1",
+      "3ターンの間全ユニットの攻撃力を小UP",
+      "3ターンの間全ユニットの回復力を小UP",
+      "3ターンの間全ユニットの防御力を小UP"
+    ]
   },
   {
     "canonical": "ユニコーン",
@@ -11292,7 +11627,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "骨器使い ユノ",
+      "狂喜の賢者 ユノ",
+      "暴骨炎舞の狂賢者 ユノ"
+    ]
   },
   {
     "canonical": "ユミル",
@@ -11373,7 +11713,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ヨシタカ",
+      "炎銃のレジスタンス ヨシタカ"
+    ]
   },
   {
     "canonical": "ヨシノ",
@@ -11454,7 +11798,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "本条沿用已登记角色ライト（莱特）的标准译名；本片段中「ライト」仅出现在技能名「ポップ！ライト・ポップ！」内，是「フローライト」（芙洛莱特，荧光宝石）名称的双关截取、指「光」的意象，并非指已登记角色ライト（莱特），翻译该技能名时不得译作「莱特」。",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "リトルライトニング",
+      "ライトグリーンアタック",
+      "ライトニング・アンコール"
+    ]
   },
   {
     "canonical": "ライブラ",
@@ -11526,7 +11875,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "祈望の天使 ちびラジエル"
+    ]
   },
   {
     "canonical": "ラジエル・ァピア",
@@ -11589,7 +11941,10 @@
     "ambiguous": true,
     "ambiguous_reason": "多义：作为角色名/指代该角色时沿用参考表译名「拉斯多」；日常对话语境（如本句「ラストまで突っ走るよ！」）中指「最后/终点」，应译「最后」，不按角色名处理。",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "レイジングブラスト"
+    ]
   },
   {
     "canonical": "ラストオーダー",
@@ -11823,7 +12178,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "拡大汚染<ワームスクラム>"
+    ]
   },
   {
     "canonical": "ラムール",
@@ -11913,7 +12271,16 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "イレギュラー・ジェリー",
+      "ミニマルガード・エンラージ",
+      "ウルフキラー",
+      "バブルミラージュ",
+      "クラーケン",
+      "海姫 クラーケン",
+      "誇り高き多触姫・クラーケン"
+    ]
   },
   {
     "canonical": "ラース",
@@ -11958,7 +12325,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "バブルブリザード"
+    ]
   },
   {
     "canonical": "リザ・ホークアイ",
@@ -12030,7 +12400,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "リム",
+      "戦闘案内人 リム"
+    ]
   },
   {
     "canonical": "リムル",
@@ -12075,7 +12449,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "リラックス",
+      "ハイパーリラックス"
+    ]
   },
   {
     "canonical": "リリアナ",
@@ -12174,7 +12552,19 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ジェリー",
+      "イレギュラー・ジェリー",
+      "拾って下さい ジェリー",
+      "リトルリーフ",
+      "パトドッグリーダー ポチ",
+      "ブレイブリーチアリング",
+      "ライトグリーンアタック",
+      "ディープグリーンアタック",
+      "グリーンブレイカー",
+      "グリーンクラッシャー"
+    ]
   },
   {
     "canonical": "リーシア",
@@ -12228,7 +12618,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ソウルイーター"
+    ]
   },
   {
     "canonical": "ルイ16世",
@@ -12408,7 +12801,19 @@
     "ambiguous": true,
     "ambiguous_reason": "一词多义：角色名或简称语境指参考表角色【レイ】，沿用译名【雷伊】；在「サマー・レイ・オブシディアン」这类由「・」串联的招式/复合名中，レイ为英语 ray，译作【光线/射线】，不得按角色名译作【雷伊】。；原文中未出现该词，仅为参考表中已存在的多义角色词条校准，不属本片段输出范围；参考表标注为多义词：作为角色名时译为【雷伊】；若作为普通外来语（Ray，光线/射线）出现则按语境译为【光线】。",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "リトルフレイム",
+      "リトルフレイムバーン",
+      "お邪魔ブレイク15 攻撃力UP",
+      "お邪魔ブレイク30 タップ回数UP",
+      "ダメージパネルブレイク",
+      "お邪魔ブレイク5 タップ回数UP",
+      "ガードブレイク",
+      "ガードブレイクミドル",
+      "ブレイブリーチアリング",
+      "フレイムバーンナップ"
+    ]
   },
   {
     "canonical": "レイス",
@@ -12453,7 +12858,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ソウルドレイン"
+    ]
   },
   {
     "canonical": "レイヴン",
@@ -12484,11 +12892,12 @@
   },
   {
     "canonical": "レオニダス",
-    "target": "???",
+    "target": "列奥尼达",
     "aliases": [],
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
+    "contexts": [],
     "status": "approved"
   },
   {
@@ -12642,7 +13051,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ランニングカレント",
+      "カレントオーバードライブ"
+    ]
   },
   {
     "canonical": "レントゲン",
@@ -12678,7 +13091,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ヒューマンデストロイヤー",
+      "ドラゴンデストロイヤー",
+      "マシンデストロイヤー",
+      "アニマルデストロイヤー"
+    ]
   },
   {
     "canonical": "ロイ・マスタング",
@@ -12696,7 +13115,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ヴェロキー",
+      "突然変異ヴェロキー"
+    ]
   },
   {
     "canonical": "ロキシー",
@@ -12786,7 +13209,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "ロビンフッド",
+      "スナイパー ロビンフッド",
+      "グランドハンター ロビンフッド"
+    ]
   },
   {
     "canonical": "ロミィ",
@@ -12849,7 +13277,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "狼男 ローレンス",
+      "月下の人狼 ローレンス",
+      "月夜砕く蒼狂狼 ローレンス"
+    ]
   },
   {
     "canonical": "ワイアット・アープ",
@@ -12939,7 +13372,10 @@
     "ambiguous": true,
     "ambiguous_reason": "一词多义：作为角色名时译为瓦露多；本片段「ワールド・イン・フラスコ」为一次性技能名，此处指「世界」，按字面译为世界，不作为角色名处理",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "バイパーワールド"
+    ]
   },
   {
     "canonical": "ンポー",
@@ -13479,7 +13915,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "蒼き閃光 元マーメイド"
+    ]
   },
   {
     "canonical": "先輩赤血球",
@@ -13731,7 +14170,12 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "卑弥呼",
+      "始祖 卑弥呼",
+      "荘厳なる始祖帝 卑弥呼"
+    ]
   },
   {
     "canonical": "南雲ハジメ",
@@ -13794,7 +14238,15 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "生命の果実",
+      "命力の親環",
+      "海は生命の揺りかご…！",
+      "生命のスープ",
+      "私の全生命力、託しますわ",
+      "これは命令よ！"
+    ]
   },
   {
     "canonical": "唐三藏",
@@ -14622,7 +15074,15 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "朱雀",
+      "守護者 朱雀",
+      "朱雀舞技「炎災」",
+      "朱南の守護神 朱雀",
+      "朱雀翔技「緑焼」",
+      "朱雀奥義「焦土」"
+    ]
   },
   {
     "canonical": "柳生十兵衛",
@@ -14946,7 +15406,14 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "玄武",
+      "守護者 玄武",
+      "玄武凝義「崖甲」",
+      "翠北の守護神 玄武",
+      "玄武奥義「黄断」"
+    ]
   },
   {
     "canonical": "玉藻御前",
@@ -15054,7 +15521,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "白虎",
+      "守護者 白虎",
+      "白虎奥義「睨蒼」",
+      "金西の守護神 白虎"
+    ]
   },
   {
     "canonical": "白血球",
@@ -15639,7 +16112,10 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "覚醒素材"
+    ]
   },
   {
     "canonical": "親指姫",
@@ -15720,7 +16196,11 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "赤ずきん",
+      "深紅の死神 赤ずきん"
+    ]
   },
   {
     "canonical": "赤兎馬",
@@ -15954,7 +16434,13 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved"
+    "status": "approved",
+    "contexts": [
+      "青龍",
+      "守護者 青龍",
+      "青龍奥義「赤眠」",
+      "碧東の守護神 青龍"
+    ]
   },
   {
     "canonical": "静御前",
@@ -16080,6 +16566,17 @@
     "ambiguous": false,
     "ambiguous_reason": "",
     "translation_note": "",
+    "status": "approved"
+  },
+  {
+    "canonical": "AA",
+    "target": "AA",
+    "aliases": [],
+    "ambiguous": true,
+    "ambiguous_reason": "同名异义：作为角色名时指角色AA；本片段“被害レベルAA”中指危害等级AA，应保留为等级标识，不按角色名处理。",
+    "translation_note": "",
+    "contexts": [],
+    "context_sources": {},
     "status": "approved"
   }
 ]
