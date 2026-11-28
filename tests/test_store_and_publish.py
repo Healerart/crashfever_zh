@@ -420,3 +420,90 @@ def test_merge_include_pending_dedupes_existing_release_terms(project_root: Path
     result = merge_staging_into_release(root=project_root, include_pending=True)
     assert result["added_terms"] == 0
     assert len([t for t in load_release(project_root)["terms"] if t["src"] == "ポイズンブレイク"]) == 1
+
+
+def _seed_mixed_release(project_root: Path) -> None:
+    """造一条 approved + 一条 pending，用于排序/筛选测试。"""
+    from cf_translate.store import merge_staging_into_release, load_staging
+
+    append_candidates(
+        [{"category": "机制", "src": "ポイズンブレイク", "target": "毒珠破坏"}],
+        doc_name="a.json",
+        root=project_root,
+    )
+    append_candidates(
+        [{"category": "专名", "src": "ダメージ", "target": "伤害"}],
+        doc_name="b.json",
+        root=project_root,
+    )
+    drafts = load_staging(project_root)["candidates"]
+    approved_id = next(d["id"] for d in drafts if d["src"] == "ダメージ")
+    update_staging([{"id": approved_id, "status": "approved"}], root=project_root)
+    merge_staging_into_release(root=project_root, include_pending=True)
+
+
+def test_release_items_sort_literal_is_default(project_root: Path) -> None:
+    from cf_translate.store import list_release_items
+
+    _seed_mixed_release(project_root)
+    data = list_release_items(root=project_root, sort="literal")
+    assert data["sort"] == "literal"
+    srcs = [row["src"] for row in data["items"] if row["src"] in {"ポイズンブレイク", "ダメージ"}]
+    assert srcs == sorted(srcs, key=lambda s: s)
+
+
+def test_release_items_sort_by_target(project_root: Path) -> None:
+    from cf_translate.store import list_release_items
+
+    _seed_mixed_release(project_root)
+    data = list_release_items(root=project_root, sort="target")
+    targets = [row["target"] for row in data["items"]]
+    assert targets == sorted(targets)
+
+
+def test_release_items_sort_puts_pending_first(project_root: Path) -> None:
+    from cf_translate.store import list_release_items
+
+    _seed_mixed_release(project_root)
+    data = list_release_items(root=project_root, sort="status")
+    statuses = [str(row.get("status") or "approved") for row in data["items"]]
+    # 所有非 approved 的都要排在 approved 前面。
+    first_approved = statuses.index("approved") if "approved" in statuses else len(statuses)
+    assert all(s != "approved" for s in statuses[:first_approved])
+
+
+def test_release_items_sort_by_category_order(project_root: Path) -> None:
+    from cf_translate.store import list_release_items
+
+    _seed_mixed_release(project_root)
+    data = list_release_items(root=project_root, sort="category")
+    order = {"角色": 0, "机制": 1, "专名": 2}
+    ranks = [order.get(row["category"], 9) for row in data["items"]]
+    assert ranks == sorted(ranks)
+
+
+def test_release_items_filter_pending_only(project_root: Path) -> None:
+    from cf_translate.store import list_release_items
+
+    _seed_mixed_release(project_root)
+    data = list_release_items(root=project_root, status="pending")
+    assert data["items"]
+    assert all(str(row.get("status")) == "pending" for row in data["items"])
+
+
+def test_release_items_filter_approved_only(project_root: Path) -> None:
+    from cf_translate.store import list_release_items
+
+    _seed_mixed_release(project_root)
+    data = list_release_items(root=project_root, status="approved")
+    assert data["items"]
+    assert all(str(row.get("status") or "approved") == "approved" for row in data["items"])
+
+
+def test_release_items_rejects_unknown_sort(project_root: Path) -> None:
+    import pytest as _pytest
+
+    from cf_translate.store import list_release_items
+
+    with _pytest.raises(ValueError):
+        list_release_items(root=project_root, sort="bogus")

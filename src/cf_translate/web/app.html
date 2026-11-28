@@ -1083,6 +1083,12 @@ code,.mono{font-family:var(--mono)}
           <input type="checkbox" id="relOnlyPending" data-act="rel-pending-filter">
           只看未审定
         </label>
+        <select class="sel" id="relSort" data-act="rel-sort" aria-label="词库排序方式" title="排序方式">
+          <option value="literal">五十音顺序</option>
+          <option value="target">按中文译名</option>
+          <option value="status">未审定优先</option>
+          <option value="category">按分类分组</option>
+        </select>
         <span class="grow"></span>
         <span class="term-count" id="relSummary">—</span>
         <button class="btn ghost" type="button" data-act="rel-export">导出本页 JSON</button>
@@ -1575,7 +1581,7 @@ const S = {
   cards: new Map(),
   dirty: new Set(),
   selected: new Set(),
-  release: { category: '角色', keyword: '', page: 1, pageSize: 100, data: null },
+  release: { category: '角色', keyword: '', page: 1, pageSize: 100, sort: 'literal', onlyPending: false, data: null },
   trans: { docs: null, doc: null, docName: '', panel: 'audit', onlyWarn: false, loading: false },
   prompts: null,
   promptKey: '',
@@ -3551,6 +3557,8 @@ async function loadRelease() {
     category: r.category, page: String(r.page), page_size: String(r.pageSize)
   });
   if (r.keyword) qs.set('keyword', r.keyword);
+  qs.set('sort', r.sort || 'literal');
+  if (r.onlyPending) qs.set('status', 'pending');
   const data = await api('/api/release/items?' + qs.toString());
   S.release.data = data;
   renderRelease();
@@ -3576,6 +3584,11 @@ function renderRelease() {
   if (jump) { jump.max = String(d.page_count); jump.value = String(d.page); }
   $('#relPrev').disabled = d.page <= 1;
   $('#relNext').disabled = d.page >= d.page_count;
+  // 回填排序与筛选控件，避免刷新后与后端状态脱节。
+  const sortSel = $('#relSort');
+  if (sortSel && d.sort && sortSel.value !== d.sort) sortSel.value = d.sort;
+  const pendingChk = $('#relOnlyPending');
+  if (pendingChk) pendingChk.checked = !!S.release.onlyPending;
   autoSizeAll($('#view-release'));
 }
 
@@ -5050,6 +5063,23 @@ function bindEvents() {
       return;
     }
 
+    if (e.target.closest('[data-act="rel-sort"]')) {
+      const val = e.target.value || 'literal';
+      if (val !== S.release.sort) {
+        S.release.sort = val;
+        S.release.page = 1;   // 换排序回到第一页，避免停在越界页
+        loadRelease();
+      }
+      return;
+    }
+
+    if (e.target.closest('[data-act="rel-pending-filter"]')) {
+      S.release.onlyPending = !!e.target.checked;
+      S.release.page = 1;
+      loadRelease();
+      return;
+    }
+
     const panelBtn = e.target.closest('.panel-btn[data-panel]');
     if (panelBtn) {
       const p = panelBtn.dataset.panel;
@@ -5330,6 +5360,7 @@ function bindEvents() {
     }
     if (e.target.id === 'relSearch') {
       S.release.keyword = e.target.value.trim();
+      S.release.page = 1;
       debouncedRelease();
       return;
     }

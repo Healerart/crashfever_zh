@@ -243,13 +243,63 @@ def _term_row(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_RELEASE_CATEGORY_ORDER = {"角色": 0, "机制": 1, "专名": 2}
+
+
+def _sort_release_rows(rows: list[dict[str, Any]], sort: str) -> list[dict[str, Any]]:
+    """翻译词库排序。
+
+    所有模式都以「五十音顺序」作为同值时的稳定次序，避免同组内乱序抖动。
+    """
+    if sort == "target":
+        return sorted(
+            rows,
+            key=lambda row: (
+                _sort_key_literal(str(row.get("target") or "")),
+                _sort_key_literal(str(row.get("src") or "")),
+            ),
+        )
+    if sort == "status":
+        # 未审定排前面，方便先处理；approved 在后。
+        return sorted(
+            rows,
+            key=lambda row: (
+                0 if str(row.get("status") or "approved") != "approved" else 1,
+                _sort_key_literal(str(row.get("src") or "")),
+            ),
+        )
+    if sort == "category":
+        return sorted(
+            rows,
+            key=lambda row: (
+                _RELEASE_CATEGORY_ORDER.get(str(row.get("category") or ""), 9),
+                _sort_key_literal(str(row.get("src") or "")),
+            ),
+        )
+    return sorted(rows, key=lambda row: _sort_key_literal(str(row.get("src") or "")))
+
+
 def list_release_items(
     category: str = "",
     keyword: str = "",
     page: int = 1,
     page_size: int = 100,
+    sort: str = "literal",
+    status: str = "",
     root: str | Path | None = None,
 ) -> dict[str, Any]:
+    """翻译词库列表。
+
+    ``sort`` 支持：
+      - ``literal``（默认）：按日文原文五十音顺序（片假名折平假名后比较）
+      - ``target``：按中文译名排序
+      - ``status``：未审定（pending）优先，同状态内按五十音
+      - ``category``：按分类（角色 → 机制 → 专名），同分类内按五十音
+
+    ``status="pending"`` 时只返回未审定条目，``status="approved"`` 只返回已批准。
+    """
+    if sort not in {"literal", "target", "status", "category"}:
+        raise ValueError(f"不支持的排序方式：{sort}")
     all_rows = _release_review_rows(root)
     # 分类计数必须在筛选之前统计，否则切到「机制」页时「角色」会显示 0。
     category_counts = {
@@ -258,6 +308,13 @@ def list_release_items(
         "专名": sum(1 for row in all_rows if row["category"] == "专名"),
     }
     rows = all_rows
+    if status:
+        # 「未审定」= 词库里 status 不是 approved 的条目（含待审定并入的 pending）。
+        rows = [
+            row
+            for row in rows
+            if (str(row.get("status") or "approved") != "approved") == (status == "pending")
+        ]
     if category and category != "全部" and category in CATEGORIES:
         rows = [row for row in rows if row["category"] == category]
     needle = clean_text(keyword).casefold()
@@ -273,6 +330,7 @@ def list_release_items(
                 for alias in row.get("aliases") or []
             )
         ]
+    rows = _sort_release_rows(rows, sort)
     page = max(1, int(page or 1))
     page_size = min(500, max(1, int(page_size or 100)))
     total = len(rows)
@@ -281,6 +339,7 @@ def list_release_items(
     manifest = release["manifest"] or {}
     return {
         "ok": True,
+        "sort": sort,
         "items": rows[start : start + page_size],
         "total": total,
         "all_total": len(all_rows),

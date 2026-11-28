@@ -237,6 +237,8 @@ class ApiHandler(BaseHTTPRequestHandler):
                     keyword=query.get("keyword", ""),
                     page=int(query.get("page", "1") or 1),
                     page_size=int(query.get("page_size", "100") or 100),
+                    sort=str(query.get("sort") or "literal"),
+                    status=str(query.get("status") or ""),
                     root=self.root,
                 )
             )
