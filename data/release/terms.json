@@ -2533,5 +2533,27 @@
     "contexts": [],
     "context_sources": {},
     "status": "approved"
+  },
+  {
+    "src": "アンノウン",
+    "target": "未知",
+    "domain": "专名",
+    "ambiguous": false,
+    "ambiguous_reason": "",
+    "translation_note": "官方核心种族【未知】。遇到【種族アンノウン/Unknown】结构时省略“种族”，直接翻译为【未知角色】（例：種族Unknownユニット ➔ 未知角色）。",
+    "contexts": [],
+    "context_sources": {},
+    "status": "approved"
+  },
+  {
+    "src": "ドラゴン",
+    "target": "龙族",
+    "domain": "专名",
+    "ambiguous": true,
+    "ambiguous_reason": "官方核心种族【龙族】。遇到【種族ドラゴン】结构时省略“种族”，直接翻译为【龙族角色】（例：種族ドラゴンユニット ➔ 龙族角色）。",
+    "translation_note": "",
+    "contexts": [],
+    "context_sources": {},
+    "status": "approved"
   }
 ]
