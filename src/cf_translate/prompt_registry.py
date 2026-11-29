@@ -20,7 +20,6 @@ from .revision import bump_revision
 
 PLACEHOLDER_RE = re.compile(r"(?<!\{)\{([A-Za-z_][A-Za-z0-9_]*)\}(?!\})")
 INJECTION_LIMIT = 12
-INJECTION_TEXT_LIMIT = 6000
 INJECTION_PREVIEW_LIMIT = 500
 
 PROMPTS: dict[str, dict[str, Any]] = {
@@ -306,7 +305,6 @@ def record_injection(
         "tool": tool,
         "chars": len(body),
         "preview": body[:INJECTION_PREVIEW_LIMIT],
-        "text": body[:INJECTION_TEXT_LIMIT],
         "meta": dict(meta or {}),
     }
     rows = [injection] + payload["injections"]
