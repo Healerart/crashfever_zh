@@ -490,6 +490,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     "total_contexts": matched.get("total_contexts", 0),
                     "scanned_files": matched.get("scanned_files", 0),
                     "skipped_full": matched.get("skipped_full", 0),
+                    "pending": applied.get("pending", 0),
                     "updated": updated,
                     "refresh": refresh,
                     "revision": current_revision(self.root),
@@ -497,7 +498,8 @@ class ApiHandler(BaseHTTPRequestHandler):
             )
             return
         if path == "/api/release/match-contexts":
-            # 语境匹配：从本地原稿按精确形态补抓真实原句。
+            # 语境匹配：从本地原稿按 NFKC 归一化补抓真实原句，结果进草稿层
+            # （data/staging/edits.json），审定并入后才写回词库。
             # refresh=true 时丢弃现有语境重抓；否则只补不满 10 条的条目。
             body = self._body()
             term_rows = body.get("terms")

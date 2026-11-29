@@ -3444,21 +3444,24 @@ def apply_contexts(
     updates: list[dict[str, Any]],
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """批量写入语境：只改 ``contexts``，不动译名与状态。
+    """批量补语境：只改 ``contexts``，不动译名与状态。
 
     ``updates`` 每项形如 ``{"src": ..., "contexts": [...],
     "context_sources": {原句: 原稿路径}}``；``category`` 可选，用于区分同名
     角色与术语（缺省按角色 → 术语顺序匹配）。
+
+    写进**草稿层**（``data/staging/edits.json``），不碰 ``data/release/``：
+    词库是上游基线，本地所有增删改都要经审定页复核后「并入词库」才落盘。
+    此前这里直接 ``save_release``，等于绕过审定，与导入被禁用是同一个问题。
     """
     if not updates:
         return {"ok": True, "updated": 0, "revision": current_revision(root)}
     with _LOCK:
         release = load_release(root)
-        characters = release["characters"]
-        terms = release["terms"]
-        char_index = {clean_text(row.get("canonical")): row for row in characters}
-        term_index = {clean_text(row.get("src")): row for row in terms}
+        char_index = {clean_text(row.get("canonical")): row for row in release["characters"]}
+        term_index = {clean_text(row.get("src")): row for row in release["terms"]}
 
+        edits = load_edits(root)
         updated = 0
         for entry in updates:
             src = clean_text(entry.get("src"))
@@ -3474,42 +3477,83 @@ def apply_contexts(
                 target = term_index.get(src)
             else:
                 target = char_index.get(src) or term_index.get(src)
+                category = ""
             if target is None:
                 continue
+            if not category:
+                # 落到哪个表决定分类名：同名词条在角色与术语里各有一条时，
+                # 以实际命中的那份为准。
+                category = "角色" if char_index.get(src) is target else clean_text(
+                    target.get("domain") or "专名"
+                )
             sources = normalize_context_sources(
                 entry.get("context_sources"), contexts
             )
-            same_contexts = normalize_contexts(target.get("contexts")) == contexts
-            same_sources = (
-                normalize_context_sources(
+            if (
+                normalize_contexts(target.get("contexts")) == contexts
+                and normalize_context_sources(
                     target.get("context_sources"), target.get("contexts")
                 )
                 == sources
-            )
-            if same_contexts and same_sources:
+            ):
                 continue
-            target["contexts"] = contexts
+
+            # before 取词库当前值；已有改动时沿用最初基线（record_edit 内部处理）。
+            before = dict(target)
+            after = dict(target)
+            after["contexts"] = contexts
             if sources:
-                target["context_sources"] = sources
+                after["context_sources"] = sources
+            edits = _merge_context_edit(edits, category, src, before, after)
             updated += 1
 
         if not updated:
             return {"ok": True, "updated": 0, "revision": current_revision(root)}
 
-        manifest = _release_manifest(
-            release["manifest"],
-            characters,
-            terms,
-            "",
-            f"语境匹配：{updated} 条",
-        )
-        save_release(characters, terms, manifest, root, bump=True)
+        save_edits(edits, root)
+        bump_revision(get_project_root(root))
         return {
             "ok": True,
             "updated": updated,
+            "pending": len(edits),
             "revision": current_revision(root),
-            "manifest": manifest,
         }
+
+
+def _merge_context_edit(
+    edits: dict[str, dict[str, Any]],
+    category: str,
+    src: str,
+    before: dict[str, Any],
+    after: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
+    """把一次语境补充并入改动表，与已有改动合并而不是覆盖。
+
+    同一条目可能先被人工改过译名、再被语境匹配补语境；两者是不同字段的
+    改动，应当并存。已有改动时保留其 ``before``（相对上游基线的差异），
+    只把 ``contexts`` / ``context_sources`` 合进 ``after``。
+    """
+    key = _edit_key(category, src)
+    existing = edits.get(key)
+    if not existing:
+        edits[key] = {
+            "category": category,
+            "src": src,
+            "action": "update",
+            "before": before,
+            "after": after,
+            "changed_at": now_iso(),
+        }
+        return edits
+
+    merged_after = dict(existing.get("after") or {})
+    merged_after["contexts"] = after.get("contexts") or []
+    if after.get("context_sources"):
+        merged_after["context_sources"] = after["context_sources"]
+    existing["after"] = merged_after
+    existing["changed_at"] = now_iso()
+    edits[key] = existing
+    return edits
 
 
 def _staging_review_rows(root: str | Path | None = None) -> list[dict[str, Any]]:
