@@ -1045,7 +1045,7 @@ code,.mono{font-family:var(--mono)}
             <button class="seg-btn" type="button" data-act="st-sort" data-value="extract">提取顺序<span class="sort-arrow"></span></button>
             <button class="seg-btn" type="button" data-act="st-sort" data-value="literal">字面顺序<span class="sort-arrow"></span></button>
           </div>
-          <input class="inp search rf-search" id="stSearch" type="search" placeholder="搜索原词 / 译名 / 备注 / 别称 / 语境…" aria-label="搜索词条">
+          <input class="inp search rf-search" id="stSearch" type="search" placeholder="搜索原词 / 译名 / 备注 / 多义 / 别称 / 语境…" aria-label="搜索词条">
           <label class="toggle" title="按关联角色 / 术语类别聚合展示（仅新提炼草稿）"><input type="checkbox" id="stGroup">分组</label>
         </div>
         <div class="rf-active" id="stActiveFilters" hidden></div>
@@ -1146,7 +1146,7 @@ code,.mono{font-family:var(--mono)}
           <button class="seg-btn" type="button" data-rel-cat="机制">机制库 <b id="relN-机制">0</b></button>
           <button class="seg-btn" type="button" data-rel-cat="专名">专名库 <b id="relN-专名">0</b></button>
         </div>
-        <input class="inp search" id="relSearch" type="search" placeholder="搜索原词 / 中文译名 / 别称…" aria-label="搜索翻译词库">
+        <input class="inp search" id="relSearch" type="search" placeholder="搜索原词 / 译名 / 备注 / 多义 / 别称 / 语境…" aria-label="搜索翻译词库">
         <label class="chk-inline" title="只看待审定条目：已入词库但未批准，翻译不会采用">
           <input type="checkbox" id="relOnlyPending" data-act="rel-pending-filter">
           只看未审定
@@ -1683,6 +1683,7 @@ const S = {
   },
   git: null,
   gitSel: new Set(),
+  gitSuggested: '',
   health: null,
   reportTask: ''
 };
@@ -2878,6 +2879,18 @@ function renderGit() {
   }
   const log = $('#gitLog');
   if (log) log.textContent = S.gitLog || '尚无同步记录。拉取或上传后会在此显示 git 命令输出。';
+  // 建议提交说明直接显示，不再让输入框空着靠后端静默兜底。
+  const msgEl = $('#gitCommitMsg');
+  if (msgEl) {
+    const suggested = g.suggested_message || '';
+    const cur = (msgEl.value || '').trim();
+    // 只在「空着」或「还是上一次的建议值」时更新，避免覆盖用户手写的内容。
+    if (!cur || cur === S.gitSuggested) {
+      msgEl.value = suggested;
+      msgEl.placeholder = suggested || '例：更新翻译词库与共享草稿批次';
+    }
+    S.gitSuggested = suggested;
+  }
 }
 
 function conflictHtml(g) {
@@ -2909,7 +2922,8 @@ async function gitAction(kind) {
       res = await postRaw('/api/git/abort', {});
     } else {
       const msgEl = $('#gitCommitMsg');
-      const message = (msgEl && msgEl.value || '').trim();
+      // 输入框已预填建议值；用户清空则回落到同一条建议，不静默换文案。
+      const message = (msgEl && msgEl.value || '').trim() || S.gitSuggested || '';
       const paths = Array.from(S.gitSel);
       if (!paths.length) { toast('请至少勾选一个要上传的共享变更', 'warn'); if (btn) btn.disabled = false; return; }
       res = await postRaw('/api/git/push', message ? { message: message, paths: paths } : { paths: paths });
@@ -3135,6 +3149,9 @@ function renderReadonlyCard(seed) {
   const aliases = Array.isArray(seed.aliases) ? seed.aliases : [];
   const amb = !!seed.ambiguous;
   const key = cardKey(seed);
+  // 卡片动作分发要靠 S.seeds 找到条目；只读卡片同样要登记，
+  // 否则「查看真实语境」这类纯前端展开点了没反应。
+  S.seeds.set(key, seed);
   const u = S.ui.get(key) || {};
 
   let head = '<div class="card-head"><div class="card-head-left">' +
