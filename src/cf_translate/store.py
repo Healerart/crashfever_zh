@@ -16,7 +16,7 @@ import tempfile
 import threading
 import unicodedata
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -2839,6 +2839,19 @@ def save_translation(
     }
 
 
+class WorkspaceClearedError(FileNotFoundError):
+    """工作区稿件已被清理，但导出成品仍在。
+
+    继承 ``FileNotFoundError`` 以兼容既有捕获逻辑，同时带上成品路径，
+    让上层能给出「去导出目录拿文件」而不是「文档不存在」的提示。
+    """
+
+    def __init__(self, message: str, *, doc_name: str = "", artifact_path: str = "") -> None:
+        super().__init__(message)
+        self.doc_name = doc_name
+        self.artifact_path = artifact_path
+
+
 def load_translation(doc_name: str, root: str | Path | None = None) -> dict[str, Any]:
     return _read_json(_translation_path(doc_name, root), {})
 
@@ -2846,6 +2859,16 @@ def load_translation(doc_name: str, root: str | Path | None = None) -> dict[str,
 def load_translation_view(doc_name: str, root: str | Path | None = None) -> dict[str, Any]:
     document = load_translation(doc_name, root)
     if not isinstance(document, dict) or not document:
+        # 工作区没有稿件时，先看是否只剩成品：任务队列清理会删中间产物，
+        # 但成品仍在 output/translations。这时不该报「不存在」，应告诉调用方
+        # 「中间产物已清理、仅剩成品」，由前端提示而不是抛错。
+        artifact = _exported_artifact(doc_name, root)
+        if artifact is not None:
+            raise WorkspaceClearedError(
+                f"中间产物已清理，仅剩导出成品：{doc_name}",
+                doc_name=_safe_doc_name(doc_name),
+                artifact_path=str(artifact),
+            )
         raise FileNotFoundError(f"翻译文档不存在：{doc_name}")
     units = [item for item in document.get("units") or [] if isinstance(item, dict)]
     for unit in units:
@@ -2862,10 +2885,71 @@ def load_translation_view(doc_name: str, root: str | Path | None = None) -> dict
     return document
 
 
+def _mtime_iso(path: Path) -> str:
+    """文件修改时间转 ISO 字符串，供「仅成品」条目排序与展示。"""
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).astimezone().isoformat()
+    except OSError:
+        return ""
+
+
+def _exported_only_documents(
+    root: str | Path | None = None,
+    workspace_names: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    """扫描 ``output/translations``，找出工作区已没有对应稿件的成品文档。
+
+    任务队列清理会删掉 ``data/runtime/translations`` 里的中间产物，但成品留在
+    ``output/translations``。若列表只读工作区，这些文档会凭空消失；若前端还缓存着
+    旧条目，点进去就会报「文档不存在」。这里把它们作为「仅成品」条目返回，
+    由前端提示中间产物已清理。
+
+    返回的伪文档只带最小字段，``workspace_ready`` 为 ``False``，不含 units。
+    """
+    base = translations_dir(root)
+    if not base.is_dir():
+        return []
+    known = workspace_names or set()
+    rows: list[dict[str, Any]] = []
+    for path in sorted(base.rglob("*")):
+        if not path.is_file() or path.suffix.lower() not in {".json", ".md", ".txt", ".html"}:
+            continue
+        if path.name == "manifest.json":
+            continue
+        rel = path.relative_to(base)
+        doc_name = rel.with_suffix("").as_posix()
+        if doc_name in known:
+            continue
+        rows.append(
+            {
+                "doc_name": doc_name,
+                "task_id": "",
+                "source_file": "",
+                "units": [],
+                "groups": [],
+                "updated_at": _mtime_iso(path),
+                "workspace_ready": False,
+                "artifact_path": str(path),
+                "artifact_format": path.suffix.lstrip(".").lower(),
+            }
+        )
+        known.add(doc_name)
+    return rows
+
+
 def list_translations(root: str | Path | None = None) -> dict[str, Any]:
-    """列出工作区稿件（含未确认）；是否已导出由 ``exported`` 标记。"""
+    """列出翻译文档。
+
+    两个来源：
+
+    * **工作区**（``data/runtime/translations``）：可逐句复核、编辑、确认的稿件；
+    * **仅成品**（``output/translations`` 有产物但工作区已清理）：任务队列清理后
+      中间产物被删，成品还在。这类条目在列表里标 ``workspace_ready=False``，
+      客户端应提示「中间产物已清理，仅剩成品」，而不是点进去报「文档不存在」。
+    """
     base = working_translations_dir(root)
     documents: list[dict[str, Any]] = []
+    workspace_names: set[str] = set()
     if base.is_dir():
         for path in sorted(base.rglob("*.json")):
             if path.name == "manifest.json":
@@ -2873,6 +2957,11 @@ def list_translations(root: str | Path | None = None) -> dict[str, Any]:
             payload = _read_json(path, {})   # 损坏直接报错，不静默隐藏
             if isinstance(payload, dict) and payload.get("units") is not None:
                 documents.append(payload)
+                workspace_names.add(str(payload.get("doc_name") or ""))
+
+    # 补充「只有成品」的文档：工作区里没有，但 output/translations 里有产物。
+    for artifact in _exported_only_documents(root, workspace_names):
+        documents.append(artifact)
     rows = [
         {
             "doc_name": doc.get("doc_name") or Path(doc.get("source_file", "")).stem,
@@ -2894,6 +2983,8 @@ def list_translations(root: str | Path | None = None) -> dict[str, Any]:
             ),
             "updated_at": doc.get("updated_at", ""),
             "exported": _exported_artifact(doc.get("doc_name") or "", root) is not None,
+            # 工作区还有可编辑稿件 → True；只剩成品 → False。
+            "workspace_ready": doc.get("workspace_ready", True) is not False,
         }
         for doc in documents
     ]

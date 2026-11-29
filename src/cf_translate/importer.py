@@ -45,7 +45,10 @@ UPLOAD_SUFFIXES = (".json", ".md", ".txt")
 # 词库导入支持的格式：JSON 结构化、CSV/TSV 表格、TXT 制表分隔。
 # 前端拖拽区的提示必须与此保持一致，否则用户会拿被拒的格式反复尝试。
 TERM_IMPORT_SUFFIXES = (".json", ".csv", ".tsv", ".txt")
-TARGET_STORES = ("staging", "release")
+# 导入只允许写入草稿区。
+# release 是权威翻译约束源，只能由「并入词库」在人工审定后写入；
+# 允许直接导入会绕过审定、跳过批次记录，等于取消 staging 这层物理隔离。
+TARGET_STORES = ("staging",)
 CONFLICT_MODES = ("skip", "merge", "overwrite")
 DEFAULT_CATEGORIES = ("角色", "机制", "专名")
 IMMUTABLE_FILE_CHARS = re.compile(r'[<>:"|?*\x00-\x1f]+')
@@ -678,6 +681,12 @@ def _apply_release(
     dry_run: bool,
     root: str | Path | None,
 ) -> dict[str, Any]:
+    """直接写入 data/release 的导入实现。
+
+    **已停用**：``import_terms`` 只接受 ``target_store="staging"``，
+    release 必须由「并入词库」在人工审定后写入。保留函数体仅为历史参考，
+    不要在新代码里调用它——绕过 staging 会取消物理隔离。
+    """
     release = store.load_release(root)
     characters = {clean_text(row.get("canonical")): row for row in release["characters"]}
     terms = {clean_text(row.get("src")): row for row in release["terms"]}
@@ -900,6 +909,11 @@ def import_terms(
     base = get_project_root(root)
     ensure_project_layout(base)
     target_store = clean_text(target_store) or "staging"
+    if target_store == "release":
+        raise _error(
+            "导入不能直写翻译词库（release）：release 只能由「并入词库」在人工审定后写入。"
+            "请导入到待确认草稿（staging），审定后再并入。"
+        )
     if target_store not in TARGET_STORES:
         raise _error(f"target_store 必须为 {' / '.join(TARGET_STORES)}")
     conflict_mode = clean_text(conflict_mode) or "skip"
@@ -910,10 +924,8 @@ def import_terms(
         raise _error(f"default_category 必须为 {' / '.join(CATEGORIES)}")
 
     records, source_format, warnings = _parse_payload(payload, default_category)
-    if target_store == "release":
-        result = _apply_release(records, conflict_mode, dry_run, base)
-    else:
-        result = _apply_staging(records, conflict_mode, dry_run, doc_name, base)
+    # target_store 已在入口校验为 staging，这里只剩草稿一条路径。
+    result = _apply_staging(records, conflict_mode, dry_run, doc_name, base)
 
     counts = {category: 0 for category in CATEGORIES}
     for record in records:
