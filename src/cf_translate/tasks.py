@@ -1307,6 +1307,26 @@ def _match_snapshot(
     }
 
 
+def _next_action_hint(task: dict[str, Any], analysis_chunks: list[dict[str, Any]]) -> str:
+    """给调用方的一句话指引：这份文件能不能直接翻译。
+
+    档案是翻译的前置输入（基调、角色口吻、人物关系都会拼进翻译提示词），
+    没提炼就开始翻，译文会缺少统一口径，事后补档案也追不回来。
+    """
+    if not task.get("document_profile_enabled"):
+        return "本文档不需要提炼档案，可直接翻译：调用 next_translate_step 领取译文分组。"
+    if task.get("profile_cache_hit"):
+        return "已命中该文件的历史档案缓存，跳过提炼：调用 next_translate_step 领取译文分组。"
+    chunks = task.get("analysis_chunks") or analysis_chunks or []
+    total = len(chunks)
+    if any(not chunk.get("profile_done") for chunk in chunks):
+        return (
+            f"本文档尚未提炼档案，请先提炼：调用 next_translate_step 会返回 document_profile 提示词，"
+            f"逐块分析并提交 profile（共 {total} 块）；全部分块完成前不接受译文提交。"
+        )
+    return "档案已提炼完毕，可直接翻译：调用 next_translate_step 领取译文分组。"
+
+
 def _translate_progress(task: dict[str, Any]) -> dict[str, Any]:
     groups = task.get("groups") or []
     analysis = task.get("analysis_chunks") or groups
@@ -1562,6 +1582,13 @@ def _init_single_translate_task(
         "unit_count": len(units),
         "document_profile_enabled": task["document_profile_enabled"],
         "profile_cache_hit": bool(task.get("profile_cache_hit")),
+        # 明确告知「下一步是提炼还是直接翻译」：状态字段本身不够，
+        # 调用方常常直接开始翻第一组，到提交时才被拒。
+        "profile_required": bool(task["document_profile_enabled"])
+        and not bool(task.get("profile_cache_hit")),
+        "profile_chunks": len(analysis_chunks),
+        "profile_done": sum(1 for chunk in analysis_chunks if chunk.get("profile_done")),
+        "next_action": _next_action_hint(task, analysis_chunks),
         "progress": _translate_progress(task),
         "snapshot": _snapshot_view(snapshot),
         "revision": revision,
@@ -2111,7 +2138,16 @@ def submit_translate_step(
         if task.get("kind") != "translate":
             raise ValueError(f"不是翻译任务：{task_id}")
         if task.get("status") != "translating":
-            raise ValueError(f"当前状态 {task.get('status')} 不接受译文提交")
+            status = task.get("status")
+            if status == "profiling":
+                chunks = task.get("analysis_chunks") or []
+                done = sum(1 for chunk in chunks if chunk.get("profile_done"))
+                raise ValueError(
+                    f"本文档尚未提炼档案（{done}/{len(chunks)} 块已完成），不接受译文提交。"
+                    "请先调用 next_translate_step 领取 document_profile 提示词，"
+                    "逐块提炼并提交 profile；全部分块完成后才能翻译。"
+                )
+            raise ValueError(f"当前状态 {status} 不接受译文提交")
         groups = task.get("groups") or []
         # 重复 unit_id 说明模型输出有歧义，不能靠后写覆盖前写蒙混过去。
         seen: set[str] = set()

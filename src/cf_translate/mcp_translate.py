@@ -254,6 +254,8 @@ _INIT_DROP = {
     "unit_count",
     "document_profile_enabled",
 }
+# profile_required / next_action / profile_chunks 必须保留：调用方要靠它们
+# 判断「能不能直接翻」。剔掉的话客户端只能凭 status 猜，容易跳过提炼。
 
 # next_*_step 只回 task_id + phase + prompt（+ group 标识）：原文、术语、
 # 档案、输出契约、unit_id 全在 prompt 里。group 只留标识，供多代理核对分工。
