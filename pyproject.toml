@@ -9,7 +9,7 @@ description = "CrashFever 专项翻译与术语提炼工作台（纯 MCP）"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-  "mcp>=1.0.0",
+  "mcp>=2.3.0",
   "sudachipy",
   "sudachidict-core",
 ]

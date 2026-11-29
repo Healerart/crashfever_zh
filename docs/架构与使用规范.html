@@ -103,9 +103,9 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
         <pre><code>crashfever-专项翻译/
 ├── rules/                      # 4 份权威规则与提示词（入库共享、整篇注入）
 │   ├── style_guide.md          # 文风总纲与固定句式，翻译时整篇注入
-│   ├── term_extraction.txt     # 术语提炼（仅输出 5 精简字段，后端自动补抓语境）
-│   ├── document_profile.txt    # 文件级整体分析，分块时注入「前情已知设定」
-│   └── translation.txt         # 正文分组翻译提示词
+│   ├── term_extraction.md     # 术语提炼（仅输出 5 精简字段，后端自动补抓语境）
+│   ├── document_profile.md    # 文件级整体分析，分块时注入「前情已知设定」
+│   └── translation.md         # 正文分组翻译提示词
 ├── data/
 │   ├── release/                # 权威发布词库（入库共享，唯一翻译约束源）
 │   │   ├── characters.json     # 角色 canonical + aliases
@@ -158,7 +158,42 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
           <li><strong>草稿保留</strong>：pending 草稿入库后仍留在 <code>data/staging/</code>，因为尚未审定，需要继续出现在审定页。</li>
           <li><strong>批准后原地升级</strong>：草稿转为 <code>approved</code> 后再次并入，会把词库里同名 <code>pending</code> 条目升级为 <code>approved</code> 并同步最新译名，不会重复新增或误报「已存在」。</li>
         </ul>
+        <h3>查看「已有词 + 新提炼」的合并词表</h3>
+        <p>审定页顶部有一排来源筛选按钮，决定列表里出现哪些条目。<strong>不选任何来源即为合并视图</strong>，这是复核「新提炼的词是否与已有词冲突」的默认入口：</p>
+        <table>
+          <thead>
+            <tr><th>想看什么</th><th>去哪一页</th><th>怎么筛</th><th>说明</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>只有新提炼、待审定的词</td>
+              <td>提炼审定</td>
+              <td>点「✨ 新提炼」</td>
+              <td>只含 <code>data/staging/</code> 草稿，逐条批准 / 忽略</td>
+            </tr>
+            <tr>
+              <td>只有已发布、正在生效的词</td>
+              <td>翻译词库</td>
+              <td>默认即全部为 release</td>
+              <td>可按角色 / 机制 / 专名筛选，编辑译名与翻译备注</td>
+            </tr>
+            <tr>
+              <td><strong>已有 + 新提炼合并</strong></td>
+              <td>提炼审定</td>
+              <td>不选来源，或全选</td>
+              <td>同一词若两处都有会相邻显示，便于判断该沿用还是该覆盖</td>
+            </tr>
+            <tr>
+              <td>某个任务产出了哪些词</td>
+              <td>提炼审定</td>
+              <td>按 <code>task_id</code> 过滤</td>
+              <td>草稿条目带 <code>task_id</code>，可追溯是哪个原稿提炼的</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>两处都有的词怎么处理</strong>：草稿与已发布条目 <code>src</code> 相同时，以已发布的译名为准，草稿只用于补充 <code>ambiguous_reason</code> 或别称。<code>next_extract_step</code> 渲染参考词库时会把命中的草稿标记为 <code>"kind": "staging"</code> 一并给模型，并在提示词中禁止重复输出，因此正常流程下不会产生冲突条目。</p>
       </section>
+
 
       <section class="card" id="queues">
         <h2>4. 双队列手动初始化与命中报告</h2>
@@ -186,14 +221,42 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 
       <section class="card" id="rules">
         <h2>5. 四份权威规则与提示词</h2>
-        <p>全部位于 <code>rules/</code> 目录，可在管理台「流程与提示词」页查看实时注入样本、在线编辑并自动校验占位符完整性：</p>
-        <ul>
-          <li><code>term_extraction.txt</code>：必需占位符 <code>{ref_glossary}</code>、<code>{text}</code>；</li>
-          <li><code>document_profile.txt</code>：必需占位符 <code>{chunk_text}</code>；</li>
-          <li><code>style_guide.md</code>：共享文风总纲，可独立编辑或在翻译提示词页联动编辑；</li>
-          <li><code>translation.txt</code>：必需占位符 <code>{style_guide}</code>、<code>{document_profile}</code>、<code>{terms}</code>、<code>{units_text}</code>；</li>
-                  </ul>
+        <p>全部位于 <code>rules/</code> 目录，统一使用 <code>.md</code> 扩展名。可在管理台「流程与提示词」页查看实时注入样本、在线编辑并自动校验占位符完整性。</p>
+        <table>
+          <thead>
+            <tr><th>文件</th><th>用途</th><th>占位符</th><th>产出形态</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>term_extraction.md</code></td>
+              <td>术语与角色提炼</td>
+              <td>必需 <code>{ref_glossary}</code>、<code>{text}</code></td>
+              <td>词条数组：<code>src</code> / <code>tgt</code> / <code>category</code>，可选 <code>related_characters</code>、<code>ambiguous_reason</code></td>
+            </tr>
+            <tr>
+              <td><code>document_profile.md</code></td>
+              <td>剧情档案提炼（每份原稿先整体分析一次）</td>
+              <td>必需 <code>{chunk_text}</code>，可选 <code>{known_profile}</code></td>
+              <td>对象：<code>story_theme</code> / <code>narrative_focus</code> / <code>characters</code> / <code>relations</code></td>
+            </tr>
+            <tr>
+              <td><code>style_guide.md</code></td>
+              <td>共享文风总纲，<strong>不参与占位符替换</strong></td>
+              <td>无。整篇被嵌入 <code>translation.md</code> 的 <code>{style_guide}</code> 位置</td>
+              <td>Markdown 全文</td>
+            </tr>
+            <tr>
+              <td><code>translation.md</code></td>
+              <td>正文逐句翻译</td>
+              <td>必需 <code>{style_guide}</code>、<code>{document_profile}</code>、<code>{terms}</code>、<code>{units_text}</code></td>
+              <td>对象：<code>units</code> 数组，每项含 <code>unit_id</code> 与 <code>translation</code></td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>为什么 <code>style_guide.md</code> 没有占位符</strong>：它本身是完整规范，不是模板。翻译时由代码整篇读取并填入 <code>translation.md</code> 的 <code>{style_guide}</code>，因此不能在它内部再定义占位符。四份文件都是 Markdown 语法，统一 <code>.md</code> 后编辑器可直接高亮，管理台的占位符校验也只需处理一种后缀。</p>
+        <p><strong>占位符校验</strong>：管理台保存时会比对「模板里实际出现的占位符」与「注册表声明的必需 / 允许集合」。缺必需占位符或出现未声明占位符都会报错并拒绝写回，避免提示词被改坏后静默失效。</p>
       </section>
+
 
       <section class="card" id="ui">
         <h2>6. 六页统一管理台（<code>cf-ui</code>）</h2>

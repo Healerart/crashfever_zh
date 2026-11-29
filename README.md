@@ -52,8 +52,8 @@
 ### 1. 安装
 
 ```powershell
-git clone https://github.com/Healerart/crashfver_zh.git
-cd crashfver_zh
+git clone https://github.com/Healerart/crashfever_zh.git
+cd crashfever_zh
 uv sync --extra dev      # 建 .venv 并装齐上述全部依赖（含 pytest）
 ```
 
