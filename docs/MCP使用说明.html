@@ -287,7 +287,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 <ul>
 <li>公共字段：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>phase</code>、<code>group</code>（<code>group_id</code>/<code>index</code>/<code>unit_count</code>；profile 阶段另含 <code>text</code>）、<code>progress</code>、<code>prompt</code></li>
 <li><code>phase: "profile"</code>：额外 <code>profile_index</code></li>
-<li><code>phase: "translate"</code>：只额外带 <code>group</code>（<code>group_id</code>）；待译原文与术语已全部拼进 <code>prompt</code>，原文段为 <code>[u1] …</code> 连续编号，<code>units</code> 不再单独返回</li>
+<li><code>phase: "translate"</code>：只额外带 <code>group</code>（<code>group_id</code>）；待译原文与术语已全部拼进 <code>prompt</code>，原文段是 <code>[{unit_id, source}, …]</code> 的 JSON 数组（相同原文已折叠），<code>units</code> 不再单独返回</li>
 <li>已完成：<code>status: "completed"</code>，带 <code>progress</code>、<code>message</code></li>
 <li>已被其他代理领取：<code>status: "waiting"</code>、<code>phase</code>、<code>retry_after: 5</code>、<code>progress</code>、<code>message</code></li>
 </ul>

@@ -6,12 +6,10 @@
 
 切分、``unit_ids``、网页展示、进度统计都不变——去重只发生在提示词这一层。
 
-**组内连续编号 ``uN``**：折叠后如果沿用原始 ``unit_id``，会出现 ``[8]``、``[12]``
-这类断号，模型容易误以为漏了内容。所以提示词里改用 ``[u1] [u2] …`` 的连续编号，
-并由 ``id_map`` 记下它对应的真实单元；提交时先按 ``id_map`` 还原，再按原文相等铺开。
-
-编号带 ``u`` 前缀是硬要求：原文库里真实 ``unit_id`` 就是纯数字（``1``、``2``…），
-若提示词也用纯数字，模型回填真实 id 时会被当成局部编号静默重映射，整组译文错位。
+**待译单元以 JSON 给出**：每项是 ``{"unit_id": "...", "source": "..."}``，
+``unit_id`` 就是任务里的真实 id，模型原样回填即可，不需要任何编号改写。
+折叠后 id 会出现断号（``1, 2, 4, 6…``），但每个 id 都显式写在数据里，
+模型只需字段对应，不会把断号当成「内容缺失」。
 
 为什么只认「整串完全相等」：
 
@@ -23,63 +21,32 @@
 
 from __future__ import annotations
 
+import json
 from collections import Counter
 from typing import Any
 
 
-def build_units_text(units: list[dict[str, Any]]) -> tuple[str, dict[str, str]]:
-    """渲染「待翻译原文」段，返回 ``(提示词文本, uN 编号→真实 unit_id 映射)``。
+def build_units_json(units: list[dict[str, Any]]) -> tuple[str, list[str]]:
+    """把「待翻译原文」渲染成 JSON 数组，返回 ``(JSON 文本, 有效 unit_id 列表)``。
 
-    重复原文只出现一次，编号 ``u1``、``u2``……连续递增、不留断号；
-    带前缀是为了和纯数字的真实 ``unit_id`` 区分开。
+    每项只含 ``unit_id`` 与 ``source`` 两个字段；原文完全相同的单元只出现一次，
+    模型按 ``unit_id`` 回填译文，程序再按原文相等铺回同名单元。
     """
     counter = Counter(str(unit.get("source", "")) for unit in units)
     # 只有出现 2 次以上才折叠；单次出现保持原样。
     folded = {src for src, count in counter.items() if count >= 2 and src.strip()}
 
-    id_map: dict[str, str] = {}
-    emitted: set[str] = set()
-    lines: list[str] = []
+    rows: list[dict[str, str]] = []
+    seen: set[str] = set()
     for unit in units:
         source = str(unit.get("source", ""))
         if source in folded:
-            if source in emitted:
+            if source in seen:
                 continue
-            emitted.add(source)
-        local_id = f"u{len(id_map) + 1}"
-        id_map[local_id] = str(unit.get("unit_id", ""))
-        lines.append(f"[{local_id}] {source}")
-    return "\n".join(lines), id_map
-
-
-def restore_ids(
-    rows: list[dict[str, Any]],
-    id_map: dict[str, str],
-) -> list[dict[str, Any]]:
-    """把提示词里的 ``uN`` 编号还原成真实 ``unit_id``。
-
-    只认 ``id_map`` 里的编号：真实 ``unit_id`` 是纯数字，和旧式局部编号同形，
-    一旦静默兼容就会把整组译文错位到别的句子上，所以这里直接报错。
-    """
-    restored: list[dict[str, Any]] = []
-    unknown: list[str] = []
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        raw_id = str(row.get("unit_id") or "").strip().strip("[]【】").lower()
-        translation = str(row.get("translation") or "").strip()
-        real_id = id_map.get(raw_id)
-        if real_id is None:
-            unknown.append(raw_id or "(空)")
-            continue
-        if real_id:
-            restored.append({"unit_id": real_id, "translation": translation})
-    if unknown:
-        raise ValueError(
-            "unit_id 必须用提示词里的 uN 编号（如 u1、u2），收到："
-            + "、".join(sorted(set(unknown))[:5])
-        )
-    return restored
+            seen.add(source)
+        rows.append({"unit_id": str(unit.get("unit_id", "")), "source": source})
+    text = json.dumps(rows, ensure_ascii=False, indent=1)
+    return text, [row["unit_id"] for row in rows]
 
 
 def expand_rows(
@@ -88,7 +55,7 @@ def expand_rows(
 ) -> list[dict[str, Any]]:
     """按原文相等把模型返回的译文铺到所有同名 ``unit_id``。
 
-    ``rows`` 是 ``[{unit_id, translation}]``（已由 ``restore_ids`` 还原真实 id）。
+    ``rows`` 是 ``[{unit_id, translation}]``（unit_id 为任务里的真实 id）。
     每个返回行先确定它对应哪句原文，再把译文写给所有 ``source`` 相同的单元——
     模型只译一次，重复项自动补齐。
 

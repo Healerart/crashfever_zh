@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from . import store
-from .dedup import build_units_text, expand_rows, restore_ids
+from .dedup import build_units_json, expand_rows
 from .extractor import (
     candidates_from_payload,
     normalize_extracted_items,
@@ -1895,9 +1895,9 @@ def next_translate_step(
         ]
         matches = matcher.match(group.get("text", ""))
         terms_text = format_constraints(matches)
-        # 只在构造提示词时去重：同一原文只出现一次，组内连续重新编号，
-        # 提交时先按 id_map 还原真实 unit_id，再按原文铺回同名单元。
-        units_text, _id_map = build_units_text(group_units)
+        # 只在构造提示词时去重：同一原文只出现一次，以 unit_id + source 的 JSON 给出，
+        # 模型原样回填 unit_id，再按原文铺回同名单元。
+        units_json, _valid_ids = build_units_json(group_units)
         style_guide = get_style_guide(base)
         # 档案按本组原文裁剪：只给本组出现的角色，去掉全篇时间线（避免剧透）。
         # 档案里的 characters[].name 用日文原文写法，因此这里取 src 而不是 canonical：
@@ -1922,7 +1922,7 @@ def next_translate_step(
                 "style_guide": style_guide,
                 "document_profile": profile_text,
                 "terms": terms_text,
-                "units_text": units_text,
+                "units": units_json,
             },
             base,
         )
@@ -2173,15 +2173,20 @@ def submit_translate_step(
             raise ValueError("翻译分组索引越界")
         group = groups[index]
         by_id = {str(unit.get("unit_id")): unit for unit in task.get("units") or []}
-        # 提示词里用组内连续编号 [1][2]…，先还原成真实 unit_id；
-        # 再按原文相等把译文铺到同组内所有同名单元，最后按原始单元逐个 QA。
-        group_units = [
-            by_id[str(unit_id)]
-            for unit_id in group.get("unit_ids") or []
-            if str(unit_id) in by_id
+        # unit_id 由模型原样复制，先校验范围，再按原文相等把译文
+        # 铺到同组内所有同名单元，最后按原始单元逐个 QA。
+        valid_ids = {str(unit_id) for unit_id in group.get("unit_ids") or []}
+        rows = [row for row in rows if isinstance(row, dict)]
+        unknown = [
+            str(row.get("unit_id") or "").strip()
+            for row in rows
+            if str(row.get("unit_id") or "").strip() not in valid_ids
         ]
-        _text, id_map = build_units_text(group_units)
-        rows = restore_ids(rows, id_map)
+        if unknown:
+            raise ValueError(
+                "unit_id 必须原样复制提示词 JSON 里的值："
+                + "、".join(sorted(set(unknown))[:5])
+            )
         rows = expand_rows(rows, list(task.get("units") or []))
         translation_by_id = {
             str(row.get("unit_id")): str(row.get("translation") or "") for row in rows

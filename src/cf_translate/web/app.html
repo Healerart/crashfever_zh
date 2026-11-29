@@ -5332,9 +5332,9 @@ const PH_DESC = {
     label: '当前组精准命中的权威术语约束表',
     when: '由 SudachiPy 分词匹配器按当前组句子实时生成，包含关联角色与多义提示'
   },
-  units_text: {
-    label: '当前组待翻译的带编号句子清单',
-    when: '调用 next_translate_step 时按组自动格式化注入'
+  units: {
+    label: '当前组待翻译句子 JSON（unit_id + source）',
+    when: '调用 next_translate_step 时按组自动生成，相同原文已折叠'
   }
 };
 

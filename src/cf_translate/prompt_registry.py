@@ -71,8 +71,8 @@ PROMPTS: dict[str, dict[str, Any]] = {
         "route": "translate",
         "title": "正文翻译",
         "path": "translation.md",
-        "required": ["style_guide", "document_profile", "terms", "units_text"],
-        "allowed": ["style_guide", "document_profile", "terms", "units_text"],
+        "required": ["style_guide", "document_profile", "terms", "units"],
+        "allowed": ["style_guide", "document_profile", "terms", "units"],
         "mcp_tools": ["next_translate_step", "submit_translate_step"],
         "output_contract": {
             "kind": "object",

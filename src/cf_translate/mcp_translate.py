@@ -286,7 +286,7 @@ def _slim_step(payload: dict[str, Any]) -> dict[str, Any]:
     """有活可领时只给 task_id + phase + prompt（+ group 标识）；无活时给状态。
 
     原文、术语、档案、输出契约、``unit_id`` 全部已拼进 ``prompt``：
-    原文段是 ``[u1] ジェリー`` 形式，输出契约要求模型原样回填该编号，
+    原文段是 ``[{unit_id, source}, …]`` 的 JSON 数组，输出契约要求原样回填 unit_id，
     所以 ``units`` 不必再单独返回。``group`` 只留 ``group_id``，
     多代理并发时靠它核对各自领到的组。
     """
