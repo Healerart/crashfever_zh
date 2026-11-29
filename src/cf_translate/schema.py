@@ -291,13 +291,11 @@ def related_of(item: dict[str, Any]) -> list[str]:
     提示词要求模型输出 ``related_characters``，落库统一叫 ``related``；
     两边都认，调用方不必关心来源。
     """
-    for key in ("related_characters", "related_character", "related", "related_names"):
+    for key in ("related_characters", "related"):
         if key in item and item.get(key):
             return as_string_list(item.get(key))
     return []
 
-
-_related_of = related_of
 
 
 def normalize_candidate(
@@ -322,7 +320,7 @@ def normalize_candidate(
     target = clean_text(
         item.get("target") or item.get("tgt") or item.get("translation")
     )
-    related = _related_of(item) if category == "角色" else []
+    related = related_of(item) if category == "角色" else []
     related = [value for value in related if value]
 
     status = clean_text(item.get("status")) or "pending"

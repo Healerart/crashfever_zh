@@ -21,7 +21,7 @@ import re
 import tempfile
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from . import store
 from .paths import (
@@ -33,12 +33,9 @@ from .paths import (
 from .revision import bump_revision, current_revision
 from .schema import (
     CATEGORIES,
-    as_bool,
-    as_string_list,
     clean_text,
     normalize_ambiguous,
     normalize_target_dots,
-    translation_note_of,
 )
 
 # 仅 .json / .md / .txt 文本原稿可进收件箱。
@@ -78,8 +75,7 @@ _HEADERS = {
         "翻译提示",
         "翻译指引",
     ),
-    "related": ("related", "related_character", "related_characters", "关联角色", "关联", "所属角色"),
-    "aliases": ("aliases", "alias", "别称", "别名"),
+    "related": ("related", "related_characters", "关联角色"),
     "ambiguous": ("ambiguous", "多义", "是否多义"),
     "ambiguous_reason": ("ambiguous_reason", "消歧", "消歧指引", "多义说明", "歧义说明"),
     "contexts": ("contexts", "context", "语境", "例句", "原文语境", "真实语境"),
@@ -92,7 +88,7 @@ _HEADER_LOOKUP = {
 
 _CATEGORY_MAP = {
     "角色": "角色", "人物": "角色", "character": "角色", "characters": "角色",
-    "char": "角色", "alias": "角色", "role": "角色",
+    "char": "角色", "role": "角色",
     "机制": "机制", "mechanism": "机制", "system": "机制", "mechanics": "机制",
     "专名": "专名", "术语": "专名", "term": "专名", "terms": "专名",
     "proper": "专名", "proper_noun": "专名", "name": "专名", "noun": "专名",
@@ -157,7 +153,7 @@ def _json_source(payload: Any) -> tuple[list[tuple[dict[str, Any], str]], str]:
         raise _error("JSON 词库必须是数组或对象")
     typed: list[tuple[dict[str, Any], str]] = []
     hints: list[str] = []
-    for key, hint in (("characters", "character"), ("terms", "term"), ("candidates", "candidate"), ("aliases", "alias")):
+    for key, hint in (("characters", "character"), ("terms", "term"), ("candidates", "candidate")):
         rows = payload.get(key)
         if isinstance(rows, list):
             for row in rows:
@@ -207,7 +203,6 @@ _POSITIONAL_FIELDS = (
     "ambiguous",
     "ambiguous_reason",
     "related",
-    "aliases",
     "contexts",
 )
 
@@ -257,51 +252,6 @@ def _text_source(text: str) -> tuple[list[dict[str, Any]], str]:
 # ---------------------------------------------------------------------------
 
 
-def _alias_entries(raw: Any, default_target: str = "") -> list[dict[str, str]]:
-    entries: list[dict[str, str]] = []
-    items: list[Any]
-    if isinstance(raw, dict):
-        items = [raw]
-    elif isinstance(raw, str):
-        items = [piece for piece in re.split(r"[,，、;；|/]+", raw) if piece.strip()]
-    elif isinstance(raw, list):
-        items = raw
-    else:
-        items = []
-    for item in items:
-        if isinstance(item, dict):
-            src = clean_text(item.get("src") or item.get("source") or item.get("name"))
-            if not src:
-                continue
-            entries.append(
-                {
-                    "src": src,
-                    "target": normalize_target_dots(
-                        item.get("target") or item.get("tgt")
-                    ) or default_target,
-                }
-            )
-        else:
-            text = clean_text(item)
-            if not text:
-                continue
-            src = text
-            if ":" in text or "：" in text:
-                src, _, _ = re.split(r"[:：]", text, maxsplit=1)
-            if not clean_text(src):
-                continue
-            entries.append(
-                {
-                    "src": clean_text(src),
-                    "target": default_target,
-                }
-            )
-    unique: dict[str, dict[str, str]] = {}
-    for entry in entries:
-        unique.setdefault(entry["src"], entry)
-    return list(unique.values())
-
-
 def _split_names(raw: Any) -> list[str]:
     if raw is None:
         return []
@@ -347,7 +297,7 @@ def _record(row: dict[str, Any], hint: str, default_category: str) -> dict[str, 
     target = normalize_target_dots(_cell(row, "target"))
     raw_category = _cell(row, "category") or row.get("category") or row.get("domain")
     category = coerce_category(raw_category, default_category)
-    if hint in {"character", "alias"}:
+    if hint == "character":
         category = "角色"
     elif hint == "term" and category == "角色":
         category = "专名"
@@ -357,16 +307,13 @@ def _record(row: dict[str, Any], hint: str, default_category: str) -> dict[str, 
         name
         for name in _split_names(
             row.get("related")
-            or row.get("related_character")
             or row.get("related_characters")
             or row.get("关联角色")
         )
         if name and name != src
     ]
-    aliases = _alias_entries(row.get("aliases") or row.get("alias") or row.get("别称"), target)
     if category != "角色":
         related = []
-        aliases = []
     ambiguous, ambiguous_reason = normalize_ambiguous(
         {
             "ambiguous": row.get("ambiguous"),
@@ -380,7 +327,6 @@ def _record(row: dict[str, Any], hint: str, default_category: str) -> dict[str, 
         "category": category,
         "src": src,
         "target": target,
-        "aliases": aliases,
         "related": related,
         "ambiguous": ambiguous,
         "ambiguous_reason": ambiguous_reason,
@@ -419,10 +365,6 @@ def _parse_payload(
             current = seen[key]
             if not current["target"]:
                 current["target"] = record["target"]
-            existing_alias = {alias["src"] for alias in current["aliases"]}
-            for alias in record["aliases"]:
-                if alias["src"] not in existing_alias:
-                    current["aliases"].append(alias)
             if record.get("translation_note") and not current.get("translation_note"):
                 current["translation_note"] = record["translation_note"]
             warnings.append(f"同一文件内重复词条已合并：{record['src']}")
@@ -492,40 +434,15 @@ def _merge_release_character(
         patch["ambiguous"] = True
         patch["ambiguous_reason"] = record["ambiguous_reason"]
         changed = True
-    aliases = [dict(alias) for alias in existing.get("aliases") or [] if isinstance(alias, dict)]
-    known = {clean_text(alias.get("src")) for alias in aliases}
-    for alias in record["aliases"]:
-        if alias["src"] not in known and alias["src"] != patch["canonical"]:
-            aliases.append(
-                {
-                    "src": alias["src"],
-                    "target": alias["target"],
-                    "translation_note": translation_note_of(alias),
-                }
-            )
-            changed = True
-    if changed:
-        patch["aliases"] = aliases
     return patch if changed else None
 
 
 def _overwrite_character(existing: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
     canonical = clean_text(existing.get("canonical"))
-    aliases = [dict(alias) for alias in existing.get("aliases") or [] if isinstance(alias, dict)]
-    known = {clean_text(alias.get("src")): alias for alias in aliases}
-    for alias in record["aliases"]:
-        if alias["src"] == canonical:
-            continue
-        known[alias["src"]] = {
-            "src": alias["src"],
-            "target": alias["target"] or record["target"] or canonical,
-            "translation_note": translation_note_of(alias),
-        }
     return {
         "canonical": canonical,
         "old_canonical": canonical,
         "target": record["target"] or clean_text(existing.get("target")) or canonical,
-        "aliases": list(known.values()),
         "translation_note": record.get("translation_note")
         or clean_text(existing.get("translation_note")),
         "ambiguous": record["ambiguous"] or bool(existing.get("ambiguous")),
@@ -539,19 +456,6 @@ def _overwrite_character(existing: dict[str, Any], record: dict[str, Any]) -> di
 # ---------------------------------------------------------------------------
 
 
-def _staging_alias_row(record: dict[str, Any], canonical: str, alias: dict[str, str]) -> dict[str, Any]:
-    return {
-        "category": "角色",
-        "src": alias["src"],
-        "target": alias["target"] or record["target"],
-        "related": [canonical],
-        "ambiguous": False,
-        "ambiguous_reason": "",
-        "translation_note": translation_note_of(alias) or translation_note_of(record),
-        "status": record["status"] or "pending",
-    }
-
-
 def _apply_staging(
     records: list[dict[str, Any]],
     conflict_mode: str,
@@ -563,7 +467,7 @@ def _apply_staging(
         (clean_text(row.get("category")), clean_text(row.get("src"))): row
         for row in store.load_staging(root)["candidates"]
     }
-    added = updated = skipped = aliases_added = 0
+    added = updated = skipped = 0
     to_append: list[dict[str, Any]] = []
     to_update: list[dict[str, Any]] = []
     added_keys: set[tuple[str, str]] = set()
@@ -583,18 +487,13 @@ def _apply_staging(
                 "status": record["status"] or "pending",
             }
         ]
-        for alias in record["aliases"]:
-            expanded.append(_staging_alias_row(record, record["src"], alias))
         record_action = "added"
         for item in expanded:
             key = (item["category"], clean_text(item["src"]))
-            is_alias = bool(item.get("related")) and item["src"] != (item["related"] or [""])[0]
             current = existing.get(key)
             if current is None:
                 to_append.append({**item, "source_doc": doc_name})
-                if is_alias:
-                    aliases_added += 1
-                elif key not in added_keys:
+                if key not in added_keys:
                     added_keys.add(key)
                     added += 1
                 continue
@@ -653,8 +552,7 @@ def _apply_staging(
             "added": added,
             "updated": updated,
             "skipped": skipped,
-            "aliases_added": aliases_added,
-            "merged": 0,
+                "merged": 0,
             "actions": actions,
             "skipped_items": skipped_items,
         }
@@ -669,7 +567,6 @@ def _apply_staging(
         "added": added,
         "updated": updated,
         "skipped": skipped,
-        "aliases_added": aliases_added,
         "merged": 0,
         "actions": actions,
         "skipped_items": skipped_items,
@@ -692,7 +589,7 @@ def _apply_release(
     release = store.load_release(root)
     characters = {clean_text(row.get("canonical")): row for row in release["characters"]}
     terms = {clean_text(row.get("src")): row for row in release["terms"]}
-    added = updated = skipped = aliases_added = 0
+    added = updated = skipped = 0
     errors: list[str] = []
     actions: list[dict[str, Any]] = []
     skipped_items: list[dict[str, Any]] = []
@@ -707,49 +604,6 @@ def _apply_release(
         category = record["category"]
         src = clean_text(record["src"])
         action = "added"
-        if category == "角色" and record["related"]:
-            canonical = clean_text(record["related"][0])
-            existing = characters.get(canonical)
-            if existing is None:
-                skipped += 1
-                action = "skipped"
-                errors.append(f"别称 {src} 的关联角色 {canonical} 不存在，已跳过")
-                skipped_items.append({"index": index, "src": src, "category": category, "reason": "关联角色不存在"})
-                actions.append({"index": index, "src": src, "action": action})
-                continue
-            aliases = [dict(alias) for alias in existing.get("aliases") or [] if isinstance(alias, dict)]
-            known = {clean_text(alias.get("src")): alias for alias in aliases}
-            if src in known:
-                if conflict_mode == "skip" or not record["target"]:
-                    skipped += 1
-                    action = "skipped"
-                else:
-                    known[src]["target"] = record["target"]
-                    updated += 1
-                    action = "updated"
-            else:
-                known[src] = {
-                    "src": src,
-                    "target": record["target"]
-                    or clean_text(existing.get("target"))
-                    or canonical,
-                    "translation_note": record.get("translation_note", ""),
-                }
-                added += 1
-                aliases_added += 1
-                action = "added"
-            if action != "skipped" and not dry_run:
-                try:
-                    store.save_release_character(
-                        {"canonical": canonical, "aliases": list(known.values())}, root
-                    )
-                    reload()
-                except ValueError as error:
-                    errors.append(f"{src}: {error}")
-                    action = "skipped"
-            actions.append({"index": index, "src": src, "action": action})
-            continue
-
         if category == "角色":
             existing = characters.get(src)
             if existing is not None and conflict_mode == "skip":
@@ -774,7 +628,7 @@ def _apply_release(
                 payload = {
                     "canonical": src,
                     "target": record["target"],
-                    "aliases": record["aliases"],
+                    "related": record["related"],
                     "translation_note": record.get("translation_note", ""),
                     "ambiguous": record["ambiguous"],
                     "ambiguous_reason": record["ambiguous_reason"],
@@ -789,7 +643,6 @@ def _apply_release(
                         actions.append({"index": index, "src": src, "action": "skipped"})
                         continue
                 added += 1
-                aliases_added += len(record["aliases"])
                 action = "added"
             else:
                 patch = (
@@ -889,7 +742,6 @@ def _apply_release(
         "added": added,
         "updated": updated,
         "skipped": skipped,
-        "aliases_added": aliases_added,
         "merged": 0,
         "actions": actions,
         "skipped_items": skipped_items,
@@ -947,7 +799,6 @@ def import_terms(
                 "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
                 "related": record["related"],
-                "aliases": [alias["src"] for alias in record["aliases"]],
                 "context_count": len(record.get("contexts") or []),
             }
         )
@@ -968,7 +819,6 @@ def import_terms(
         "created": int(result.get("added", 0)),
         "updated": int(result.get("updated", 0)),
         "skipped": int(result.get("skipped", 0)),
-        "aliases_added": int(result.get("aliases_added", 0)),
         "merged": int(result.get("merged", 0)),
         "preview": preview,
         "preview_total": len(records),

@@ -3235,7 +3235,7 @@ function renderReadonlyCard(seed) {
   const status = seed.status || 'approved';
   const contexts = Array.isArray(seed.contexts) ? seed.contexts : [];
   const related = Array.isArray(seed.related) ? seed.related : [];
-  const mounted = Array.isArray(seed.mounted_aliases) ? seed.mounted_aliases : [];
+  const mounted = Array.isArray(seed.referenced_by) ? seed.referenced_by : [];
   const amb = !!seed.ambiguous;
   const key = cardKey(seed);
   // 卡片动作分发要靠 S.seeds 找到条目；只读卡片同样要登记，
@@ -5658,7 +5658,7 @@ async function runTermImport(dryRun) {
   const btn = dryRun ? $('#termPreviewBtn') : $('#termCommitBtn');
   if (btn) btn.disabled = true;
   try {
-    let total = 0, added = 0, updated = 0, skipped = 0, aliasesAdded = 0;
+    let total = 0, added = 0, updated = 0, skipped = 0;
     const preview = [];
     const warnings = [];
     const formats = [];
@@ -5676,20 +5676,18 @@ async function runTermImport(dryRun) {
       added += Number(res.added || 0);
       updated += Number(res.updated || 0);
       skipped += Number(res.skipped || 0);
-      aliasesAdded += Number(res.aliases_added || 0);
       if (res.format && formats.indexOf(res.format) < 0) formats.push(res.format);
       (res.preview || []).forEach((row) => { if (preview.length < 30) preview.push(row); });
       (res.warnings || []).forEach((w) => warnings.push(w));
     }
     if (dryRun) {
-      S.termPreviewData = { total, added, updated, skipped, aliasesAdded };
+      S.termPreviewData = { total, added, updated, skipped };
       let html = '<div class="prev-summary">' +
         '<span>解析完成：共 <b>' + fmt(total) + '</b> 条</span>' +
         '<div class="prev-chips">' +
           '<span class="mini-chip act-added">＋ 新增 ' + fmt(added) + '</span>' +
           '<span class="mini-chip act-updated">↻ 更新 ' + fmt(updated) + '</span>' +
           '<span class="mini-chip act-skipped">· 跳过 ' + fmt(skipped) + '</span>' +
-          (aliasesAdded ? '<span class="mini-chip act-merged">关联角色 +' + fmt(aliasesAdded) + '</span>' : '') +
           '<span class="mini-chip">' + esc(formats.join(' / ') || 'text') + '</span>' +
         '</div></div>';
       if (warnings.length) {

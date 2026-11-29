@@ -173,10 +173,9 @@ def _release_manifest(
 
 
 def _strip_context_sources(item: dict[str, Any]) -> dict[str, Any]:
-    """正式词库只保留翻译字段：context_sources / aliases 都不落盘。"""
+    """正式词库只保留翻译字段：审核期的 context_sources 不落盘。"""
     clean = dict(item)
     clean.pop("context_sources", None)
-    clean.pop("aliases", None)
     clean.pop("alias_count", None)
     clean.pop("related_count", None)
     return clean
@@ -353,7 +352,7 @@ def _decorate_release_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """给词库行补上 ``related`` 的展示信息。
 
     * ``related_targets``：正向反查，把 related 的 canonical 名解析成中文译名；
-    * ``mounted_aliases``：反向反查，别条 related 指到本行时自动挂到本行展示。
+    * ``referenced_by``：反向反查，别条 related 指到本行时自动挂到本行展示。
 
     关系只在展示层计算，不落库、不生成重复行。
     """
@@ -371,10 +370,7 @@ def _decorate_release_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             {"src": name, "target": target_map.get(name, "")} for name in related
         ]
         key = clean_text(row.get("src") or row.get("canonical"))
-        refs = referenced_by.get(key, [])
-        row["referenced_by"] = refs
-        # 兼容旧前端字段名：mounted_aliases 与 referenced_by 同义。
-        row["mounted_aliases"] = refs
+        row["referenced_by"] = referenced_by.get(key, [])
     return rows
 
 

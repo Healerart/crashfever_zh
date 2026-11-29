@@ -357,7 +357,7 @@ def normalize_extracted_items(
         # 关联角色统一成 related：提示词契约写 related_characters，
         # 下游（任务门禁、草稿合并、词库）只认 related 一个键。
         related = related_of(cleaned)
-        for key in ("related_characters", "related_character", "related_names"):
+        for key in ("related_characters",):
             cleaned.pop(key, None)
         if cleaned.get("category") != "角色":
             related = []
