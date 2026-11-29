@@ -379,6 +379,9 @@ def profile_for_group(
     * ``narrative_focus`` 保留——本组所处的剧情进展；
     * ``narrative_arc`` 不注入——那是全篇时间线，与本组无关；
     * ``characters`` / ``relations`` 只留本组原文里真正出现的角色。
+
+    角色命中走两条路：``name`` 直接出现在本组原文里，或来自
+    ``character_names``（术语表命中项的 ``src``，即日文原名）。
     """
     if not isinstance(profile, dict):
         return {}
