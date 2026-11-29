@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from . import store
+from .dedup import build_units_text, expand_rows, restore_ids
 from .extractor import (
     candidates_from_payload,
     normalize_extracted_items,
@@ -37,10 +38,12 @@ from .paths import (
     input_translate_dir,
     staging_batches_dir,
     tasks_dir,
+    translations_dir,
     working_translations_dir,
 )
 from .prompt_registry import get_prompt_meta, record_injection, render_prompt
 from . import profile
+from . import profile_align
 from .profiles import (
     load_profile_cache,
     register_task,
@@ -486,6 +489,34 @@ def _launch_folder(folder: Path, select: Path | None = None) -> None:
         subprocess.Popen(["open", str(folder)])
     else:
         subprocess.Popen(["xdg-open", str(folder)])
+
+
+def open_export_folder(doc_name: str, root: str | Path | None = None) -> dict[str, Any]:
+    """打开某份译稿在 ``output/translations`` 下的导出目录，并尽量选中产物文件。
+
+    与 ``open_report_folder`` 的区别：那个指向体检报告（output/checkups），
+    这个指向确认后导出的成品译文，是用户真正要拿走的东西。
+    """
+    base = get_project_root(root)
+    folder = translations_dir(base).resolve()
+    if not folder.is_dir():
+        raise ValueError("导出目录尚未生成：还没有任何译稿确认导出")
+    # 按文档名在同目录下找同名产物（任意扩展名），优先选中它。
+    stem = Path(str(doc_name or "")).stem
+    selected: Path | None = None
+    if stem:
+        for candidate in folder.glob(stem + ".*"):
+            if candidate.is_file():
+                selected = candidate
+                break
+    _launch_folder(folder, select=selected)
+    return {
+        "ok": True,
+        "doc_name": doc_name,
+        "path": str(folder),
+        "selected": str(selected) if selected else "",
+        "message": f"已在文件管理器中打开：{folder}",
+    }
 
 
 def open_report_folder(task_id: str, root: str | Path | None = None) -> dict[str, Any]:
@@ -953,7 +984,7 @@ def next_extract_step(
         chunk.get("text", ""),
         chunk.get("reference_terms") or [],
         base,
-        template=read_rule("term_extraction.txt", base),
+        template=read_rule("term_extraction.md", base),
     )
     injection = record_injection(
         "extract",
@@ -994,7 +1025,7 @@ def next_extract_step(
         "progress": progress,
         "revision": revision,
         "prompt_key": "term_extraction",
-        "rules_path": "rules/term_extraction.txt",
+        "rules_path": "rules/term_extraction.md",
         "output_contract": get_prompt_meta("term_extraction")["output_contract"],
         "prompt": prompt,
         "injection": {
@@ -1814,7 +1845,7 @@ def next_translate_step(
             "document_profile": task.get("document_profile") or _profile_defaults(),
             "progress": progress,
             "prompt_key": "document_profile",
-            "rules_path": "rules/document_profile.txt",
+            "rules_path": "rules/document_profile.md",
             "output_contract": get_prompt_meta("document_profile")["output_contract"],
             "prompt": prompt,
             "injection": {
@@ -1837,13 +1868,15 @@ def next_translate_step(
         ]
         matches = matcher.match(group.get("text", ""))
         terms_text = format_constraints(matches)
-        units_text = "\n".join(
-            f"[{unit.get('unit_id')}] {unit.get('source', '')}" for unit in group_units
-        )
+        # 只在构造提示词时去重：同一原文只出现一次，组内连续重新编号，
+        # 提交时先按 id_map 还原真实 unit_id，再按原文铺回同名单元。
+        units_text, _id_map = build_units_text(group_units)
         style_guide = get_style_guide(base)
         # 档案按本组原文裁剪：只给本组出现的角色，去掉全篇时间线（避免剧透）。
+        # 档案里的 characters[].name 用日文原文写法，因此这里取 src 而不是 canonical：
+        # canonical 是中文译名，与档案里的名字对不上，会导致角色被错误裁掉。
         matched_names = {
-            str(match.get("canonical") or "")
+            str(match.get("src") or "")
             for match in matches
             if match.get("kind") in {"character", "alias"}
         }
@@ -1915,7 +1948,7 @@ def next_translate_step(
             "style_guide": style_guide,
             "progress": progress,
             "prompt_key": "translation",
-            "rules_path": "rules/translation.txt",
+            "rules_path": "rules/translation.md",
             "output_contract": get_prompt_meta("translation")["output_contract"],
             "prompt": prompt,
             "injection": {
@@ -1956,6 +1989,14 @@ def submit_profile_step(
             "characters": payload.get("characters") or [],
             "relations": payload.get("relations") or [],
         }
+        # 落盘前把角色名对齐到原文写法：模型偶尔会把 name / relations 的方括号
+        # 实体写成中文译名，而这两个字段后续要跟术语表和本组原文匹配，
+        # 写成译名会导致角色被裁掉。只在本篇原文里确实出现该原文名时才替换。
+        incoming = profile_align.align_profile_names(
+            incoming,
+            profile_align.collect_source_text(task.get("units") or []),
+            profile_align.build_reverse_index(store.load_release(base)),
+        )
         task["document_profile"] = _merge_profile(
             task.get("document_profile") or _profile_defaults(), incoming
         )
@@ -2097,6 +2138,19 @@ def submit_translate_step(
             raise ValueError("翻译分组索引越界")
         group = groups[index]
         by_id = {str(unit.get("unit_id")): unit for unit in task.get("units") or []}
+        # 提示词里用组内连续编号 [1][2]…，先还原成真实 unit_id；
+        # 再按原文相等把译文铺到同组内所有同名单元，最后按原始单元逐个 QA。
+        group_units = [
+            by_id[str(unit_id)]
+            for unit_id in group.get("unit_ids") or []
+            if str(unit_id) in by_id
+        ]
+        _text, id_map = build_units_text(group_units)
+        rows = restore_ids(rows, id_map)
+        rows = expand_rows(rows, list(task.get("units") or []))
+        translation_by_id = {
+            str(row.get("unit_id")): str(row.get("translation") or "") for row in rows
+        }
         missing = [
             str(unit_id)
             for unit_id in group.get("unit_ids") or []

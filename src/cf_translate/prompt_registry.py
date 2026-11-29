@@ -27,7 +27,7 @@ PROMPTS: dict[str, dict[str, Any]] = {
     "term_extraction": {
         "route": "extract",
         "title": "术语与角色提炼",
-        "path": "term_extraction.txt",
+        "path": "term_extraction.md",
         "required": ["ref_glossary", "text"],
         "allowed": ["ref_glossary", "text"],
         "mcp_tools": ["init_extract_task", "next_extract_step", "submit_extract_step"],
@@ -45,7 +45,7 @@ PROMPTS: dict[str, dict[str, Any]] = {
     "document_profile": {
         "route": "translate",
         "title": "剧情档案提炼",
-        "path": "document_profile.txt",
+        "path": "document_profile.md",
         "required": ["chunk_text"],
         "allowed": ["chunk_text", "known_profile"],
         "mcp_tools": ["next_translate_step", "submit_translate_step"],
@@ -71,7 +71,7 @@ PROMPTS: dict[str, dict[str, Any]] = {
     "translation": {
         "route": "translate",
         "title": "正文翻译",
-        "path": "translation.txt",
+        "path": "translation.md",
         "required": ["style_guide", "document_profile", "terms", "units_text"],
         "allowed": ["style_guide", "document_profile", "terms", "units_text"],
         "mcp_tools": ["next_translate_step", "submit_translate_step"],
