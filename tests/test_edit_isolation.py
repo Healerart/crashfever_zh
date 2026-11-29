@@ -785,3 +785,47 @@ def test_revert_category_and_target_clears_edit(tmp_path: Path) -> None:
         root=root,
     )
     assert store.load_edits(root) == {}
+
+
+def test_category_change_keeps_contexts(tmp_path: Path) -> None:
+    """改分类不能把语境清空。
+
+    跨大类迁移时条目会被重建，历史上漏了 contexts 字段，
+    表现为「改个分类，辛苦补的语境全没了」。
+    """
+    root = tmp_path / "p"
+    _seed(
+        root,
+        [
+            {
+                "src": "アニマル",
+                "target": "动物",
+                "domain": "机制",
+                "ambiguous": False,
+                "ambiguous_reason": "",
+                "translation_note": "",
+                "contexts": ["アニマルブレイカー", "アニマルに効果大"],
+                "status": "approved",
+            }
+        ],
+    )
+    store.save_review_item(
+        {
+            "origin": "history", "category": "专名", "old_category": "机制",
+            "src": "アニマル", "old_src": "アニマル", "target": "动物",
+            "status": "approved",
+        },
+        root=root,
+    )
+    store.preview_merge(root=root)  # 预览不落盘
+    store.merge_into_release(root=root) if hasattr(store, "merge_into_release") else None
+
+    # 直接走落盘路径
+    from cf_translate.store import _merge_approved_into_release
+
+    _merge_approved_into_release(None, "", root=root)
+    term = next(
+        t for t in store.load_release(root)["terms"] if t["src"] == "アニマル"
+    )
+    assert term["domain"] == "专名"
+    assert term["contexts"] == ["アニマルブレイカー", "アニマルに効果大"]
