@@ -145,36 +145,66 @@ def _scan_terms(
 ) -> list[tuple[str, str]]:
     """一次扫完文本，返回 (词条, 原句) 列表。
 
-    逐字符查首字符桶，桶内按长度倒序尝试 startswith。同一起点的多个词条
-    都会返回，嵌套词不会互相吞掉。
+    逐字符查首字符桶，桶内按长度倒序尝试 startswith，再按**最长命中优先**
+    去掉被更长词条完整覆盖的短词。
+
+    不做这一步会产出大量假语境：``ユニ``（角色名）会命中 ``ユニット``
+    （角色/单位）里的子串，``ペイン`` 会命中 ``ペイント``，``パネル``
+    会几乎全部来自 ``ダメージパネル`` 这类复合词。语境是给人工核对与
+    注入翻译看的，串到别的词上就失去意义。
     """
     spans = _sentence_spans(text)
     if not spans:
         return []
     # 同一句里可能命中多个词条，句子只切一次，按 (词条, 句号) 去重。
-    sentence_cache: dict[int, str] = {}
-    seen: set[tuple[str, int]] = set()
-    hits: list[tuple[str, str]] = []
+    # 第一遍：收集全部命中及其字符区间。
+    raw: list[tuple[str, int, int]] = []
     for pos, char in enumerate(text):
         candidates = index.get(char)
         if not candidates:
             continue
         for term in _terms_at(text, pos, candidates):
-            start, end = _span_of(spans, pos)
-            if end <= start or (term, start) in seen:
-                continue
-            seen.add((term, start))
-            sentence = sentence_cache.get(start)
-            if sentence is None:
-                sentence = text[start:end].strip()
-                if sentence and len(sentence) > 400:
-                    # 与 extract_contexts_for_source 一致：以命中点为中心截 320 字。
-                    offset = pos - start
-                    cut = max(0, offset - 120)
-                    sentence = sentence[cut : cut + 320].strip()
-                sentence_cache[start] = sentence
-            if sentence:
-                hits.append((term, sentence))
+            raw.append((term, pos, pos + len(term)))
+    if not raw:
+        return []
+
+    # 第二遍：被更长命中完整覆盖的短词让位。
+    # 同一起点的词条桶已按长度倒序，这里再按区间覆盖判断，
+    # 才能处理起点不同的嵌套（如 マルチチェイン 里的 チェイン）。
+    spans_by_len = sorted(raw, key=lambda row: row[2] - row[1], reverse=True)
+    kept: list[tuple[str, int, int]] = []
+    for term, begin, stop in raw:
+        length = stop - begin
+        covered = any(
+            other != term and other_begin <= begin and other_stop >= stop
+            and (other_stop - other_begin) > length
+            for other, other_begin, other_stop in spans_by_len
+        )
+        if not covered:
+            kept.append((term, begin, stop))
+
+    sentence_cache: dict[int, str] = {}
+    seen: set[tuple[str, int]] = set()
+    hits: list[tuple[str, str]] = []
+    for term, pos, _stop in kept:
+        # 索引里可能装着完整词库（用于判断覆盖），只收集本次要补的词条。
+        if term not in buckets:
+            continue
+        start, end = _span_of(spans, pos)
+        if end <= start or (term, start) in seen:
+            continue
+        seen.add((term, start))
+        sentence = sentence_cache.get(start)
+        if sentence is None:
+            sentence = text[start:end].strip()
+            if sentence and len(sentence) > 400:
+                # 与 extract_contexts_for_source 一致：以命中点为中心截 320 字。
+                offset = pos - start
+                cut = max(0, offset - 120)
+                sentence = sentence[cut : cut + 320].strip()
+            sentence_cache[start] = sentence
+        if sentence:
+            hits.append((term, sentence))
     return hits
 
 
@@ -184,6 +214,7 @@ def match_contexts_for_terms(
     refresh: bool = False,
     max_contexts: int = MAX_CONTEXTS_PER_TERM,
     progress: "Callable[[int, int, int], None] | None" = None,
+    vocabulary: "Iterable[str] | None" = None,
 ) -> dict[str, Any]:
     """为给定词条从原稿中补抓语境。
 
@@ -191,6 +222,8 @@ def match_contexts_for_terms(
       已经满额的条目直接跳过，不再扫描原稿。
     * ``refresh=True``：丢弃已有语境，按精确形态重新抓取。
     * 匹配始终按原文**精确形态**，半角不匹配全角。
+    * ``vocabulary``：完整词库（原文列表）。只补单条时传入，才能判断
+      ``パネル`` 是否被 ``お邪魔パネル`` 覆盖；缺省则只用待补词条自身。
     """
     base = get_project_root(root)
     targets = [item for item in terms if isinstance(item, dict)]
@@ -198,9 +231,31 @@ def match_contexts_for_terms(
         return {"ok": True, "items": [], "matched_terms": 0, "total_contexts": 0}
 
     limit = max(1, int(max_contexts))
+    # 角色的关联角色也要有自己的语境：把 aliases 展开成独立待匹配项。
+    work: list[dict[str, Any]] = []
+    for item in targets:
+        work.append(item)
+        if str(item.get("category") or "") != "角色":
+            continue
+        for alias in item.get("aliases") or []:
+            if not isinstance(alias, dict):
+                continue
+            alias_src = str(alias.get("src") or "").strip()
+            if not alias_src:
+                continue
+            work.append(
+                {
+                    "src": alias_src,
+                    "category": "角色",
+                    "contexts": alias.get("contexts"),
+                    "context_sources": alias.get("context_sources"),
+                    "row_id": item.get("row_id"),
+                    "alias_of": str(item.get("src") or ""),
+                }
+            )
     # 词条原文 → 累积中的语境列表；已满额且不刷新时不进桶，省掉后续扫描。
     buckets: dict[str, list[str]] = {}
-    for item in targets:
+    for item in work:
         src = str(item.get("src") or "").strip()
         if not src:
             continue
@@ -225,7 +280,12 @@ def match_contexts_for_terms(
     sources: dict[str, dict[str, str]] = {src: {} for src in buckets}
     # 按首字符分桶后逐字符扫描：逐词调 extract_contexts_for_source 会把
     # 同一段文本切句上千遍（1.2 万文件 × 2 千词条），实测慢 50 倍以上。
-    scan_index = _build_scan_index(buckets)
+    # 覆盖判断要用完整词库：只补一条时 buckets 里就它自己，
+    # 否则 パネル 会重新命中 お邪魔パネル 这类复合词。
+    index_terms = set(buckets)
+    if vocabulary:
+        index_terms.update(str(v) for v in vocabulary if str(v))
+    scan_index = _build_scan_index(index_terms)
     sources_list = list(_iter_sources(base))
     total_files = len(sources_list)
     for path in sources_list:
@@ -264,7 +324,7 @@ def match_contexts_for_terms(
 
     items: list[dict[str, Any]] = []
     total_contexts = 0
-    for item in targets:
+    for item in work:
         src = str(item.get("src") or "").strip()
         bucket = buckets.get(src)
         if not bucket:
@@ -278,6 +338,7 @@ def match_contexts_for_terms(
                 "context_sources": sources.get(src) or {},
                 "row_id": str(item.get("row_id") or ""),
                 "category": str(item.get("category") or ""),
+                "alias_of": str(item.get("alias_of") or ""),
             }
         )
 
@@ -287,6 +348,6 @@ def match_contexts_for_terms(
         "matched_terms": len(items),
         "total_contexts": total_contexts,
         "scanned_files": scanned_files,
-        "skipped_full": len(targets) - len(buckets),
+        "skipped_full": len(work) - len(buckets),
         "refresh": bool(refresh),
     }

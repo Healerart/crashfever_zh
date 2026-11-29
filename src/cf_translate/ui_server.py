@@ -261,6 +261,9 @@ class ApiHandler(BaseHTTPRequestHandler):
                     page_size=int(query.get("page_size", "100") or 100),
                     diff=query.get("diff", "all") or "all",
                     no_context=str(query.get("no_context", "")).lower() in {"1", "true", "yes"},
+                    has_related=str(query.get("has_related", "")).lower() in {"1", "true", "yes"},
+                    has_referenced=str(query.get("has_referenced", "")).lower() in {"1", "true", "yes"},
+                    has_missing=str(query.get("has_missing", "")).lower() in {"1", "true", "yes"},
                     root=self.root,
                 )
             )
@@ -290,6 +293,9 @@ class ApiHandler(BaseHTTPRequestHandler):
                     sort=str(query.get("sort") or "literal"),
                     desc=str(query.get("desc", "")).lower() in {"1", "true", "yes"},
                     status=str(query.get("status") or ""),
+                    has_related=str(query.get("has_related", "")).lower() in {"1", "true", "yes"},
+                    has_referenced=str(query.get("has_referenced", "")).lower() in {"1", "true", "yes"},
+                    has_missing=str(query.get("has_missing", "")).lower() in {"1", "true", "yes"},
                     root=self.root,
                 )
             )
@@ -413,8 +419,19 @@ class ApiHandler(BaseHTTPRequestHandler):
             # 语境匹配：全量扫描一遍，匹配前先排除语境已满的条目。
             body = self._body()
             refresh = _as_bool(body.get("refresh"), False)
+            # 单条刷新：卡片上的「刷新语境」只重建这一条的语境。
+            target_row_id = str(body.get("row_id") or "").strip()
             rows = store.all_review_rows(self.root)
-            if not refresh:
+            if target_row_id:
+                rows = [
+                    row
+                    for row in rows
+                    if str(row.get("row_id") or "") == target_row_id
+                ]
+                refresh = True
+                if not rows:
+                    raise ApiError(404, f"找不到条目：{target_row_id}")
+            elif not refresh:
                 # 已满 10 条的条目直接排除，不再参与扫描与统计。
                 rows = [
                     row
@@ -441,7 +458,11 @@ class ApiHandler(BaseHTTPRequestHandler):
                 )
             try:
                 matched = contexts.match_contexts_for_terms(
-                    rows, root=self.root, refresh=refresh, progress=_report
+                    rows,
+                    root=self.root,
+                    refresh=refresh,
+                    progress=_report,
+                    vocabulary=store.glossary_names(self.root),
                 )
             finally:
                 with _MATCH_LOCK:
@@ -472,6 +493,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                             "category": entry.get("category") or "",
                             "contexts": entry["contexts"],
                             "context_sources": entry.get("context_sources") or {},
+                            "alias_of": entry.get("alias_of") or "",
                         }
                     )
 
@@ -669,18 +691,6 @@ class ApiHandler(BaseHTTPRequestHandler):
             body = self._body()
             ids = body.get("ids") or body.get("id")
             self._json(store.delete_candidate(ids, self.root))
-            return
-        if path == "/api/staging/merge_alias":
-            body = self._body()
-            self._json(
-                store.merge_alias(
-                    alias_src=str(body.get("alias_src") or ""),
-                    related_character=str(body.get("related_character") or ""),
-                    target=str(body.get("target") or ""),
-                    candidate_id=str(body.get("candidate_id") or ""),
-                    root=self.root,
-                )
-            )
             return
         if path == "/api/staging/publish":
             body = self._body()
