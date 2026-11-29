@@ -47,7 +47,6 @@ from .schema import (
     empty_staging,
     merge_contexts,
     now_iso,
-    normalize_alias,
     normalize_candidate,
     normalize_character,
     normalize_context_sources,
@@ -160,7 +159,7 @@ def _release_manifest(
         {
             "updated_at": now_iso(),
             "character_count": len(characters),
-            "alias_count": sum(len(item.get("aliases") or []) for item in characters),
+            "related_count": sum(1 for item in characters if item.get("related")),
             "term_count": len(terms),
             "mechanism_count": sum(1 for item in terms if item.get("domain") == "机制"),
             "proper_noun_count": sum(1 for item in terms if item.get("domain") == "专名"),
@@ -173,6 +172,16 @@ def _release_manifest(
     return updated
 
 
+def _strip_context_sources(item: dict[str, Any]) -> dict[str, Any]:
+    """正式词库只保留翻译字段：context_sources / aliases 都不落盘。"""
+    clean = dict(item)
+    clean.pop("context_sources", None)
+    clean.pop("aliases", None)
+    clean.pop("alias_count", None)
+    clean.pop("related_count", None)
+    return clean
+
+
 def save_release(
     characters: list[dict[str, Any]],
     terms: list[dict[str, Any]],
@@ -181,6 +190,9 @@ def save_release(
     bump: bool = True,
 ) -> dict[str, Any]:
     base = release_dir(root)
+    # 正式词库只留翻译相关字段：context_sources 是审核期溯源，不落盘。
+    characters = [_strip_context_sources(item) for item in characters]
+    terms = [_strip_context_sources(item) for item in terms]
     _write_json(base / "characters.json", characters)
     _write_json(base / "terms.json", terms)
     _write_json(base / "manifest.json", manifest)
@@ -200,7 +212,7 @@ def release_summary(root: str | Path | None = None) -> dict[str, Any]:
         "notes": manifest.get("notes", ""),
         "last_operation": manifest.get("last_operation", ""),
         "character_count": len(characters),
-        "alias_count": sum(len(item.get("aliases") or []) for item in characters),
+        "related_count": sum(1 for item in characters if item.get("related")),
         "term_count": len(terms),
         "mechanism_count": sum(1 for item in terms if item.get("domain") == "机制"),
         "proper_noun_count": sum(1 for item in terms if item.get("domain") == "专名"),
@@ -218,8 +230,8 @@ def _character_row(item: dict[str, Any]) -> dict[str, Any]:
         "src": clean_text(item.get("canonical")),
         "canonical": clean_text(item.get("canonical")),
         "target": clean_text(item.get("target")),
-        "aliases": item.get("aliases") or [],
-        "alias_count": len(item.get("aliases") or []),
+        "related": item.get("related") or [],
+        "related_count": len(item.get("related") or []),
         "ambiguous": bool(item.get("ambiguous")),
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
         # 翻译备注：前端词库卡片需要回显，且只注入翻译流程。
@@ -242,8 +254,6 @@ def _term_row(item: dict[str, Any]) -> dict[str, Any]:
         "src": clean_text(item.get("src")),
         "target": clean_text(item.get("target")),
         "domain": domain,
-        "aliases": [],
-        "alias_count": 0,
         "ambiguous": bool(item.get("ambiguous")),
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
         # 翻译备注：前端词库卡片需要回显，且只注入翻译流程。
@@ -301,6 +311,73 @@ def _sort_release_rows(
     return list(reversed(ordered)) if desc else ordered
 
 
+def _related_sources(rows: list[dict[str, Any]]) -> set[str]:
+    """被其他条目 related 指到的角色名。
+
+    关联角色可能双向可见：アリス・メビウス 的 related 写了 アリス，
+    筛「被关联角色」时 アリス 也应当出现。
+    """
+    names: set[str] = set()
+    for row in rows:
+        for value in row.get("related") or []:
+            text = clean_text(value)
+            if text:
+                names.add(text)
+    return names
+
+
+def _referenced_by_map(rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """反向索引：某角色被哪些条目在 related 中引用。
+
+    只计算显示用的 ``referenced_by``，不写回词库。
+    """
+    by_src = {
+        clean_text(row.get("src") or row.get("canonical")): row
+        for row in rows
+        if row.get("category") == "角色"
+    }
+    result: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        if row.get("category") != "角色":
+            continue
+        src = clean_text(row.get("src") or row.get("canonical"))
+        target = clean_text(row.get("target"))
+        for name in row.get("related") or []:
+            name = clean_text(name)
+            if name and name in by_src and name != src:
+                result.setdefault(name, []).append({"src": src, "target": target})
+    return result
+
+
+def _decorate_release_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """给词库行补上 ``related`` 的展示信息。
+
+    * ``related_targets``：正向反查，把 related 的 canonical 名解析成中文译名；
+    * ``mounted_aliases``：反向反查，别条 related 指到本行时自动挂到本行展示。
+
+    关系只在展示层计算，不落库、不生成重复行。
+    """
+    rows = [dict(row) for row in rows]
+    target_map = {
+        clean_text(row.get("src") or row.get("canonical")): clean_text(row.get("target"))
+        for row in rows
+        if clean_text(row.get("src") or row.get("canonical"))
+    }
+    referenced_by = _referenced_by_map(rows)
+    for row in rows:
+        related = [clean_text(v) for v in row.get("related") or [] if clean_text(v)]
+        row["related"] = related
+        row["related_targets"] = [
+            {"src": name, "target": target_map.get(name, "")} for name in related
+        ]
+        key = clean_text(row.get("src") or row.get("canonical"))
+        refs = referenced_by.get(key, [])
+        row["referenced_by"] = refs
+        # 兼容旧前端字段名：mounted_aliases 与 referenced_by 同义。
+        row["mounted_aliases"] = refs
+    return rows
+
+
 def list_release_items(
     category: str = "",
     keyword: str = "",
@@ -309,6 +386,9 @@ def list_release_items(
     sort: str = "literal",
     desc: bool = False,
     status: str = "",
+    has_related: bool = False,
+    has_referenced: bool = False,
+    has_missing: bool = False,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
     """翻译词库列表。
@@ -323,7 +403,9 @@ def list_release_items(
     """
     if sort not in {"literal", "target", "status", "category"}:
         raise ValueError(f"不支持的排序方式：{sort}")
-    all_rows = _release_review_rows(root)
+    base_rows = _release_review_rows(root)
+    referenced = _related_sources(base_rows)
+    all_rows = _decorate_release_rows(base_rows)
     # 分类计数必须在筛选之前统计，否则切到「机制」页时「角色」会显示 0。
     category_counts = {
         "角色": sum(1 for row in all_rows if row["category"] == "角色"),
@@ -340,6 +422,26 @@ def list_release_items(
         ]
     if category and category != "全部" and category in CATEGORIES:
         rows = [row for row in rows if row["category"] == category]
+    if has_related:
+        # 只看自身有关联角色的条目；被关联由 has_referenced 单独筛。
+        rows = [row for row in rows if row.get("related")]
+    if has_referenced:
+        # 被别的条目 related 指到的角色。
+        rows = [row for row in rows if clean_text(row.get("src")) in referenced]
+    if has_missing:
+        character_names = {
+            clean_text(row.get("src") or row.get("canonical"))
+            for row in all_rows
+            if row.get("category") == "角色" and not row.get("_edit_deleted")
+        }
+        rows = [
+            row
+            for row in rows
+            if any(
+                clean_text(name) and clean_text(name) not in character_names
+                for name in row.get("related") or []
+            )
+        ]
     needle = clean_text(keyword).casefold()
     if needle:
         rows = [row for row in rows if _row_matches(row, needle)]
@@ -361,11 +463,54 @@ def list_release_items(
         "page_size": page_size,
         "page_count": max(1, (total + page_size - 1) // page_size),
         "counts": category_counts,
+        "related_total": sum(1 for row in all_rows if row.get("related")),
+        "referenced_total": sum(
+            1 for row in all_rows if clean_text(row.get("src")) in referenced
+        ),
+        "missing_total": sum(
+            1
+            for row in all_rows
+            if any(
+                clean_text(name)
+                and clean_text(name) not in {
+                    clean_text(x.get("src") or x.get("canonical"))
+                    for x in all_rows
+                    if x.get("category") == "角色" and not x.get("_edit_deleted")
+                }
+                for name in row.get("related") or []
+            )
+        ),
+        "pending_total": sum(
+            1 for row in all_rows if str(row.get("status") or "approved") != "approved"
+        ),
         "version": str(manifest.get("version") or ""),
         "updated_at": str(manifest.get("updated_at") or ""),
         "notes": str(manifest.get("notes") or ""),
         "revision": current_revision(root),
     }
+
+
+def glossary_names(root: str | Path | None = None) -> set[str]:
+    """全部已知原文（角色本名 + 别称 + 术语），供语境匹配判断覆盖关系。"""
+    release = load_release(root)
+    names: set[str] = set()
+    for item in release["characters"]:
+        canonical = clean_text(item.get("canonical"))
+        if canonical:
+            names.add(canonical)
+        for alias in item.get("aliases") or []:
+            src = clean_text(alias.get("src"))
+            if src:
+                names.add(src)
+    for item in release["terms"]:
+        src = clean_text(item.get("src"))
+        if src:
+            names.add(src)
+    for item in load_staging(root)["candidates"]:
+        src = clean_text(item.get("src"))
+        if src:
+            names.add(src)
+    return names
 
 
 def lookup_release_targets(
@@ -481,49 +626,11 @@ def save_release_character(
             ):
                 raise ValueError(f"角色已存在：{canonical}")
 
-        aliases: list[dict[str, str]] = []
-        raw_aliases = item.get("aliases")
-        if raw_aliases is None:
-            raw_aliases = source_item.get("aliases") or []
-        for raw in raw_aliases:
-            if not isinstance(raw, dict):
-                continue
-            alias_src = clean_text(raw.get("src"))
-            if not alias_src or alias_src == canonical:
-                continue
-            alias = {
-                "src": alias_src,
-                "target": clean_text(raw.get("target")) or target,
-                "translation_note": translation_note_of(raw)
-                or translation_note_of(item)
-                or translation_note_of(source_item),
-            }
-            if alias not in aliases:
-                aliases.append(alias)
-        for raw in item.get("add_aliases") or []:
-            if not isinstance(raw, dict):
-                continue
-            alias_src = clean_text(raw.get("src"))
-            if not alias_src or alias_src == canonical:
-                continue
-            alias = {
-                "src": alias_src,
-                "target": clean_text(raw.get("target")) or target,
-                "translation_note": translation_note_of(raw)
-                or translation_note_of(item)
-                or translation_note_of(source_item),
-            }
-            if alias not in aliases:
-                aliases.append(alias)
-        remove = {clean_text(value) for value in item.get("remove_aliases") or []}
-        if remove:
-            aliases = [alias for alias in aliases if alias["src"] not in remove]
-
         normalized = normalize_character(
             {
                 "canonical": canonical,
                 "target": target,
-                "aliases": aliases,
+                "related": item.get("related", source_item.get("related")),
                 "ambiguous": item.get("ambiguous", source_item.get("ambiguous")),
                 "ambiguous_reason": item.get(
                     "ambiguous_reason", source_item.get("ambiguous_reason")
@@ -534,11 +641,6 @@ def save_release_character(
                 "status": item.get("status", source_item.get("status")),
             }
         )
-        conflicts = _alias_conflicts(
-            [row for row in characters if row is not existing], canonical, normalized["aliases"]
-        )
-        if conflicts:
-            raise ValueError("；".join(dict.fromkeys(conflicts)))
 
         if existing is None:
             characters.append(normalized)
@@ -824,8 +926,11 @@ def _record_history_edit(
     if item.get("status"):
         after["status"] = clean_text(item["status"])
     if category == "角色":
-        after["aliases"] = [
-            alias for alias in item.get("aliases") or [] if isinstance(alias, dict)
+        # related 是关联角色列表：独立条目也要能编辑保存。
+        after["related"] = [
+            clean_text(value)
+            for value in item.get("related") or []
+            if clean_text(value) and clean_text(value) != src
         ]
     else:
         after["domain"] = category
@@ -1114,7 +1219,7 @@ def _same_payload(left: Any, right: Any) -> bool:
         return left == right
     for key, b in right.items():
         # 下划线开头的字段是内部标记（_category / _old_category），不参与内容比较。
-        if key.startswith("_") or key in {"updated_at", "row_id", "seq", "origin", "id", "alias_count"}:
+        if key.startswith("_") or key in {"updated_at", "row_id", "seq", "origin", "id", "related_count"}:
             continue
         a = left.get(key)
         if isinstance(a, list) or isinstance(b, list):
@@ -1173,9 +1278,10 @@ def apply_edits_to_row(
     for field in ("target", "translation_note", "ambiguous", "ambiguous_reason", "status"):
         if field in after:
             merged[field] = after[field]
-    if isinstance(after.get("aliases"), list):
-        merged["aliases"] = after["aliases"]
-        merged["alias_count"] = len(after["aliases"])
+    if isinstance(after.get("related"), list):
+        merged["related"] = [
+            clean_text(value) for value in after["related"] if clean_text(value)
+        ]
     # 改分类：行跟着搬到新分类，供前端显示「角色 → 机制」。
     new_category = clean_text(after.get("_category")) or clean_text(edit.get("category"))
     if new_category and new_category != category:
@@ -1537,7 +1643,7 @@ def merge_alias(
     candidate_id: str = "",
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """把简称 / 候选归并到目标角色本尊的 aliases 下。"""
+    """把关联角色 / 候选归并到目标角色本尊的 aliases 下。"""
     alias_src = clean_text(alias_src)
     canonical = clean_text(related_character)
     if not alias_src or not canonical:
@@ -1661,7 +1767,6 @@ def list_staging(
             "机制": category_counts.get("机制", 0),
             "专名": category_counts.get("专名", 0),
         },
-        "groups": _group_staging(filtered),
         "revision": current_revision(root),
     }
 
@@ -1750,12 +1855,11 @@ def _build_release_review_rows(root: str | Path | None = None) -> list[dict[str,
     rows: list[dict[str, Any]] = []
     for item in release["characters"]:
         row = _character_row(item)
-        # contexts 由 _character_row 带出，这里不能覆盖成空数组。
+        # contexts / related 由 _character_row 带出，不能覆盖成空数组。
         row.update(
             {
                 "id": f"rel::{row['row_id']}",
                 "origin": "history",
-                "related": [],
                 "source_doc": "",
                 "task_id": "",
             }
@@ -1805,6 +1909,9 @@ def _row_matches(row: dict[str, Any], needle: str) -> bool:
             return True
         if needle in str(alias.get("target") or "").casefold():
             return True
+    for name in row.get("related") or []:
+        if needle in str(name or "").casefold():
+            return True
     for context in row.get("contexts") or []:
         if needle in str(context).casefold():
             return True
@@ -1843,6 +1950,9 @@ def list_review_items(
     page_size: int = 100,
     diff: str = "all",
     no_context: bool = False,
+    has_related: bool = False,
+    has_referenced: bool = False,
+    has_missing: bool = False,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
     """提炼审定统一视图：历史词库（release）+ 新提炼（staging）。
@@ -1854,7 +1964,8 @@ def list_review_items(
         raise ValueError(f"不支持的排序方式：{sort}")
     staging_items = load_staging(root)["candidates"]
     # 审定列表要显示「待删除」条目，让用户看得见也撤得回。
-    rows = all_review_rows(root, include_deleted=True)
+    # 统一装饰 related_targets / referenced_by，卡片才能显示正向与反向关系。
+    rows = _decorate_release_rows(all_review_rows(root, include_deleted=True))
 
     needle = clean_text(keyword).casefold()
     # 变更筛选必须在后端做：只过滤当前页会漏掉排在后面的改动。
@@ -1869,12 +1980,35 @@ def list_review_items(
     # 无语境：词条没抓到任何原文语境，多半是提炼时虚构或从别处抄来的，
     # 复核时需要优先看这些条目是否真的存在于原文。
     no_context_count = 0
+    related_count = 0
+    referenced_count = 0
+    missing_related_count = 0
+    referenced = _related_sources(rows)
+    character_names = {
+        clean_text(row.get("src") or row.get("canonical"))
+        for row in rows
+        if row.get("category") == "角色" and not row.get("_edit_deleted")
+    }
+    def _missing_related(row: dict[str, Any]) -> bool:
+        return any(
+            clean_text(name) and clean_text(name) not in character_names
+            for name in row.get("related") or []
+        )
     for row in rows:
         status_counts[str(row.get("status") or "")] += 1
         category_counts[str(row.get("category") or "")] += 1
         origin_counts[str(row.get("origin") or "")] += 1
         if not (row.get("contexts") or []):
             no_context_count += 1
+        # 关联角色：只看自身 related 非空的条目。
+        if row.get("related"):
+            related_count += 1
+        # 被角色关联：被别的条目 related 指到。
+        if clean_text(row.get("src")) in referenced:
+            referenced_count += 1
+        # 无角色档案：related 里有找不到角色条目的名字。
+        if _missing_related(row):
+            missing_related_count += 1
         if row.get("_edit_deleted"):
             diff_counts["deleted"] += 1
         elif row.get("_is_new"):
@@ -1890,6 +2024,12 @@ def list_review_items(
         and (not origin or row.get("origin") == origin)
         and _match_diff(row, diff)
         and (not no_context or not (row.get("contexts") or []))
+        and (not has_related or bool(row.get("related")))
+        and (
+            not has_referenced
+            or clean_text(row.get("src")) in referenced
+        )
+        and (not has_missing or _missing_related(row))
         and (not needle or _row_matches(row, needle))
     ]
 
@@ -1906,11 +2046,12 @@ def list_review_items(
     page_size = min(500, max(1, int(page_size or 100)))
     total = len(filtered)
     start = (page - 1) * page_size
+    page_rows = filtered[start : start + page_size]
     return {
         "ok": True,
         "sort": sort,
         "desc": bool(desc),
-        "items": filtered[start : start + page_size],
+        "items": page_rows,
         "total": len(rows),
         "filtered": total,
         "page": page,
@@ -1922,6 +2063,9 @@ def list_review_items(
             "approved": status_counts.get("approved", 0),
             "ignored": status_counts.get("ignored", 0),
             "no_context": no_context_count,
+            "has_related": related_count,
+            "has_referenced": referenced_count,
+            "has_missing": missing_related_count,
         },
         "staging_counts": {
             "pending": staging_status.get("pending", 0),
@@ -1941,34 +2085,8 @@ def list_review_items(
             "机制": category_counts.get("机制", 0),
             "专名": category_counts.get("专名", 0),
         },
-        "groups": _group_staging([row for row in filtered if row.get("origin") == "staging"]),
         "revision": current_revision(root),
     }
-
-
-def _group_staging(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    buckets: dict[str, dict[str, Any]] = {}
-    for item in items:
-        category = str(item.get("category") or "")
-        if category == "角色":
-            related = item.get("related") or []
-            key = f"char::{related[0] if related else item.get('src')}"
-            label = str(related[0]) if related else str(item.get("src") or "")
-        else:
-            key = f"term::{category}"
-            label = f"{category}词"
-        bucket = buckets.setdefault(
-            key, {"key": key, "label": label, "category": category, "items": []}
-        )
-        bucket["items"].append(item)
-    groups = list(buckets.values())
-    for group in groups:
-        group["count"] = len(group["items"])
-        group["pending_count"] = sum(
-            1 for item in group["items"] if item.get("status") == "pending"
-        )
-    groups.sort(key=lambda group: (-group["pending_count"], group["label"]))
-    return groups
 
 
 def _bump_version(version: str, bump: str) -> str:
@@ -2053,6 +2171,7 @@ def _apply_pending_edits(
                         "canonical": src,
                         "target": clean_text(after.get("target")),
                         "aliases": after.get("aliases") or [],
+                        "related": after.get("related") or [],
                         "ambiguous": after.get("ambiguous"),
                         "ambiguous_reason": after.get("ambiguous_reason"),
                         "translation_note": clean_text(after.get("translation_note")),
@@ -2098,6 +2217,7 @@ def _apply_pending_edits(
                         "canonical": src,
                         "target": clean_text(after.get("target")),
                         "aliases": after.get("aliases") or [],
+                        "related": after.get("related") or [],
                         "ambiguous": after.get("ambiguous"),
                         "ambiguous_reason": after.get("ambiguous_reason"),
                         "translation_note": clean_text(after.get("translation_note")),
@@ -2124,7 +2244,10 @@ def _apply_pending_edits(
 
         old_snapshot = {
             key: existing.get(key)
-            for key in ("target", "translation_note", "ambiguous", "ambiguous_reason", "status", "aliases")
+            for key in (
+                "target", "translation_note", "ambiguous", "ambiguous_reason",
+                "status", "aliases", "related",
+            )
             if key in existing
         }
         changed_fields: list[dict[str, Any]] = []
@@ -2163,6 +2286,14 @@ def _apply_pending_edits(
                 }
             )
             existing["aliases"] = after["aliases"]
+        if category == "角色" and isinstance(after.get("related"), list):
+            old_related = [clean_text(v) for v in existing.get("related") or [] if clean_text(v)]
+            new_related = [clean_text(v) for v in after["related"] if clean_text(v)]
+            if new_related != old_related:
+                existing["related"] = new_related
+                changed_fields.append(
+                    {"field": "related", "old": old_related, "new": new_related}
+                )
         if changed_fields:
             diff["updated"].append(
                 {
@@ -2247,10 +2378,9 @@ def _merge_approved_into_release(
                 for value in item.get("related") or []
                 if clean_text(value) and clean_text(value) != src
             ]
-            if related:
-                alias_items.append(item)
-            else:
-                canonical_items.append(item)
+            # related 只是关联角色列表，不决定条目身份。
+            # 所有角色都是独立条目，绝不因 related 非空就并入 aliases。
+            canonical_items.append(item)
 
         for item in canonical_items:
             src = clean_text(item.get("src"))
@@ -2264,6 +2394,7 @@ def _merge_approved_into_release(
                         "canonical": src,
                         "target": target,
                         "aliases": [],
+                        "related": item.get("related"),
                         "ambiguous": item.get("ambiguous"),
                         "ambiguous_reason": item.get("ambiguous_reason"),
                         "translation_note": translation_note_of(item),
@@ -2368,13 +2499,15 @@ def _merge_approved_into_release(
             if src in char_index:
                 skipped.append({"src": src, "reason": "别称与角色本名冲突", "id": str(item.get("id"))})
                 continue
-            aliases.append(
-                {
-                    "src": src,
-                    "target": target,
-                    "translation_note": translation_note_of(item),
-                }
-            )
+            alias_entry: dict[str, Any] = {
+                "src": src,
+                "target": target,
+                "translation_note": translation_note_of(item),
+            }
+            # 完整的关联角色：第一个是归并父级，其余是同一名字牵涉到的角色
+            if related:
+                alias_entry["related"] = related
+            aliases.append(alias_entry)
             alias_owner[src] = canonical
             added_aliases += 1
             merged_ids.add(str(item.get("id")))
@@ -2584,7 +2717,7 @@ def _merge_approved_into_release(
             + len(term_updates)
         ),
         "character_count": len(characters),
-        "alias_count": sum(len(item.get("aliases") or []) for item in characters),
+        "related_count": sum(1 for item in characters if item.get("related")),
         "term_count": len(terms),
         "revision": current_revision(root),
         "manifest": manifest,
@@ -3495,6 +3628,46 @@ def apply_contexts(
             src = clean_text(entry.get("src"))
             if not src:
                 continue
+            # 关联角色的语境写回父级 aliases，而不是当成独立角色查
+            alias_of = clean_text(entry.get("alias_of"))
+            if alias_of:
+                parent = char_index.get(alias_of)
+                if parent is None:
+                    continue
+                key = _edit_key("角色", alias_of)
+                existing = edits.get(key)
+                current = dict(existing.get("after") or parent)
+                aliases = [dict(a) for a in current.get("aliases") or []]
+                alias_ctx = normalize_contexts(entry.get("contexts"))
+                alias_src_map = normalize_context_sources(
+                    entry.get("context_sources"), alias_ctx
+                )
+                touched = False
+                for alias in aliases:
+                    if clean_text(alias.get("src")) != src:
+                        continue
+                    if normalize_contexts(alias.get("contexts")) == alias_ctx:
+                        continue
+                    alias["contexts"] = alias_ctx
+                    alias["context_sources"] = alias_src_map
+                    touched = True
+                if not touched:
+                    continue
+                current["aliases"] = aliases
+                if existing:
+                    existing["after"] = current
+                    existing["changed_at"] = now_iso()
+                else:
+                    edits[key] = {
+                        "category": "角色",
+                        "src": alias_of,
+                        "action": "update",
+                        "before": dict(parent),
+                        "after": current,
+                        "changed_at": now_iso(),
+                    }
+                updated += 1
+                continue
             contexts = normalize_contexts(entry.get("contexts"))
             if not contexts:
                 continue
@@ -3517,13 +3690,9 @@ def apply_contexts(
             sources = normalize_context_sources(
                 entry.get("context_sources"), contexts
             )
-            if (
-                normalize_contexts(target.get("contexts")) == contexts
-                and normalize_context_sources(
-                    target.get("context_sources"), target.get("contexts")
-                )
-                == sources
-            ):
+            # 正式词库不存 context_sources，比对只看 contexts，
+            # 否则每次刷新都会因为溯源差异生成一条空改动。
+            if normalize_contexts(target.get("contexts")) == contexts:
                 continue
 
             # before 取词库当前值；已有改动时沿用最初基线（record_edit 内部处理）。
@@ -3618,8 +3787,6 @@ def _build_staging_review_rows(root: str | Path | None = None) -> list[dict[str,
         row = dict(item)
         row["origin"] = "staging"
         row.setdefault("canonical", clean_text(item.get("src")))
-        row.setdefault("aliases", [])
-        row.setdefault("alias_count", 0)
         row.setdefault("source_doc", "")
         row.setdefault("task_id", "")
         category = clean_text(item.get("category"))
@@ -3831,7 +3998,7 @@ def data_counts(root: str | Path | None = None) -> dict[str, Any]:
         "release": {
             "version": release["manifest"].get("version", "1.0.0"),
             "character_count": len(characters),
-            "alias_count": sum(len(item.get("aliases") or []) for item in characters),
+            "related_count": sum(1 for item in characters if item.get("related")),
             "term_count": len(terms),
             "mechanism_count": sum(1 for item in terms if item.get("domain") == "机制"),
             "proper_noun_count": sum(1 for item in terms if item.get("domain") == "专名"),

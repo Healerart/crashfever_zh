@@ -37,6 +37,7 @@ from .schema import (
     as_string_list,
     clean_text,
     normalize_ambiguous,
+    normalize_target_dots,
     translation_note_of,
 )
 
@@ -275,7 +276,9 @@ def _alias_entries(raw: Any, default_target: str = "") -> list[dict[str, str]]:
             entries.append(
                 {
                     "src": src,
-                    "target": clean_text(item.get("target") or item.get("tgt")) or default_target,
+                    "target": normalize_target_dots(
+                        item.get("target") or item.get("tgt")
+                    ) or default_target,
                 }
             )
         else:
@@ -341,7 +344,7 @@ def _context_entries(raw: Any) -> list[str]:
 
 def _record(row: dict[str, Any], hint: str, default_category: str) -> dict[str, Any]:
     src = _cell(row, "src")
-    target = _cell(row, "target")
+    target = normalize_target_dots(_cell(row, "target"))
     raw_category = _cell(row, "category") or row.get("category") or row.get("domain")
     category = coerce_category(raw_category, default_category)
     if hint in {"character", "alias"}:
@@ -516,7 +519,6 @@ def _overwrite_character(existing: dict[str, Any], record: dict[str, Any]) -> di
         known[alias["src"]] = {
             "src": alias["src"],
             "target": alias["target"] or record["target"] or canonical,
-            "kind": alias["kind"] or "简称",
             "translation_note": translation_note_of(alias),
         }
     return {

@@ -2,7 +2,7 @@
 
 三类词条：
 
-* ``角色`` —— ``data/release/characters.json`` 的 canonical + aliases；
+* ``角色`` —— ``data/release/characters.json`` 的 canonical + related；
 * ``机制`` / ``专名`` —— ``data/release/terms.json``，``domain`` 只允许这两值。
 
 ``ambiguous`` / ``ambiguous_reason`` 与分类正交：非多义词一律清空
@@ -160,40 +160,58 @@ def translation_note_of(item: dict[str, Any] | None) -> str:
     return ""
 
 
-def normalize_alias(item: dict[str, Any]) -> dict[str, str]:
-    return {
-        "src": clean_text(item.get("src") or item.get("source")),
-        "target": clean_text(item.get("target") or item.get("tgt") or item.get("translation")),
-        "translation_note": translation_note_of(item),
-    }
+# 译文里的中点统一成中文间隔号 U+00B7；原文一律不动（匹配严格区分全半角）。
+_TARGET_MIDDLE_DOTS = {
+    "\u30fb": "\u00b7",  # ・ 片假名中点（全角）
+    "\uff65": "\u00b7",  # ･ 半角中点
+    "\u2027": "\u00b7",  # ‧ 连字号点
+}
 
 
-def _clean_aliases(
-    raw_aliases: Any,
-    canonical: str,
-    default_target: str,
-) -> list[dict[str, str]]:
-    aliases: list[dict[str, str]] = []
-    if not isinstance(raw_aliases, list):
-        return aliases
-    for raw in raw_aliases:
-        if not isinstance(raw, dict):
-            continue
-        alias = normalize_alias(raw)
-        if not alias["src"] or alias["src"] == canonical:
-            continue
-        if not alias["target"]:
-            alias["target"] = default_target or canonical
-        if alias not in aliases:
-            aliases.append(alias)
-    return aliases
+def normalize_target_dots(value: Any) -> str:
+    """把译名中的中点归一为 U+00B7（间隔号）。
+
+    日文姓名常用 ``・``（U+30FB）分隔，中文排版应使用间隔号 ``·``。
+    只在**译文**上归一：原文若被改写会导致全半角匹配失效。
+    """
+    text = clean_text(value)
+    for wrong, right in _TARGET_MIDDLE_DOTS.items():
+        text = text.replace(wrong, right)
+    return text
 
 
 def normalize_ambiguous(item: dict[str, Any]) -> tuple[bool, str]:
-    """多义标记与消歧说明正交：非多义词强制清空说明。"""
+    """多义标记只认显式标记，不因为填了说明就把词条判成多义。
+
+    原先 ``or bool(reason)`` 会把任何写进消歧列的文字都晋升为多义：
+    AI 提交时若把句式规范、译名说明这类备注写进 ``ambiguous_reason``
+    （提示词里它是唯一的说明槽位），词条就被标成多义，备注反而空了。
+
+    现在只按 ``ambiguous`` 字段判定；说明的归属交给 ``_split_note``，
+    不属于多义的说明会落到 ``translation_note``，不会丢。
+    """
     reason = clean_text(item.get("ambiguous_reason") or item.get("disambiguation"))
-    ambiguous = as_bool(item.get("ambiguous")) or bool(reason)
-    return ambiguous, (reason if ambiguous else "")
+    ambiguous = as_bool(item.get("ambiguous"))
+    return ambiguous, reason
+
+
+def _split_note(
+    item: dict[str, Any],
+    ambiguous: bool,
+    reason: str,
+) -> tuple[str, str]:
+    """把「消歧说明」按是否多义拆到两个字段。
+
+    多义：说明留在 ``ambiguous_reason``，供按语境取不同译名时查。
+    非多义：说明本质是给翻译看的提示，落到 ``translation_note``；
+    已有备注时不覆盖，避免盖掉人工写过的那条。
+    """
+    note = translation_note_of(item)
+    if ambiguous:
+        return reason, note
+    if reason and not note:
+        note = reason
+    return "", note
 
 
 def _normalize_release_status(item: dict[str, Any]) -> str:
@@ -218,13 +236,19 @@ def normalize_character(item: dict[str, Any]) -> dict[str, Any]:
     )
     target = clean_text(item.get("target") or item.get("tgt") or item.get("translation"))
     ambiguous, reason = normalize_ambiguous(item)
+    reason, note = _split_note(item, ambiguous, reason)
+    related = [
+        clean_text(value)
+        for value in item.get("related") or []
+        if clean_text(value) and clean_text(value) != canonical
+    ]
     return {
         "canonical": canonical,
-        "target": target or canonical,
-        "aliases": _clean_aliases(item.get("aliases"), canonical, target or canonical),
+        "target": normalize_target_dots(target) or canonical,
+        "related": related,
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
-        "translation_note": translation_note_of(item),
+        "translation_note": note,
         "contexts": normalize_contexts(item.get("contexts")),
         "context_sources": normalize_context_sources(
             item.get("context_sources"), item.get("contexts")
@@ -241,17 +265,18 @@ def normalize_term(item: dict[str, Any]) -> dict[str, Any]:
         )
     domain = raw_domain or "机制"
     ambiguous, reason = normalize_ambiguous(item)
+    reason, note = _split_note(item, ambiguous, reason)
     return {
         "src": clean_text(
             item.get("src") or item.get("source") or item.get("canonical")
         ),
-        "target": clean_text(
+        "target": normalize_target_dots(
             item.get("target") or item.get("tgt") or item.get("translation")
         ),
         "domain": domain,
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
-        "translation_note": translation_note_of(item),
+        "translation_note": note,
         "contexts": normalize_contexts(item.get("contexts")),
         "context_sources": normalize_context_sources(
             item.get("context_sources"), item.get("contexts")
@@ -297,6 +322,7 @@ def normalize_candidate(
         status = "pending"
     created_at = clean_text(item.get("created_at")) or now_iso()
     ambiguous, reason = normalize_ambiguous(item)
+    reason, note = _split_note(item, ambiguous, reason)
     return {
         "id": clean_text(item.get("id")) or stable_id("cand", category, src),
         "category": category,
@@ -305,7 +331,7 @@ def normalize_candidate(
         "related": related,
         "ambiguous": ambiguous,
         "ambiguous_reason": reason,
-        "translation_note": translation_note_of(item),
+        "translation_note": note,
         "contexts": as_string_list(item.get("contexts") or item.get("context")),
         "source_doc": clean_text(item.get("source_doc")) or clean_text(doc_name),
         "task_id": clean_text(item.get("task_id")) or clean_text(task_id),
@@ -393,7 +419,7 @@ def empty_manifest(version: str = "1.0.0") -> dict[str, Any]:
         "version": version,
         "updated_at": now_iso(),
         "character_count": 0,
-        "alias_count": 0,
+        "related_count": 0,
         "term_count": 0,
         "mechanism_count": 0,
         "proper_noun_count": 0,
@@ -431,23 +457,6 @@ def validate_character(item: dict[str, Any]) -> list[str]:
         errors.append("canonical 不能为空")
     if not clean_text(item.get("target")):
         errors.append("target 不能为空")
-    aliases = item.get("aliases")
-    if not isinstance(aliases, list):
-        errors.append("aliases 必须是数组")
-        aliases = []
-    seen: set[str] = set()
-    for alias in aliases:
-        if not isinstance(alias, dict):
-            errors.append("alias 必须是对象")
-            continue
-        alias_src = clean_text(alias.get("src"))
-        if not alias_src:
-            errors.append("alias.src 不能为空")
-        if alias_src == canonical:
-            errors.append("aliases 不得包含 canonical 自指")
-        if alias_src in seen:
-            errors.append(f"alias 重复：{alias_src}")
-        seen.add(alias_src)
     if as_bool(item.get("ambiguous")) and not clean_text(item.get("ambiguous_reason")):
         errors.append("多义角色必须提供 ambiguous_reason")
     if not as_bool(item.get("ambiguous")) and clean_text(item.get("ambiguous_reason")):
@@ -493,18 +502,12 @@ def validate_release(
 ) -> list[str]:
     errors: list[str] = []
     seen_characters: set[str] = set()
-    seen_aliases: set[str] = set()
     for character in characters:
         errors.extend(validate_character(character))
         canonical = clean_text(character.get("canonical"))
         if canonical in seen_characters:
             errors.append(f"角色重复：{canonical}")
         seen_characters.add(canonical)
-        for alias in character.get("aliases") or []:
-            alias_src = clean_text(alias.get("src"))
-            if alias_src in seen_aliases:
-                errors.append(f"别称跨角色重复：{alias_src}")
-            seen_aliases.add(alias_src)
     seen_terms: set[str] = set()
     for term in terms:
         errors.extend(validate_term(term))
