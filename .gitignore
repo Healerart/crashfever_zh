@@ -34,6 +34,8 @@ data/staging/*
 # 任务状态机 / 运行时 / 剧情档案缓存：本地可重建
 data/tasks/*
 !data/tasks/.gitkeep
+# 去重时移出的重复任务备份（只在本机保留）
+data/tasks_duplicates/
 data/runtime/*
 !data/runtime/.gitkeep
 data/profiles/*
