@@ -260,6 +260,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     page=int(query.get("page", "1") or 1),
                     page_size=int(query.get("page_size", "100") or 100),
                     diff=query.get("diff", "all") or "all",
+                    no_context=str(query.get("no_context", "")).lower() in {"1", "true", "yes"},
                     root=self.root,
                 )
             )

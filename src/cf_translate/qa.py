@@ -1,6 +1,6 @@
 """确定性翻译 QA 校验（不调用任何模型）。
 
-覆盖：术语漏译、连接符 ``+`` / ``/`` / ``&``、尺寸 ``(大)/(特大)/(超大)``、
+覆盖：术语漏译、连接符 ``+`` / ``-``、尺寸 ``(大)/(特大)/(超大)``、
 数字 / 百分比 / 占位符变量、凭空添加的第一人称。
 """
 
@@ -19,7 +19,10 @@ _PLACEHOLDER_RE = re.compile(
 )
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?%?")
 _SIZE_RE = re.compile(r"[（(](特大|超大|大|中|小)[）)]")
-_CONNECTOR_RE = re.compile(r"[+&/]")
+# 只校验 + 与 -：& 与 / 在中文里常被「、」「・」或「和」替代，强行要求原样保留
+# 会产出「红&绿」这类生硬写法；横线另有全角/减号等写法，归一化后统一按 - 计。
+_CONNECTOR_RE = re.compile(r"[+\-−－‐]")
+_CONNECTOR_CANON = {"−": "-", "－": "-", "‐": "-"}
 # 译文里残留的日文：平假名是语法成分，中日文里出现必属未翻译；
 # 片假名可能是「术语表未收录的专有名词按原文保留」，只给软告警。
 _HIRAGANA_RE = re.compile(r"[\u3041-\u309F]+")
@@ -77,10 +80,14 @@ def check_translation(
     source_masked = _masked(source)
     translation_masked = _masked(translation)
 
-    # 2) 连接符：+、&、/ 不允许缺失。
-    source_connectors = Counter(_CONNECTOR_RE.findall(source_masked))
-    translation_connectors = Counter(_CONNECTOR_RE.findall(translation_masked))
-    for connector in ("+", "&", "/"):
+    # 2) 连接符：+ 与 - 不允许缺失（& / 不校验，见 _CONNECTOR_RE 注释）。
+    source_connectors = Counter(
+        _CONNECTOR_CANON.get(ch, ch) for ch in _CONNECTOR_RE.findall(source_masked)
+    )
+    translation_connectors = Counter(
+        _CONNECTOR_CANON.get(ch, ch) for ch in _CONNECTOR_RE.findall(translation_masked)
+    )
+    for connector in ("+", "-"):
         missing = source_connectors[connector] - translation_connectors[connector]
         if missing > 0:
             warnings.append(

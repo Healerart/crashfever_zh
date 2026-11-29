@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
-  "updated_at": "2026-11-29T17:21:36+08:00",
+  "updated_at": "2026-11-29T21:08:54+08:00",
   "character_count": 1787,
   "alias_count": 0,
-  "term_count": 234,
-  "notes": "并入：新增角色 2、别名 0、术语 5",
-  "last_operation": "语境匹配：1988 条",
-  "mechanism_count": 206,
+  "term_count": 230,
+  "notes": "并入：新增角色 0、别名 0、术语 1",
+  "last_operation": "语境匹配：728 条",
+  "mechanism_count": 202,
   "proper_noun_count": 28
 }

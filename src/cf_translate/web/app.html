@@ -140,6 +140,7 @@ code,.mono{font-family:var(--mono)}
 /* 全部输入栏默认展开自动换行、绝不出现滚动条（高度由 JS autoSizeTextarea 撑满真实内容）。 */
 .textarea,.prompt-editor,.tgt-input,.trans-note-textarea,.amb-reason,.sg-textarea,#termPaste{
   white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow:hidden;resize:none;
+  max-width:100%;box-sizing:border-box;
 }
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .field>span{font-size:10.5px;color:var(--muted);letter-spacing:.3px}
@@ -293,6 +294,9 @@ code,.mono{font-family:var(--mono)}
 .group-head .g-name{font-size:12.5px;font-weight:600;color:#e2e9f7}
 .group-head .g-count{font-family:var(--mono);font-size:10px;color:var(--faint)}
 .term-card{
+  /* min-width:0：网格列是 minmax(0,1fr)，卡片默认 min-width:auto 会被
+     长文本（textarea 的固有宽度）撑破列宽，导致整卡溢出、标签被挤扁。 */
+  min-width:0;
   display:flex;flex-direction:column;gap:10px;padding:12px;position:relative;
   background:linear-gradient(180deg,rgba(26,32,45,.92),rgba(21,27,40,.96));
   border:1px solid var(--line);border-radius:12px;
@@ -496,6 +500,7 @@ code,.mono{font-family:var(--mono)}
 .fold-caret.open{transform:rotate(90deg)}
 .fold-count{font-size:10px;padding:1px 6px;border-radius:5px;background:rgba(129,140,248,.16);color:#a5b4fc;font-family:var(--mono)}
 .fold-hint{font-size:10px;color:var(--faint)}
+.seg-btn.warn-toggle.on{background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.45);color:#fde68a}
 .ro-field{padding:7px 10px;border-radius:8px;border:1px dashed rgba(148,163,184,.25);background:rgba(255,255,255,.02);color:var(--muted);font-size:11.5px}
 .unit-list{display:flex;flex-direction:column;gap:8px}
 .group-head-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 2px 6px;padding-bottom:6px;border-bottom:1px solid rgba(148,163,184,.1)}
@@ -742,8 +747,11 @@ code,.mono{font-family:var(--mono)}
 
 .field.chg .name-input,.trans-note-box.chg .textarea,.amb-box.chg .textarea{
   border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.05)}
+/* 改动前的旧值可能很长（备注常常上百字），必须允许换行。
+   原先 nowrap 会把同一行的标签挤成一字一行的竖排，并撑破卡片宽度。 */
 .chg-old{font-style:normal;font-size:9.5px;color:#fcd34d;opacity:.85;margin-left:6px;
-  padding:0 4px;border-radius:3px;background:rgba(251,191,36,.1);white-space:nowrap}
+  padding:0 4px;border-radius:3px;background:rgba(251,191,36,.1);
+  white-space:normal;overflow-wrap:anywhere;word-break:break-word;min-width:0}
 /* 只读视图 */
 .ro-value{padding:5px 8px;font-size:12.5px;color:#e2e8f4;line-height:1.7;
   background:rgba(148,163,184,.05);border:1px solid rgba(148,163,184,.12);border-radius:7px}
@@ -858,10 +866,12 @@ code,.mono{font-family:var(--mono)}
 .api-json{margin:4px 0 0;max-height:280px;overflow:auto;background:#080c14;border:1px solid rgba(148,163,184,.16);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:10px;line-height:1.55;color:#b9c8dd;white-space:pre-wrap;word-break:break-word}
 
 /* ---------- translation note（专供翻译流程看） ---------- */
-.trans-note-box{border-left:3px solid rgba(34,211,238,.65);background:linear-gradient(90deg,rgba(34,211,238,.09),rgba(129,140,248,.03));border-radius:0 9px 9px 0;padding:8px 10px}
-.trans-note-box .f-label{color:#7dd3fc;display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.trans-note-box{border-left:3px solid rgba(34,211,238,.65);background:linear-gradient(90deg,rgba(34,211,238,.09),rgba(129,140,248,.03));border-radius:0 9px 9px 0;padding:8px 10px;min-width:0;max-width:100%;box-sizing:border-box}
+.trans-note-box .f-label{color:#7dd3fc;display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 6px;margin-bottom:5px;min-width:0}
+.trans-note-box .f-label>em:first-of-type{flex:0 0 auto}
 .trans-note-box .f-label em{font-style:normal;font-size:9px;padding:1px 6px;border-radius:99px;border:1px solid rgba(34,211,238,.4);background:rgba(34,211,238,.12);color:#a5f3fc;letter-spacing:0}
-.trans-note-textarea{font-size:11.5px;min-height:58px;border-color:rgba(34,211,238,.28);background:rgba(8,17,26,.72)}
+.trans-note-textarea{font-size:11.5px;min-height:58px;border-color:rgba(34,211,238,.28);background:rgba(8,17,26,.72);
+  width:100%;max-width:100%;box-sizing:border-box;min-width:0;line-height:1.75}
 .trans-note-textarea:focus{border-color:rgba(34,211,238,.6);box-shadow:0 0 0 3px rgba(34,211,238,.12)}
 .trans-note-hidden{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:5px 8px;border:1px dashed rgba(34,211,238,.3);border-radius:8px;color:#7dd3fc;background:rgba(34,211,238,.04);font-size:10.5px;cursor:pointer}
 .trans-note-hidden:hover{background:rgba(34,211,238,.09);border-color:rgba(34,211,238,.5)}
@@ -1069,6 +1079,9 @@ code,.mono{font-family:var(--mono)}
             <button class="seg-btn" type="button" data-act="st-status" data-value="pending">待确认 <b id="stN-pending">0</b></button>
             <button class="seg-btn" type="button" data-act="st-status" data-value="approved">已确认 <b id="stN-approved">0</b></button>
             <button class="seg-btn" type="button" data-act="st-status" data-value="ignored">已忽略 <b id="stN-ignored">0</b></button>
+            <!-- 无语境是独立开关：词条状态与有没有语境是两回事，不能做成单选 -->
+            <button class="seg-btn warn-toggle" type="button" data-act="st-nocontext"
+              title="只看没有抓到原文语境的条目，这类词条多半不是原文里真实出现的">🚫 无语境 <b id="stN-nocontext">0</b></button>
           </div>
           <span class="rf-divider"></span>
           <span class="rf-label">来源</span>
@@ -1080,7 +1093,8 @@ code,.mono{font-family:var(--mono)}
           <span class="rf-divider"></span>
           <span class="rf-label">变更</span>
           <div class="seg-switch" id="stDiffSeg" role="group" aria-label="变更筛选">
-            <button class="seg-btn" type="button" data-act="st-diff" data-value="all">全部</button>
+            <button class="seg-btn" type="button" data-act="st-diff" data-value="any"
+              title="只看有变更的条目（修改 + 新增 + 删除），与词库一致的不显示">全部 <b id="stD-any">0</b></button>
             <button class="seg-btn" type="button" data-act="st-diff" data-value="changed">变更 <b id="stD-changed">0</b></button>
             <button class="seg-btn" type="button" data-act="st-diff" data-value="added">新增 <b id="stD-added">0</b></button>
             <button class="seg-btn" type="button" data-act="st-diff" data-value="deleted">删除 <b id="stD-deleted">0</b></button>
@@ -1721,7 +1735,7 @@ const S = {
   qSel: { extract: new Set(), translate: new Set() },
   staging: null,
   releaseTargets: {},
-  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', desc: false, keyword: '', group: false, page: 1, pageSize: 100, diff: 'all' },
+  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', desc: false, keyword: '', group: false, page: 1, pageSize: 100, diff: 'all', noContext: false },
   stBusy: false,
   seeds: new Map(),
   cards: new Map(),
@@ -3504,6 +3518,8 @@ async function loadStaging() {
   if (f.keyword) qs.set('keyword', f.keyword);
   // 变更筛选交给后端：前端只筛当前页会漏掉排在后面的改动。
   if (f.diff && f.diff !== 'all') qs.set('diff', f.diff);
+  // 默认空串 = 不限；'any' = 只看有变更的。
+  if (f.noContext) qs.set('no_context', '1');
   qs.set('sort', f.sort || 'extract');
   if (f.desc) qs.set('desc', '1');
   qs.set('page', String(f.page || 1));
@@ -3556,21 +3572,29 @@ function renderReviewFilterState(d) {
   $$('#stStatusSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.value === (f.status || 'all')));
   $$('#stOriginSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.value === (f.origin || 'all')));
   $$('#stCatSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.value === (f.category || 'all')));
+  $$('#stStatusSeg .seg-btn[data-act="st-nocontext"]').forEach((b) => b.classList.toggle('on', !!f.noContext));
+  setN('stN-nocontext', counts.no_context);
   // 改动数：当前页里带改动标记的条目数。
   // 全库统计，不受当前页限制。
   const dc = d.diff_counts || {};
+  setN('stD-any', (dc.changed || 0) + (dc.added || 0) + (dc.deleted || 0));
   setN('stD-changed', dc.changed);
   setN('stD-added', dc.added);
   setN('stD-deleted', dc.deleted);
-  $$('#stDiffSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.value === (f.diff || 'all')));
+  // 默认不筛选时四个按钮都不高亮：此时的「全部」指「任何变更」，不是「全部条目」。
+  $$('#stDiffSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.value === (f.diff || '')));
   paintSortSeg('#stSortSeg', f.sort || 'extract', !!f.desc);
 
   const chips = [];
   if (f.status && f.status !== 'all') {
     chips.push({ label: '状态：' + ({ pending: '待确认', approved: '已确认', ignored: '已忽略' })[f.status], key: 'status' });
   }
+  if (f.noContext) {
+    chips.push({ label: '只看无语境', key: 'noContext' });
+  }
   if (f.diff && f.diff !== 'all') {
-    chips.push({ label: '只看改动', key: 'diff' });
+    const diffLabel = { any: '只看有变更', changed: '只看修改', added: '只看新增', deleted: '只看删除' };
+    chips.push({ label: diffLabel[f.diff] || '只看改动', key: 'diff' });
   }
   if (f.origin && f.origin !== 'all') {
     chips.push({ label: '来源：' + ({ history: '历史词库', staging: '新提炼' })[f.origin], key: 'origin' });
@@ -6116,6 +6140,11 @@ function bindEvents() {
         S.stFilter.page = Math.max(1, S.stFilter.page + Number(btn.dataset.dir || 0));
         loadStaging();
         break;
+      case 'st-nocontext':
+        S.stFilter.noContext = !S.stFilter.noContext;
+        S.stFilter.page = 1;
+        loadStaging();
+        break;
       case 'st-status':
         S.stFilter.status = btn.dataset.value || 'all';
         S.stFilter.page = 1;
@@ -6126,12 +6155,15 @@ function bindEvents() {
         S.stFilter.page = 1;
         loadStaging();
         break;
-      case 'st-diff':
+      case 'st-diff': {
         // 变更筛选走后端：前端按页过滤会漏掉排在后面的改动。
-        S.stFilter.diff = btn.dataset.value || 'all';
+        // 再点一次当前项 = 取消筛选，回到「不限变更」。
+        const want = btn.dataset.value || '';
+        S.stFilter.diff = S.stFilter.diff === want ? '' : want;
         S.stFilter.page = 1;
         loadStaging();
         break;
+      }
       case 'st-cat':
         S.stFilter.category = btn.dataset.value || 'all';
         S.stFilter.page = 1;

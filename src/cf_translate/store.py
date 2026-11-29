@@ -1812,7 +1812,11 @@ def _row_matches(row: dict[str, Any], needle: str) -> bool:
 
 
 def _match_diff(row: dict[str, Any], diff: str) -> bool:
-    """判断一行是否属于某个变更类别（all / changed / added / deleted）。"""
+    """判断一行是否属于某个变更类别。
+
+    ``all`` / ``""`` 是不筛选；``any`` 是「任何变更」（修改 + 新增 + 删除）。
+    两者不同：``any`` 仍然排除与词库完全一致、没有任何标记的行。
+    """
     if diff in {"", "all"}:
         return True
     deleted = bool(row.get("_edit_deleted"))
@@ -1822,6 +1826,8 @@ def _match_diff(row: dict[str, Any], diff: str) -> bool:
         return deleted
     if diff == "added":
         return is_new
+    if diff == "any":
+        return deleted or is_new or edited
     # changed = 真正的修改（不含新增与删除），与「变更 N」的语义一致。
     return edited and not deleted
 
@@ -1836,6 +1842,7 @@ def list_review_items(
     page: int = 1,
     page_size: int = 100,
     diff: str = "all",
+    no_context: bool = False,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
     """提炼审定统一视图：历史词库（release）+ 新提炼（staging）。
@@ -1851,7 +1858,7 @@ def list_review_items(
 
     needle = clean_text(keyword).casefold()
     # 变更筛选必须在后端做：只过滤当前页会漏掉排在后面的改动。
-    if diff not in {"all", "changed", "added", "deleted"}:
+    if diff not in {"all", "any", "changed", "added", "deleted"}:
         raise ValueError(f"不支持的变更筛选：{diff}")
 
     # 一次遍历算齐所有计数，避免对同一批行反复扫描（上万行时差别明显）。
@@ -1859,10 +1866,15 @@ def list_review_items(
     category_counts: Counter = Counter()
     origin_counts: Counter = Counter()
     diff_counts = {"changed": 0, "added": 0, "deleted": 0}
+    # 无语境：词条没抓到任何原文语境，多半是提炼时虚构或从别处抄来的，
+    # 复核时需要优先看这些条目是否真的存在于原文。
+    no_context_count = 0
     for row in rows:
         status_counts[str(row.get("status") or "")] += 1
         category_counts[str(row.get("category") or "")] += 1
         origin_counts[str(row.get("origin") or "")] += 1
+        if not (row.get("contexts") or []):
+            no_context_count += 1
         if row.get("_edit_deleted"):
             diff_counts["deleted"] += 1
         elif row.get("_is_new"):
@@ -1877,6 +1889,7 @@ def list_review_items(
         and (not category or row.get("category") == category)
         and (not origin or row.get("origin") == origin)
         and _match_diff(row, diff)
+        and (not no_context or not (row.get("contexts") or []))
         and (not needle or _row_matches(row, needle))
     ]
 
@@ -1908,6 +1921,7 @@ def list_review_items(
             "pending": status_counts.get("pending", 0),
             "approved": status_counts.get("approved", 0),
             "ignored": status_counts.get("ignored", 0),
+            "no_context": no_context_count,
         },
         "staging_counts": {
             "pending": staging_status.get("pending", 0),
