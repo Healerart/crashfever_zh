@@ -357,7 +357,6 @@ code,.mono{font-family:var(--mono)}
   background:rgba(167,139,250,.11);border:1px solid rgba(167,139,250,.25);color:#d9d0fb;
 }
 .alias-chip .am{font-family:var(--mono);font-size:10px}
-.alias-chip .ak{color:#a78bfa;font-size:9.5px;padding-left:2px}
 .alias-chip .x{border:0;background:transparent;color:rgba(216,204,255,.6);cursor:pointer;font-size:11px;padding:0 0 0 2px;line-height:1}
 .alias-chip .x:hover{color:#fca5a5}
 .alias-chip.add{background:transparent;border-style:dashed;color:var(--muted);cursor:pointer}
@@ -369,7 +368,13 @@ code,.mono{font-family:var(--mono)}
 .alias-tray-row .inp{flex:1;min-width:0}
 .alias-tray-row .sel{width:74px;flex:0 0 auto}
 .tray-actions{display:flex;gap:6px;justify-content:flex-end}
-.ctx-toggle{display:flex;align-items:center;gap:6px;width:100%;padding:4px 2px;border:0;background:transparent;color:var(--faint);font-size:10.5px;cursor:pointer;text-align:left}
+.alias-badge{margin-left:6px;padding:2px 7px;border-radius:6px;background:rgba(129,140,248,.14);color:#a5b4fc;font-size:10px;white-space:nowrap}
+.ctx-head{display:flex;align-items:center;gap:6px}
+.ctx-toggle{display:flex;align-items:center;gap:6px;flex:1;padding:4px 2px;border:0;background:transparent;color:var(--faint);font-size:10.5px;cursor:pointer;text-align:left}
+.ctx-empty{flex:1;padding:4px 2px;color:var(--faint);font-size:10.5px}
+.ctx-refresh{border:0;background:transparent;color:var(--faint);font-size:10.5px;cursor:pointer;padding:3px 6px;border-radius:6px;white-space:nowrap}
+.ctx-refresh:hover{color:#a5b4fc;background:rgba(129,140,248,.1)}
+.ctx-refresh:disabled{opacity:.55;cursor:default}
 .ctx-toggle:hover{color:#c7d2fe}
 .ctx-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .ctx-item{border-left:2px solid rgba(129,140,248,.35);padding:4px 8px;background:rgba(129,140,248,.04);border-radius:0 6px 6px 0}
@@ -1061,7 +1066,7 @@ code,.mono{font-family:var(--mono)}
       <div class="section-head">
         <div>
           <h2>提炼审定</h2>
-          <p class="lede">程序自动抓取语境、模型只提交 5 字段；人工在这里补译名、别称、归并自指角色，批准后一键发布进翻译词库。</p>
+          <p class="lede">程序自动抓取语境、模型只提交 5 字段；人工在这里补译名、关联角色、归并自指条目，批准后一键发布进翻译词库。</p>
         </div>
         <div class="head-actions">
           <button class="btn" type="button" data-act="st-match-contexts" title="从 input/ 里的本地原稿扫描，为语境不足 10 条的条目补抓真实原句（只读原稿，不改译名）">📖 匹配语境</button>
@@ -1079,7 +1084,16 @@ code,.mono{font-family:var(--mono)}
             <button class="seg-btn" type="button" data-act="st-status" data-value="pending">待确认 <b id="stN-pending">0</b></button>
             <button class="seg-btn" type="button" data-act="st-status" data-value="approved">已确认 <b id="stN-approved">0</b></button>
             <button class="seg-btn" type="button" data-act="st-status" data-value="ignored">已忽略 <b id="stN-ignored">0</b></button>
-            <!-- 无语境是独立开关：词条状态与有没有语境是两回事，不能做成单选 -->
+            <!-- 分隔线之后是独立开关：词条状态是单选，这两个是叠加筛选 -->
+            <span class="rf-divider"></span>
+            <!-- 关联角色：每个角色独立，related 存关联角色的 canonical 名 -->
+            <button class="seg-btn" type="button" data-act="st-related"
+              title="只看自身有关联角色的条目">🔗 关联角色 <b id="stN-related">0</b></button>
+            <button class="seg-btn" type="button" data-act="st-referenced"
+              title="只看被其他角色条目关联的条目">🔙 被角色关联 <b id="stN-referenced">0</b></button>
+            <button class="seg-btn warn-toggle" type="button" data-act="st-missing" id="stMissingBtn" hidden
+              title="只看关联角色里找不到角色档案的条目">❓ 无角色档案 <b id="stN-missing">0</b></button>
+            <!-- 无语境是异常提示：为 0 时整条隐藏，免得常态占位 -->
             <button class="seg-btn warn-toggle" type="button" data-act="st-nocontext"
               title="只看没有抓到原文语境的条目，这类词条多半不是原文里真实出现的">🚫 无语境 <b id="stN-nocontext">0</b></button>
           </div>
@@ -1115,8 +1129,7 @@ code,.mono{font-family:var(--mono)}
             <button class="seg-btn" type="button" data-act="st-sort" data-value="extract">提取顺序<span class="sort-arrow"></span></button>
             <button class="seg-btn" type="button" data-act="st-sort" data-value="literal">字面顺序<span class="sort-arrow"></span></button>
           </div>
-          <input class="inp search rf-search" id="stSearch" type="search" placeholder="搜索原词 / 译名 / 备注 / 多义 / 别称 / 语境…" aria-label="搜索词条">
-          <label class="toggle" title="按关联角色 / 术语类别聚合展示（仅新提炼草稿）"><input type="checkbox" id="stGroup">分组</label>
+          <input class="inp search rf-search" id="stSearch" type="search" placeholder="搜索原词 / 译名 / 备注 / 多义 / 关联角色 / 语境…" aria-label="搜索词条">
         </div>
         <div class="rf-active" id="stActiveFilters" hidden></div>
       </div>
@@ -1203,10 +1216,7 @@ code,.mono{font-family:var(--mono)}
       <div class="section-head">
         <div>
           <h2>翻译词库</h2>
-          <p class="lede">1,787+ 角色、182+ 机制与专名，是翻译一致性的唯一事实来源。支持别称、多义消歧与人工审校的完整增删改。</p>
-        </div>
-        <div class="head-actions">
-          <span class="muted tiny">翻译词库为只读视图：改动请在「提炼审定」页进行</span>
+          <p class="lede">1,787+ 角色、182+ 机制与专名，是翻译一致性的唯一事实来源。翻译词库为只读视图：改动请在「提炼审定」页进行</p>
         </div>
       </div>
       <div class="term-toolbar">
@@ -1215,12 +1225,17 @@ code,.mono{font-family:var(--mono)}
           <button class="seg-btn on" type="button" data-rel-cat="角色">角色库 <b id="relN-角色">0</b></button>
           <button class="seg-btn" type="button" data-rel-cat="机制">机制库 <b id="relN-机制">0</b></button>
           <button class="seg-btn" type="button" data-rel-cat="专名">专名库 <b id="relN-专名">0</b></button>
+          <span class="rf-divider"></span>
+          <button class="seg-btn" type="button" data-act="rel-related" id="relRelatedBtn"
+            title="只看自身有关联角色的条目">🔗 关联角色 <b id="relN-related">0</b></button>
+          <button class="seg-btn" type="button" data-act="rel-referenced" id="relReferencedBtn"
+            title="只看被其他角色条目关联的条目">🔙 被角色关联 <b id="relN-referenced">0</b></button>
+          <button class="seg-btn warn-toggle" type="button" data-act="rel-missing" id="relMissingBtn" hidden
+            title="只看关联角色里找不到角色档案的条目">❓ 无角色档案 <b id="relN-missing">0</b></button>
+          <button class="seg-btn" type="button" data-act="rel-pending" id="relPendingBtn"
+            title="只看待审定条目：已入词库但未批准，翻译不会采用">只看未审定 <b id="relN-pending">0</b></button>
         </div>
-        <input class="inp search" id="relSearch" type="search" placeholder="搜索原词 / 译名 / 备注 / 多义 / 别称 / 语境…" aria-label="搜索翻译词库">
-        <label class="chk-inline" title="只看待审定条目：已入词库但未批准，翻译不会采用">
-          <input type="checkbox" id="relOnlyPending" data-act="rel-pending-filter">
-          只看未审定
-        </label>
+        <input class="inp search" id="relSearch" type="search" placeholder="搜索原词 / 译名 / 备注 / 多义 / 关联角色 / 语境…" aria-label="搜索翻译词库">
         <span class="rf-label">排序</span>
         <div class="seg-switch" id="relSortSeg" role="group" aria-label="词库排序方式">
           <button class="seg-btn" type="button" data-act="rel-sort" data-value="literal">五十音<span class="sort-arrow"></span></button>
@@ -1563,8 +1578,7 @@ code,.mono{font-family:var(--mono)}
                 <tr><td>翻译备注</td><td><code>translation_note</code> <code>翻译备注</code> <code>译注</code> <code>翻译提示</code> <code>翻译指引</code></td><td>🎯 注入翻译流程的提示，不影响词库展示</td></tr>
                 <tr><td>多义</td><td><code>ambiguous</code> <code>多义</code> <code>是否多义</code></td><td>可填 <code>true/false</code>、<code>1/0</code>、<code>是/否</code></td></tr>
                 <tr><td>多义消歧</td><td><code>ambiguous_reason</code> <code>消歧</code> <code>消歧指引</code> <code>多义说明</code></td><td>填了此处会自动置为多义；非多义词条会被清空</td></tr>
-                <tr><td>关联角色</td><td><code>related</code> <code>关联角色</code> <code>所属角色</code></td><td>仅 <code>角色</code> 生效，用于识别别称归属；非角色词忽略</td></tr>
-                <tr><td>别称</td><td><code>aliases</code> <code>alias</code> <code>别称</code> <code>别名</code></td><td>仅 <code>角色</code> 生效；逗号 / 顿号分隔，或用 <code>日文:译名</code></td></tr>
+                <tr><td>关联角色</td><td><code>related</code> <code>related_character</code> <code>related_characters</code> <code>关联角色</code></td><td>仅 <code>角色</code> 生效；填角色 canonical 名，逗号 / 顿号分隔</td></tr>
                 <tr><td>语境</td><td><code>contexts</code> <code>context</code> <code>语境</code> <code>例句</code> <code>真实语境</code></td><td>仅供人工核对，不参与匹配、不注入提示词。单格内用 <code>||</code> 或分号分隔多条</td></tr>
                 <tr><td>状态</td><td><code>status</code> <code>状态</code></td><td>可填 <code>pending</code> / <code>approved</code> / <code>ignored</code>；留空按目标库默认</td></tr>
               </tbody>
@@ -1572,7 +1586,7 @@ code,.mono{font-family:var(--mono)}
           </div>
           <div class="doc-note">
             <b>无表头时的列顺序</b>（Excel 直接粘贴常用）：
-            <code>原文</code> → <code>译名</code> → <code>分类</code> → <code>翻译备注</code> → <code>多义</code> → <code>多义消歧</code> → <code>关联角色</code> → <code>别称</code> → <code>语境</code>，超出部分忽略。<br>
+            <code>原文</code> → <code>译名</code> → <code>分类</code> → <code>翻译备注</code> → <code>多义</code> → <code>多义消歧</code> → <code>关联角色</code> → <code>语境</code>，超出部分忽略。<br>
             <b>不支持的字段</b>：来源文档（<code>source_doc</code>）、任务 ID（<code>task_id</code>）—— 由提炼流程自动写入，导入时无法指定。<br>
             <b>JSON 结构</b>：顶层数组，或 <code>{"characters":[...],"terms":[...]}</code>；字段名同上，<code>contexts</code> 直接写数组。
           </div>
@@ -1586,7 +1600,7 @@ code,.mono{font-family:var(--mono)}
       </div>
       <div class="file-chips" id="termFiles"></div>
       <label class="field">
-        <span>或粘贴多行 Excel / CSV 文本（无表头时按：原文 [Tab] 译名 [Tab] 分类 [Tab] 翻译备注 [Tab] 多义 [Tab] 多义消歧 [Tab] 关联角色 [Tab] 别称 [Tab] 语境）</span>
+        <span>或粘贴多行 Excel / CSV 文本（无表头时按：原文 [Tab] 译名 [Tab] 分类 [Tab] 翻译备注 [Tab] 多义 [Tab] 多义消歧 [Tab] 关联角色 [Tab] 语境）</span>
         <textarea class="textarea" id="termPaste" placeholder="カラーゲイン	色珠恢复	机制	技能场景不加敬称&#10;クロックダウン	Count 减少	机制	注入翻译：保持英文 Count"></textarea>
       </label>
       <div class="form-row">
@@ -1735,13 +1749,13 @@ const S = {
   qSel: { extract: new Set(), translate: new Set() },
   staging: null,
   releaseTargets: {},
-  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', desc: false, keyword: '', group: false, page: 1, pageSize: 100, diff: 'all', noContext: false },
+  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', desc: false, keyword: '', page: 1, pageSize: 100, diff: 'all', noContext: false, hasRelated: false, hasReferenced: false, hasMissing: false },
   stBusy: false,
   seeds: new Map(),
   cards: new Map(),
   dirty: new Set(),
   selected: new Set(),
-  release: { category: '角色', keyword: '', page: 1, pageSize: 100, sort: 'literal', desc: false, onlyPending: false, data: null },
+  release: { category: '角色', keyword: '', page: 1, pageSize: 100, sort: 'literal', desc: false, onlyPending: false, hasRelated: false, hasReferenced: false, hasMissing: false, data: null },
   trans: { docs: null, doc: null, docName: '', panel: 'audit', onlyWarn: false, loading: false, docFilter: 'all', tallyCollapsed: true, compareCollapsed: true },
   prompts: null,
   promptKey: '',
@@ -2131,7 +2145,7 @@ function renderProgress() {
     kpiCard({
       label: '翻译词库 · 规模', tone: '',
       value: fmt(rel.character_count), unit: '角色',
-      sub: '<span>机制 <b>' + fmt(rel.mechanism_count) + '</b></span><span>专名 <b>' + fmt(rel.proper_noun_count) + '</b></span><span>别名 <b>' + fmt(rel.alias_count) + '</b></span>'
+      sub: '<span>机制 <b>' + fmt(rel.mechanism_count) + '</b></span><span>专名 <b>' + fmt(rel.proper_noun_count) + '</b></span><span>关联角色 <b>' + fmt(rel.related_count) + '</b></span>'
     }),
     kpiCard({
       label: '待审定草稿', tone: 'k-amber',
@@ -2725,8 +2739,8 @@ function renderReport(d) {
       '<th>原词</th><th>译名</th><th>分类</th><th>次数</th><th>多义 / 翻译备注</th></tr></thead><tbody>' +
       approved.map((r) => '<tr>' +
         '<td>' + esc(r.src || r.canonical || '') +
-          // 别称不再单列一列：src ≠ canonical 即表示这是别称，直接标在原词后。
-          (r.kind === 'alias' ? ' <span class="muted tiny">别称</span>' : '') +
+          // 关联角色不单列一列：src ≠ canonical 即表示这条是别称，直接标在原词后。
+          (r.kind === 'alias' ? ' <span class="muted tiny">关联角色</span>' : '') +
         '</td>' +
         '<td>' + esc(r.target || r.character_target || '') + '</td>' +
         '<td>' + esc(r.category || '') + '</td>' +
@@ -3091,7 +3105,7 @@ function renderHealth() {
       item('数据根目录', flatPath(svc.root || ''), true) +
       item('词库版本', 'v' + (rel.version || '—')) +
       item('角色 / 机制 / 专名', fmt(rel.character_count) + ' / ' + fmt(rel.mechanism_count) + ' / ' + fmt(rel.proper_noun_count)) +
-      item('别名', fmt(rel.alias_count)) +
+      item('关联角色', fmt(rel.related_count)) +
       item('草稿 · 待确认', fmt(st.pending) + ' / 共 ' + fmt(st.total)) +
       item('翻译文档 / 句数', fmt(tr.document_count) + ' / ' + fmt(tr.unit_count)) +
       item('已确认 / 待确认句', fmt(tr.confirmed_count) + ' / ' + fmt(tr.pending_count)) +
@@ -3154,7 +3168,7 @@ S.ui = S.ui || new Map();
 function uiFor(key) {
   let u = S.ui.get(key);
   if (!u) {
-    u = { editSrc: false, ctxOpen: false, transNoteOpen: false, aliasTray: false, aliasEdit: -1, mergeOpen: false };
+    u = { editSrc: false, ctxOpen: false, transNoteOpen: false, aliasTray: false, aliasEdit: -1, relTray: false, mergeOpen: false };
     S.ui.set(key, u);
   }
   return u;
@@ -3167,10 +3181,8 @@ function workFor(key, seed) {
   let w = S.cards.get(key);
   if (!w) {
     w = clone(seed);
-    if (!Array.isArray(w.aliases)) w.aliases = [];
     if (!Array.isArray(w.related)) w.related = [];
     if (!Array.isArray(w.contexts)) w.contexts = [];
-    w.newAlias = { src: '', target: '', kind: '简称' };
     S.cards.set(key, w);
   }
   return w;
@@ -3225,7 +3237,8 @@ function renderReadonlyCard(seed) {
   const cat = seed.category || '专名';
   const status = seed.status || 'approved';
   const contexts = Array.isArray(seed.contexts) ? seed.contexts : [];
-  const aliases = Array.isArray(seed.aliases) ? seed.aliases : [];
+  const related = Array.isArray(seed.related) ? seed.related : [];
+  const mounted = Array.isArray(seed.mounted_aliases) ? seed.mounted_aliases : [];
   const amb = !!seed.ambiguous;
   const key = cardKey(seed);
   // 卡片动作分发要靠 S.seeds 找到条目；只读卡片同样要登记，
@@ -3236,6 +3249,10 @@ function renderReadonlyCard(seed) {
   let head = '<div class="card-head"><div class="card-head-left">' +
     statusSelect(status, true) + catBadge(cat);
   if (amb) head += '<span class="amb-badge">⚖️ 多义</span>';
+  if (seed.is_alias || seed._is_alias) {
+    head += '<span class="alias-badge" title="该条是本尊 aliases 下的关联角色，归属本尊编辑">🔗 关联角色 · 归属 ' +
+      esc((seed.related && seed.related[0]) || '') + '</span>';
+  }
   head += '</div><span class="card-key" title="' + esc(seed.row_id || seed.id || '') + '">' +
     esc(shortKey(seed)) + '</span></div>';
 
@@ -3243,10 +3260,19 @@ function renderReadonlyCard(seed) {
     '<div class="field"><span class="f-label">中文译名</span>' +
     '<div class="ro-value">' + esc(seed.target || '—') + '</div></div>';
 
-  if (aliases.length) {
-    body += '<div class="field"><span class="f-label">别称 / 关联名</span><div class="alias-row">' +
-      aliases.map((a) => '<span class="alias-chip ro">' + esc(a.src) +
-        (a.target ? ' → ' + esc(a.target) : '') + '</span>').join('') + '</div></div>';
+  if (related.length) {
+    body += '<div class="field"><span class="f-label">关联角色</span><div class="rel-row">' +
+      related.map((r) => {
+        const known = (seed.related_targets || []).find((x) => x.src === r);
+        const tgt = (known && known.target) || (S.releaseTargets && S.releaseTargets[r]) || '';
+        return '<span class="rel-chip ro">' + esc(r) +
+          (tgt ? ' → ' + esc(tgt) : ' → <span class="muted tiny">无角色档案</span>') + '</span>';
+      }).join('') + '</div></div>';
+  }
+  if (mounted.length) {
+    body += '<div class="field"><span class="f-label">被角色关联</span><div class="rel-row">' +
+      mounted.map((a) => '<span class="rel-chip ro">↳ ' + esc(a.src) +
+        (a.target ? ' → ' + esc(a.target) : ' → <span class="muted tiny">无角色档案</span>') + '</span>').join('') + '</div></div>';
   }
 
   if (contexts.length) {
@@ -3294,8 +3320,8 @@ function renderTermCard(seed) {
   const isHistory = seed.origin === 'history';
   const amb = !!w.ambiguous;
   const contexts = Array.isArray(w.contexts) ? w.contexts : [];
-  const aliases = Array.isArray(w.aliases) ? w.aliases : [];
   const related = Array.isArray(w.related) ? w.related : [];
+  const referencedBy = Array.isArray(w.referenced_by) ? w.referenced_by : [];
   const dirty = S.dirty.has(key);
   // 相对词库基线的改动：{字段: {old, new}}，用于在卡片上直接高亮。
   const isNew = !!seed._is_new;
@@ -3304,7 +3330,7 @@ function renderTermCard(seed) {
   const catFrom = seed._edit_category_from || '';
   const changedFields = {};
   if (isEdited) {
-    for (const field of ['target', 'translation_note', 'ambiguous_reason', 'status', 'aliases']) {
+    for (const field of ['target', 'translation_note', 'ambiguous_reason', 'status', 'aliases', 'related']) {
       if (!(field in before)) continue;
       const oldV = before[field];
       const newV = w[field];
@@ -3357,52 +3383,46 @@ function renderTermCard(seed) {
   srcBox += '</div>';
 
   let relZone = '';
-  if (related.length) {
-    relZone += '<div class="field"><span class="f-label">关联角色 / 自指</span><div class="rel-row">' +
-      related.map((r, i) => {
-        const label = esc(r) + (S.releaseTargets[r] ? ' → ' + esc(S.releaseTargets[r]) : '') +
-          (r === w.src ? ' · 自指' : '');
-        return '<span class="rel-chip">' + label +
-          '<button type="button" data-act="rel-del" data-idx="' + i + '" title="移除关联">×</button></span>';
-      }).join('') + '</div></div>';
-  }
-  let aliasZone = '';
   if (cat === '角色') {
-    aliasZone += '<div class="field"><span class="f-label">别称 / 关联名</span><div class="alias-row">' +
-      (aliases.length
-        ? aliases.map((a, i) =>
-            '<span class="alias-chip" title="点击编辑别称">' +
-            '<button type="button" class="am" data-act="alias-edit" data-idx="' + i +
-            '" style="border:0;background:transparent;color:inherit;cursor:pointer;padding:0">' +
-            esc(a.src) + ' → ' + esc(a.target || '') + '</button>' +
-            '<span class="ak">' + esc(a.kind || '简称') + '</span>' +
-            '<button class="x" type="button" data-act="alias-del" data-idx="' + i + '" title="删除别称">×</button></span>'
-          ).join('')
-        : '<span class="muted tiny">暂无别称</span>') +
-      '<button type="button" class="alias-chip add" data-act="alias-tray">＋ 别称</button>' +
+    relZone += '<div class="field"><span class="f-label">关联角色 <em class="muted tiny">每行一个日文 canonical，原文换行添加</em></span><div class="rel-row">' +
+      (related.length
+        ? related.map((r, i) => {
+            const known = (w.related_targets || []).find((x) => x.src === r);
+            const tgt = (known && known.target) || S.releaseTargets[r] || '';
+            const label = esc(r) + (tgt ? ' → ' + esc(tgt) : ' → <span class="muted tiny">无角色档案</span>') +
+              (r === w.src ? ' · 自指' : '');
+            return '<span class="rel-chip">' + label +
+              '<button type="button" data-act="rel-del" data-idx="' + i + '" title="移除关联">×</button></span>';
+          }).join('')
+        : '<span class="muted tiny">暂无关联角色</span>') +
+      '<button type="button" class="alias-chip add" data-act="rel-tray">＋ 关联角色</button>' +
       '</div></div>';
-    if (u.aliasTray) {
-      const idx = Number(u.aliasEdit);
-      const edit = idx >= 0 && aliases[idx];
-      const cur = edit ? aliases[idx] : { src: '', target: '', kind: '简称' };
-      aliasZone += '<div class="alias-tray" data-alias-tray>' +
-        '<div class="alias-tray-row">' +
-          '<input class="inp" data-alias="src" placeholder="日文别称" value="' + esc(cur.src) + '">' +
-          '<input class="inp" data-alias="target" placeholder="中文译名（留空随本名）" value="' + esc(cur.target) + '">' +
-        '</div>' +
-        '<div class="tray-actions">' +
-          '<button class="btn sm ghost" type="button" data-act="alias-cancel">取消</button>' +
-          '<button class="btn sm primary" type="button" data-act="alias-confirm">' + (edit ? '保存别称' : '添加别称') + '</button>' +
-        '</div>' +
-      '</div>';
+    if (u.relTray) {
+      relZone += '<div class="alias-tray"><div class="alias-tray-row">' +
+        '<textarea class="textarea" data-related="src" rows="3" placeholder="每行一个日文原文 canonical，例：&#10;メビウス&#10;アリス"></textarea>' +
+      '</div><div class="tray-actions">' +
+        '<button class="btn sm ghost" type="button" data-act="rel-cancel">取消</button>' +
+        '<button class="btn sm primary" type="button" data-act="rel-confirm">添加</button>' +
+      '</div></div>';
     }
   }
-
-  let ctxZone = '';
+  let refZone = '';
+  if (cat === '角色' && referencedBy.length) {
+    refZone = '<div class="field"><span class="f-label">被角色关联 <em class="muted tiny">谁把本条列为关联</em></span><div class="rel-row">' +
+      referencedBy.map((a) => '<span class="rel-chip">↳ ' + esc(a.src) +
+        (a.target ? ' → ' + esc(a.target) : ' → <span class="muted tiny">无角色档案</span>') + '</span>').join('') +
+      '</div></div>';
+  }
+  // 语境区常驻：没有语境时也留一个入口，方便单独为这一条补抓。
+  let ctxZone = '<div class="ctx-drawer"><div class="ctx-head">' +
+    (contexts.length
+      ? '<button class="ctx-toggle" type="button" data-act="toggle-ctx">' +
+        (u.ctxOpen ? '▼' : '▶') + ' 查看真实语境 (' + contexts.length + ')</button>'
+      : '<span class="ctx-empty">📖 暂无语境</span>') +
+    '<button class="ctx-refresh" type="button" data-act="ctx-refresh" ' +
+    'title="只重抓这一条：按原文精确形态扫描 input/ 下的原稿，替换本条语境">🔄 刷新语境</button>' +
+    '</div>';
   if (contexts.length) {
-    ctxZone += '<div class="ctx-drawer"><button class="ctx-toggle" type="button" data-act="toggle-ctx">' +
-      (u.ctxOpen ? '▼' : '▶') + ' 查看真实语境 (' + contexts.length + ')' +
-      '</button>';
     if (u.ctxOpen) {
       // 来源优先用「这句来自哪个原稿」；老数据没有来源时退回条目自身来源文档。
       const srcMap = (seed.context_sources && typeof seed.context_sources === 'object')
@@ -3415,8 +3435,8 @@ function renderTermCard(seed) {
           '</div>';
       }).join('') + '</div>';
     }
-    ctxZone += '</div>';
   }
+  ctxZone += '</div>';
 
   /* 只保留翻译备注：该字段会随术语表注入翻译流程。 */
   const tn = w.translation_note == null ? '' : String(w.translation_note);
@@ -3449,12 +3469,7 @@ function renderTermCard(seed) {
   let foot = '<div class="term-foot">' + catSwitchHtml(cat) +
     '<button class="foot-btn amb" type="button" data-act="toggle-amb">' +
     (amb ? '↩ 取消多义' : '⚖️ 设为多义') + '</button>';
-  if (cat === '角色') {
-    foot += '<button class="foot-btn" type="button" data-act="alias-tray">＋ 别称</button>';
-  }
-  if (!isHistory && cat === '角色') {
-    foot += '<button class="foot-btn" type="button" data-act="merge">🔗 归并</button>';
-  }
+
   foot += '<button class="foot-btn del" type="button" data-act="del-card">🗑️ 删除</button></div>';
 
   let mergeZone = '';
@@ -3479,7 +3494,7 @@ function renderTermCard(seed) {
         '" placeholder="填写中文译名…" aria-label="中文译名">' +
       '<span class="save-hint"></span>' +
     '</div></div>' +
-    relZone + aliasZone + ctxZone + transNoteZone + ambZone + mergeZone + foot +
+    relZone + refZone + ctxZone + transNoteZone + ambZone + mergeZone + foot +
   '</article>';
 }
 
@@ -3520,6 +3535,9 @@ async function loadStaging() {
   if (f.diff && f.diff !== 'all') qs.set('diff', f.diff);
   // 默认空串 = 不限；'any' = 只看有变更的。
   if (f.noContext) qs.set('no_context', '1');
+  if (f.hasRelated) qs.set('has_related', '1');
+  if (f.hasReferenced) qs.set('has_referenced', '1');
+  if (f.hasMissing) qs.set('has_missing', '1');
   qs.set('sort', f.sort || 'extract');
   if (f.desc) qs.set('desc', '1');
   qs.set('page', String(f.page || 1));
@@ -3574,6 +3592,20 @@ function renderReviewFilterState(d) {
   $$('#stCatSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.value === (f.category || 'all')));
   $$('#stStatusSeg .seg-btn[data-act="st-nocontext"]').forEach((b) => b.classList.toggle('on', !!f.noContext));
   setN('stN-nocontext', counts.no_context);
+  setN('stN-related', counts.has_related);
+  $$('#stStatusSeg .seg-btn[data-act="st-related"]').forEach((b) => b.classList.toggle('on', !!f.hasRelated));
+  setN('stN-referenced', counts.has_referenced);
+  $$('#stStatusSeg .seg-btn[data-act="st-referenced"]').forEach((b) => b.classList.toggle('on', !!f.hasReferenced));
+  setN('stN-missing', counts.has_missing);
+  const missingBtn = $('#stMissingBtn');
+  if (missingBtn) {
+    missingBtn.classList.toggle('on', !!f.hasMissing);
+    missingBtn.hidden = !counts.has_missing && !f.hasMissing;
+  }
+  // 无语境是异常提示，为 0 时隐藏；已选中时保留，否则用户没有入口取消筛选。
+  // 关联角色是常规筛选，始终显示，计数为 0 也保留入口。
+  const noCtxBtn = $('#stStatusSeg .seg-btn[data-act="st-nocontext"]');
+  if (noCtxBtn) noCtxBtn.hidden = !counts.no_context && !f.noContext;
   // 改动数：当前页里带改动标记的条目数。
   // 全库统计，不受当前页限制。
   const dc = d.diff_counts || {};
@@ -3591,6 +3623,15 @@ function renderReviewFilterState(d) {
   }
   if (f.noContext) {
     chips.push({ label: '只看无语境', key: 'noContext' });
+  }
+  if (f.hasRelated) {
+    chips.push({ label: '只看关联角色', key: 'hasRelated' });
+  }
+  if (f.hasReferenced) {
+    chips.push({ label: '只看被角色关联', key: 'hasReferenced' });
+  }
+  if (f.hasMissing) {
+    chips.push({ label: '只看无角色档案', key: 'hasMissing' });
   }
   if (f.diff && f.diff !== 'all') {
     const diffLabel = { any: '只看有变更', changed: '只看修改', added: '只看新增', deleted: '只看删除' };
@@ -3694,7 +3735,6 @@ function deletedGhostCards() {
       target: old.target || '',
       status: old.status || 'approved',
       aliases: old.aliases || [],
-      alias_count: (old.aliases || []).length,
       contexts: old.contexts || [],
       ambiguous: !!old.ambiguous,
       ambiguous_reason: old.ambiguous_reason || '',
@@ -3729,7 +3769,7 @@ function cardHasChanges(seed) {
   if (seed._edit_category_from) return true;
   const before = seed._edit_before || {};
   const norm = (v) => (Array.isArray(v) ? JSON.stringify(v) : (v == null ? '' : String(v)));
-  for (const field of ['target', 'translation_note', 'ambiguous_reason', 'status', 'aliases']) {
+  for (const field of ['target', 'translation_note', 'ambiguous_reason', 'status', 'aliases', 'related']) {
     if (!(field in before)) continue;
     if (norm(before[field]) !== norm(seed[field])) return true;
   }
@@ -3743,31 +3783,17 @@ function renderStaging() {
   // 筛选已由后端完成（diff 参数），这里不再按页过滤，否则会漏掉后面的改动。
   const items = d.items || [];
   const counts = d.counts || {};
-  if (S.stFilter.group && d.groups && d.groups.length) {
-    board.innerHTML = d.groups.map((g) => {
-      const rows = g.items || [];
-      if (!rows.length) return '';
-      return '<div class="term-group"><div class="group-head">' +
-        '<span class="g-name">' + esc(g.label) + '</span>' +
-        catBadge(g.category) +
-        '<span class="g-count">' + fmt(rows.length) + ' 条 · 待确认 ' + fmt(g.pending_count) + '</span>' +
-      '</div><div class="term-grid">' +
-      rows.map((it) => renderTermCard(it)).join('') +
-      '</div></div>';
-    }).join('') || '<div class="term-empty">当前筛选下没有改动过的条目。</div>';
+  // 写入后补回被删条目的灰卡（数据里已经没有它们了）。
+  const ghosts = deletedGhostCards();
+  const all = items.concat(ghosts);
+  if (all.length) {
+    renderCardsInto(board, all);
   } else {
-    // 写入后补回被删条目的灰卡（数据里已经没有它们了）。
-    const ghosts = deletedGhostCards();
-    const all = items.concat(ghosts);
-    if (all.length) {
-      renderCardsInto(board, all);
-    } else {
-      board.innerHTML = '<div class="term-empty">' +
-        (S.stFilter.diff && S.stFilter.diff !== 'all'
-          ? '没有匹配的变更。切换「变更」筛选可查看全部改动。'
-          : '当前筛选下没有词条。可点「手动新增」，或用「手动导入词库」批量导入。') +
-        '</div>';
-    }
+    board.innerHTML = '<div class="term-empty">' +
+      (S.stFilter.diff && S.stFilter.diff !== 'all'
+        ? '没有匹配的变更。切换「变更」筛选可查看全部改动。'
+        : '当前筛选下没有词条。可点「手动新增」，或用「手动导入词库」批量导入。') +
+      '</div>';
   }
   $('#stCount').textContent = '显示 ' + fmt(d.filtered == null ? items.length : Math.min(d.filtered, (d.page || 1) * (d.page_size || 100))) +
     ' / ' + fmt(d.total) + ' 条';
@@ -3830,8 +3856,7 @@ async function saveCard(key, opts) {
     ambiguous: !!w.ambiguous,
     ambiguous_reason: w.ambiguous ? String(w.ambiguous_reason || '') : '',
     status: seed.status || w.status || 'pending',
-    related: Array.isArray(w.related) ? w.related : [],
-    aliases: Array.isArray(w.aliases) ? w.aliases : []
+    related: Array.isArray(w.related) ? w.related : []
   };
   const res = await post('/api/review/save', { item: payload });
   if (res.errors && res.errors.length) throw new Error(res.errors.join('；'));
@@ -3900,7 +3925,6 @@ async function setCardStatus(key, status, el) {
         ambiguous_reason: seed.ambiguous_reason || '',
         translation_note: seed.translation_note || '',
         related: Array.isArray(seed.related) ? seed.related : [],
-        aliases: Array.isArray(seed.aliases) ? seed.aliases : [],
         status
       }
     });
@@ -3973,7 +3997,7 @@ async function mergeDraft(key) {
       target: String(w.target || seed.target || ''),
       candidate_id: seed.id
     });
-    toast('已归并为「' + res.canonical + '」的别称' + (res.removed_candidate ? '，草稿已移除' : ''), 'ok');
+    toast('已归并为「' + res.canonical + '」的关联角色' + (res.removed_candidate ? '，草稿已移除' : ''), 'ok');
     S.selected.delete(seed.id);
     markDirty(key, false);
     S.cards.delete(key);
@@ -4175,7 +4199,7 @@ async function mergeIntoRelease() {
   if (btn) { btn.disabled = true; btn.textContent = '写入中…'; }
   try {
     const res = await post('/api/staging/merge', { include_pending: withPending });
-    toast('已写入：角色 +' + res.added_characters + ' / 别名 +' +
+    toast('已写入：角色 +' + res.added_characters + ' / 关联角色 +' +
       res.added_aliases + ' / 术语 +' + res.added_terms +
       (res.edited_count ? ' / 改动 ' + res.edited_count : '') +
       '（版本仍为 v' + res.version + (withPending ? '；含待审定，翻译不采用' : '') + '）', 'ok');
@@ -4231,8 +4255,12 @@ async function loadRelease() {
   qs.set('sort', r.sort || 'literal');
   if (r.desc) qs.set('desc', '1');
   if (r.onlyPending) qs.set('status', 'pending');
+  if (r.hasRelated) qs.set('has_related', '1');
+  if (r.hasReferenced) qs.set('has_referenced', '1');
+  if (r.hasMissing) qs.set('has_missing', '1');
   const data = await api('/api/release/items?' + qs.toString());
   S.release.data = data;
+  await loadReleaseTargets(data);
   renderRelease();
 }
 
@@ -4249,6 +4277,14 @@ function renderRelease() {
   setRelN('relN-机制', c['机制']);
   setRelN('relN-专名', c['专名']);
   setRelN('relN-all', d.all_total != null ? d.all_total : (Number(c['角色'] || 0) + Number(c['机制'] || 0) + Number(c['专名'] || 0)));
+  setRelN('relN-related', d.related_total);
+  setRelN('relN-referenced', d.referenced_total);
+  setRelN('relN-missing', d.missing_total);
+  const missingBtn = $('#relMissingBtn');
+  if (missingBtn) {
+    missingBtn.classList.toggle('on', !!S.release.hasMissing);
+    missingBtn.hidden = !d.missing_total && !S.release.hasMissing;
+  }
   $('#relSummary').textContent = '角色 ' + fmt(c['角色']) + ' · 机制 ' + fmt(c['机制']) +
     ' · 专名 ' + fmt(c['专名']) + ' · 共 ' + fmt(d.all_total != null ? d.all_total : d.total) + ' 条';
   $('#relPageInfo').textContent = '第 ' + d.page + ' / ' + d.page_count + ' 页 · 共 ' + fmt(d.total) + ' 条';
@@ -4258,8 +4294,16 @@ function renderRelease() {
   $('#relNext').disabled = d.page >= d.page_count;
   // 回填排序与筛选控件，避免刷新后与后端状态脱节。
   paintSortSeg('#relSortSeg', d.sort || 'literal', !!d.desc);
-  const pendingChk = $('#relOnlyPending');
-  if (pendingChk) pendingChk.checked = !!S.release.onlyPending;
+  const pendingBtn = $('#relPendingBtn');
+  if (pendingBtn) pendingBtn.classList.toggle('on', !!S.release.onlyPending);
+  setRelN('relN-pending', d.pending_total);
+  const relatedBtn = $('#relRelatedBtn');
+  if (relatedBtn) {
+    // 常规筛选，始终显示，计数为 0 也保留入口。
+    relatedBtn.classList.toggle('on', !!S.release.hasRelated);
+  }
+  const referencedBtn = $('#relReferencedBtn');
+  if (referencedBtn) referencedBtn.classList.toggle('on', !!S.release.hasReferenced);
   autoSizeAll($('#view-release'));
 }
 
@@ -4995,9 +5039,9 @@ function renderAudit() {
   const box = $('#panelAudit');
   if (!doc) { box.innerHTML = ''; return; }
   const data = collectAuditData();
-  const categories = { '角色': 0, '别称': 0, '机制': 0, '专名': 0 };
+  const categories = { '角色': 0, '关联角色': 0, '机制': 0, '专名': 0 };
   data.terms.forEach((t) => {
-    const k = t.kind === 'alias' ? '别称' : (t.kind === 'character' ? '角色' : (t.category === '机制' ? '机制' : '专名'));
+    const k = t.kind === 'alias' ? '关联角色' : (t.kind === 'character' ? '角色' : (t.category === '机制' ? '机制' : '专名'));
     if (categories[k] != null) categories[k] += t.count;
   });
   const unique = data.terms.length;
@@ -5053,7 +5097,7 @@ function renderAudit() {
         return '<div class="tally-row' + (notes.length ? ' has-note' : '') + '">' +
           '<div class="tally-main"><span class="src">' + esc(t.src) + '</span><span class="arrow">→</span>' +
           '<span class="tgt">' + esc(t.target || '—') + '</span>' +
-          '<span class="badge">' + esc(t.kind === 'alias' ? '别称' : (t.category || t.kind)) + '</span>' +
+          '<span class="badge">' + esc(t.kind === 'alias' ? '关联角色' : (t.category || t.kind)) + '</span>' +
           '<span class="n">×' + fmt(t.count) + ' · ' + esc(Array.from(t.methods).join(' / ')) + '</span></div>' +
           (notes.length ? '<div class="tally-notes">' + notes.join('') + '</div>' : '') +
           '</div>';
@@ -5200,7 +5244,7 @@ function renderProfile() {
         // 多义原因直接跟在后面显示，不用悬停——复核时正需要看这句。
         const nameTerm = findTermFor(c.name, termIndex);
         const termKind = nameTerm
-          ? (nameTerm.kind === 'alias' ? '别称' : (nameTerm.category || nameTerm.kind || ''))
+          ? (nameTerm.kind === 'alias' ? '关联角色' : (nameTerm.category || nameTerm.kind || ''))
           : '';
         return '<div class="pf-char">' +
           '<div class="pf-char-head"><span class="pf-char-no">' + (i + 1) + '</span>' +
@@ -5260,7 +5304,7 @@ const FLOW_NODES = {
   },
   review: {
     title: '人工审定 · data/staging/',
-    desc: '草稿区完全隔离于翻译流程：在这里补充译名、设置多义消歧、归并角色别称，批准后等待发布。',
+    desc: '草稿区完全隔离于翻译流程：在这里补充译名、设置多义消歧、归并关联角色，批准后等待发布。',
     tab: 'staging',
     edges: ['extract_ai>review', 'release>review', 'review>publish']
   },
@@ -5689,7 +5733,7 @@ async function runTermImport(dryRun) {
           '<span class="mini-chip act-added">＋ 新增 ' + fmt(added) + '</span>' +
           '<span class="mini-chip act-updated">↻ 更新 ' + fmt(updated) + '</span>' +
           '<span class="mini-chip act-skipped">· 跳过 ' + fmt(skipped) + '</span>' +
-          (aliasesAdded ? '<span class="mini-chip act-merged">别称 +' + fmt(aliasesAdded) + '</span>' : '') +
+          (aliasesAdded ? '<span class="mini-chip act-merged">关联角色 +' + fmt(aliasesAdded) + '</span>' : '') +
           '<span class="mini-chip">' + esc(formats.join(' / ') || 'text') + '</span>' +
         '</div></div>';
       if (warnings.length) {
@@ -5823,6 +5867,29 @@ function rerenderCard(key) {
   }
 }
 
+/* 只刷新这一条：按原文精确形态重扫 input/，替换该条语境。
+   与整页「匹配语境」共用接口，靠 row_id 限定范围。 */
+async function refreshCardContexts(key, seed, btn) {
+  const src = seed.src || seed.canonical || '';
+  const rowId = seed.row_id || ((seed.category || '') + '::' + src);
+  const original = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '🔄 扫描中…'; }
+  try {
+    const res = await post('/api/review/match-contexts', { row_id: rowId, refresh: true });
+    const n = res.matched_terms || 0;
+    if (n) {
+      toast('已刷新「' + src + '」：' + (res.total_contexts || 0) + ' 条语境', 'ok');
+      await loadStaging();
+    } else {
+      toast('没找到「' + src + '」的原文语境：确认 input/ 下有原稿，且形态与条目完全一致', 'warn');
+    }
+  } catch (err) {
+    toast('刷新语境失败：' + (err && err.message ? err.message : err), 'err');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = original; }
+  }
+}
+
 function handleCardAction(act, btn, card) {
   const key = card.dataset.card;
   const seed = S.seeds.get(key);
@@ -5879,6 +5946,10 @@ function handleCardAction(act, btn, card) {
     rerenderCard(key);
     return;
   }
+  if (act === 'ctx-refresh') {
+    refreshCardContexts(key, seed, btn);
+    return;
+  }
   if (act === 'rel-del') {
     const idx = Number(btn.dataset.idx);
     if (isFinite(idx) && Array.isArray(w.related)) {
@@ -5887,6 +5958,32 @@ function handleCardAction(act, btn, card) {
       rerenderCard(key);
       scheduleCardSave(key);
     }
+    return;
+  }
+  if (act === 'rel-tray') {
+    u.relTray = !u.relTray;
+    rerenderCard(key);
+    return;
+  }
+  if (act === 'rel-cancel') {
+    u.relTray = false;
+    rerenderCard(key);
+    return;
+  }
+  if (act === 'rel-confirm') {
+    const input = card.querySelector('[data-related="src"]');
+    const raw = input ? input.value : '';
+    const names = raw.split(/[\r\n、,，;；]+/).map((x) => x.trim()).filter(Boolean);
+    if (!names.length) { toast('请填写关联角色 canonical', 'err'); return; }
+    const cur = Array.isArray(w.related) ? w.related.slice() : [];
+    for (const name of names) {
+      if (name !== w.src && !cur.includes(name)) cur.push(name);
+    }
+    w.related = cur;
+    u.relTray = false;
+    markDirty(key, true);
+    rerenderCard(key);
+    scheduleCardSave(key);
     return;
   }
   if (act === 'alias-tray') {
@@ -5921,7 +6018,7 @@ function handleCardAction(act, btn, card) {
     const tray = card.querySelector('[data-alias-tray]');
     const src = tray && tray.querySelector('[data-alias="src"]') ? tray.querySelector('[data-alias="src"]').value.trim() : '';
     const target = tray && tray.querySelector('[data-alias="target"]') ? tray.querySelector('[data-alias="target"]').value.trim() : '';
-    if (!src) { toast('请填写日文别称', 'err'); return; }
+    if (!src) { toast('请填写日文原文', 'err'); return; }
     if (!Array.isArray(w.aliases)) w.aliases = [];
     const entry = { src, target };
     if (u.aliasEdit >= 0 && u.aliasEdit < w.aliases.length) w.aliases[u.aliasEdit] = entry;
@@ -6009,8 +6106,29 @@ function bindEvents() {
       return;
     }
 
-    if (e.target.closest('[data-act="rel-pending-filter"]')) {
-      S.release.onlyPending = !!e.target.checked;
+    if (e.target.closest('[data-act="rel-pending"]')) {
+      S.release.onlyPending = !S.release.onlyPending;
+      S.release.page = 1;
+      loadRelease();
+      return;
+    }
+
+    if (e.target.closest('[data-act="rel-related"]')) {
+      S.release.hasRelated = !S.release.hasRelated;
+      S.release.page = 1;
+      loadRelease();
+      return;
+    }
+
+    if (e.target.closest('[data-act="rel-referenced"]')) {
+      S.release.hasReferenced = !S.release.hasReferenced;
+      S.release.page = 1;
+      loadRelease();
+      return;
+    }
+
+    if (e.target.closest('[data-act="rel-missing"]')) {
+      S.release.hasMissing = !S.release.hasMissing;
       S.release.page = 1;
       loadRelease();
       return;
@@ -6041,7 +6159,7 @@ function bindEvents() {
     const card = btn.closest('[data-card]');
     if (card && [
       'edit-src', 'save-card', 'del-card', 'undo-delete', 'set-cat', 'toggle-amb',
-      'open-trans-note', 'toggle-ctx', 'rel-del', 'alias-tray', 'alias-edit', 'alias-cancel',
+      'open-trans-note', 'toggle-ctx', 'ctx-refresh', 'rel-del', 'rel-tray', 'rel-cancel', 'rel-confirm', 'alias-tray', 'alias-edit', 'alias-cancel',
       'alias-del', 'alias-confirm', 'merge', 'merge-cancel', 'merge-confirm'
     ].indexOf(act) >= 0) {
       handleCardAction(act, btn, card);
@@ -6142,6 +6260,21 @@ function bindEvents() {
         break;
       case 'st-nocontext':
         S.stFilter.noContext = !S.stFilter.noContext;
+        S.stFilter.page = 1;
+        loadStaging();
+        break;
+      case 'st-related':
+        S.stFilter.hasRelated = !S.stFilter.hasRelated;
+        S.stFilter.page = 1;
+        loadStaging();
+        break;
+      case 'st-referenced':
+        S.stFilter.hasReferenced = !S.stFilter.hasReferenced;
+        S.stFilter.page = 1;
+        loadStaging();
+        break;
+      case 'st-missing':
+        S.stFilter.hasMissing = !S.stFilter.hasMissing;
         S.stFilter.page = 1;
         loadStaging();
         break;
@@ -6418,7 +6551,6 @@ function bindEvents() {
       return;
     }
     if (el.id === 'taskFilter') { S.taskFilter = el.value; renderProgress(); return; }
-    if (el.id === 'stGroup') { S.stFilter.group = !!el.checked; renderStaging(); return; }
     if (el.id === 'stPageSize') { S.stFilter.pageSize = Number(el.value) || 100; S.stFilter.page = 1; loadStaging(); return; }
     if (el.id === 'stPageJump') {
       const max = Number(el.max) || 1;
@@ -6492,6 +6624,9 @@ function init() {
   setInterval(() => { pollRevision(false); }, 2500);
 }
 
+setTimeout(function(){var b=document.querySelector('[data-tab="release"]');if(b)b.click();},500);
+setTimeout(function(){var b=document.querySelector('[data-tab="release"]');if(b)b.click();},600);
+setTimeout(function(){var b=document.querySelector('[data-tab="release"]');if(b)b.click();},700);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
 
