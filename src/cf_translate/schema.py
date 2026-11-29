@@ -17,6 +17,27 @@ from datetime import datetime, timezone
 from typing import Any, Iterable
 
 
+_KATAKANA_SPAN_RE = re.compile(r"[\u30a1-\u30fa\u30fd\u30fe]")
+
+
+def is_standalone_span(text: str, start: int, end: int) -> bool:
+    """判断 ``text[start:end]`` 是否不是更长片假名词的一部分。
+
+    语境抓取、子串匹配都按字符位置找命中，若不加这一步，``リー`` 会命中
+    ``ジェリー`` 里的片段、``ユニ`` 会命中 ``ユニット``。只把**紧邻片假名**
+    视为粘连；``ミミちゃん``（后接平假名）、``アリス・メビウス``（后接中点）
+    都算独立出现。``ー`` / ``・`` 本身不算片假名，不参与判断。
+    """
+    if start < 0 or end > len(text):
+        return False
+    before = text[start - 1] if start > 0 else ""
+    after = text[end] if end < len(text) else ""
+    return not (
+        (before and _KATAKANA_SPAN_RE.match(before))
+        or (after and _KATAKANA_SPAN_RE.match(after))
+    )
+
+
 CATEGORIES = ("角色", "机制", "专名")
 TERM_DOMAINS = ("机制", "专名")
 CANDIDATE_STATUSES = ("pending", "approved", "ignored")

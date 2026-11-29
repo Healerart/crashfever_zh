@@ -16,7 +16,7 @@ from typing import Any, Iterable
 
 from .matcher import Matcher
 from .paths import input_extract_dir, rules_dir
-from .schema import related_of
+from .schema import is_standalone_span, related_of
 
 
 SUPPORTED_INPUT_SUFFIXES = {".json", ".md", ".markdown", ".txt"}
@@ -137,39 +137,62 @@ def _nfkc(text: str) -> str:
 
 
 def surface_in_text(src: str, text: str) -> str:
-    """返回 ``src`` 在原文里**实际出现的形态**；找不到时原样返回。
+    """返回 ``src`` 在原文里**独立出现**的实际形态；找不到时返回空串。
 
     模型习惯把半角片假名写成规范全角（``ﾎﾟｲｽﾞﾝﾌﾞﾚｲｸ`` → ``ポイズンブレイク``），
     但词库要收录原文真实形态，否则翻译时匹配不到。
 
     不能用逐字符偏移映射：NFKC 会把 ``ﾎ`` + ``ﾟ`` 两个字符合成 ``ポ`` 一个，
     偏移会错位。这里改用滑窗，对每个起点归一化后再比对。
+
+    「独立出现」指前后都不紧邻片假名：``リー`` 不会因为 ``ジェリー`` 里有
+    ``リー`` 三个字就判定存在，避免把别的词里的片段当成词条。
     """
     raw = str(src or "").strip()
     source = str(text or "")
     if not raw or not source:
-        return raw
-    if raw in source:
-        return raw
+        return ""
+    start = 0
+    while True:
+        index = source.find(raw, start)
+        if index < 0:
+            break
+        if is_standalone_span(source, index, index + len(raw)):
+            return raw
+        start = index + 1
 
     needle = _nfkc(raw)
     if not needle:
-        return raw
+        return ""
     # 半角片假名最多 2 个字符折成 1 个，窗口开够即可覆盖。
     span = len(needle) * 2 + 2
-    for start in range(len(source)):
-        window = source[start : start + span]
+    for begin in range(len(source)):
+        window = source[begin : begin + span]
         if not _nfkc(window).startswith(needle):
             continue
         # 逐字符扩展，找到归一化后正好等于 needle 的最短原文片段。
-        for end in range(start + 1, min(len(source), start + span) + 1):
-            piece = source[start:end]
+        for end in range(begin + 1, min(len(source), begin + span) + 1):
+            piece = source[begin:end]
             folded = _nfkc(piece)
             if folded == needle:
-                return piece
+                if is_standalone_span(source, begin, end):
+                    return piece
+                break
             if len(folded) > len(needle):
                 break
-    return raw
+    return ""
+
+
+def _standalone_hit(haystack: str, needle: str) -> int:
+    """返回 ``needle`` 在 ``haystack`` 里第一个独立出现的位置。"""
+    start = 0
+    while True:
+        index = haystack.find(needle, start)
+        if index < 0:
+            return -1
+        if is_standalone_span(haystack, index, index + len(needle)):
+            return index
+        start = index + 1
 
 
 def extract_contexts_for_source(
@@ -202,10 +225,10 @@ def extract_contexts_for_source(
         if not sentence:
             continue
         haystack = sentence if exact else _nfkc(sentence)
-        if needle not in haystack:
+        index = _standalone_hit(haystack, needle)
+        if index < 0:
             continue
         if len(sentence) > 400:
-            index = haystack.find(needle)
             start = max(0, index - 120)
             sentence = sentence[start : start + 320].strip()
         if sentence not in contexts:
@@ -342,10 +365,19 @@ def normalize_extracted_items(
         cleaned = _drop_model_meta(raw)
         src = str(cleaned.get("src") or cleaned.get("source") or "").strip()
         if src and chunk_text:
-            # 用原文真实形态覆盖模型提交的规范形；找不到时保持原值。
-            cleaned["src"] = surface_in_text(src, chunk_text)
-            src = cleaned["src"]
-        ctx = extract_contexts_for_source(src, chunk_text) if src else []
+            # 用原文真实形态覆盖模型提交的规范形；原文里找不到独立出现就标记，
+            # 由调用方按「原文无此写法」拒收，避免幽灵词条落库。
+            surface = surface_in_text(src, chunk_text)
+            if not surface:
+                cleaned["_not_in_source"] = True
+            else:
+                cleaned["src"] = surface
+                src = surface
+        ctx = (
+            []
+            if cleaned.get("_not_in_source")
+            else extract_contexts_for_source(src, chunk_text) if src else []
+        )
         # 兼容旧键名：target/tgt、kind/domain/category、related_*。
         cleaned.setdefault("target", cleaned.get("tgt") or "")
         if "category" not in cleaned:

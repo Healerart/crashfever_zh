@@ -1086,6 +1086,11 @@ def submit_extract_step(
             source_doc=chunk.get("source_doc", ""),
             task_id=task_id,
         )
+        # 原文里找不到独立写法的条目先摘出来，作为拒收项报告，
+        # 不让幽灵词条（如从 ジェリー 里截出的 リー）进草稿层。
+        off_source = [item for item in normalized if item.get("_not_in_source")]
+        if off_source:
+            normalized = [item for item in normalized if not item.get("_not_in_source")]
         extra_characters: set[str] = set()
         for item in normalized:
             if item.get("category") == "角色":
@@ -1101,6 +1106,16 @@ def submit_extract_step(
             task_id=task_id,
             extra_characters=sorted(extra_characters),
         )
+        if off_source:
+            staging_result["rejected"] = list(staging_result.get("rejected") or []) + [
+                {
+                    "src": item.get("src"),
+                    "category": item.get("category"),
+                    "reason": "原文中未找到该写法（不是独立出现）",
+                }
+                for item in off_source
+            ]
+            staging_result["filtered"] = int(staging_result.get("filtered", 0)) + len(off_source)
     chunk["status"] = "submitted"
     chunk["submitted_at"] = now_iso()
     _clear_claim(chunk)

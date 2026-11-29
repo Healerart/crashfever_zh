@@ -17,7 +17,7 @@ from typing import Any, Callable, Iterable
 from .extractor import CONTEXT_SENTENCE_RE, extract_contexts_for_source
 from .paths import get_project_root, input_extract_dir, input_translate_dir
 from .parser import parse_document
-from .schema import merge_contexts, normalize_contexts
+from .schema import is_standalone_span, merge_contexts, normalize_contexts
 
 # 单次按需匹配最多处理多少条词条（0 表示不限）。
 MAX_TERMS_PER_RUN = 2000
@@ -163,6 +163,9 @@ def _scan_terms(
         if not candidates:
             continue
         for term in _terms_at(text, pos, candidates):
+            # 不是独立出现就不算：リー 不该命中 ジェリー 里的片段。
+            if not is_standalone_span(text, pos, pos + len(term)):
+                continue
             raw.append((term, pos, pos + len(term)))
     if not raw:
         return []
