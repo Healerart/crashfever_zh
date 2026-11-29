@@ -123,3 +123,38 @@ def test_ambiguous_marker_and_disambiguation() -> None:
     text = matcher.format_constraints(matcher.match("ボム"))
     assert "多义" in text
     assert "盘面语境译爆弹珠" in text
+
+
+def _alias_matcher(character_target: str) -> Matcher:
+    """构造一个「本名 + 别称」的最小匹配器。"""
+    return Matcher(
+        characters=[
+            {
+                "canonical": "ギルガメッシュ",
+                "target": character_target,
+                "aliases": [{"src": "ギル", "target": "吉尔", "kind": "简称"}],
+                "status": "approved",
+                "contexts": [],
+            }
+        ],
+        terms=[],
+    )
+
+
+def test_alias_omits_duplicate_name_when_character_has_no_target() -> None:
+    """本名没有译名时，关联角色不该输出「ギルガメッシュ（ギルガメッシュ）」这种重复。"""
+    text = format_constraints(_alias_matcher("").match("ギルが来た"))
+    assert "关联角色：ギルガメッシュ（仅用于" in text
+    assert "ギルガメッシュ（ギルガメッシュ）" not in text
+
+
+def test_alias_omits_duplicate_name_when_target_equals_canonical() -> None:
+    """本名译名与原文相同时同样不加括号。"""
+    text = format_constraints(_alias_matcher("ギルガメッシュ").match("ギルが来た"))
+    assert "ギルガメッシュ（ギルガメッシュ）" not in text
+
+
+def test_alias_keeps_target_when_character_has_one() -> None:
+    """本名有译名时括号照常输出，供模型对齐人物设定。"""
+    text = format_constraints(_alias_matcher("吉尔伽美什").match("ギルが来た"))
+    assert "关联角色：ギルガメッシュ（吉尔伽美什）" in text

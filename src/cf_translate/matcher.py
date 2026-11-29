@@ -550,10 +550,12 @@ def format_constraints(matched: list[dict[str, Any]] | None) -> str:
             related = str(item.get("related_character") or canonical)
             # 本名已在 src 中时不重复输出关联角色，绝不出现自指。
             if related and related not in src:
-                line += (
-                    f"；关联角色：{canonical}（{character_target}）"
-                    "（仅用于对齐人物设定/性别/口吻，不改变本词译名）"
-                )
+                # 本名没有译名时括号里会与括号外重复，等于没给信息，直接不加括号。
+                if character_target and character_target != canonical:
+                    line += f"；关联角色：{canonical}（{character_target}）"
+                else:
+                    line += f"；关联角色：{canonical}"
+                line += "（仅用于对齐人物设定/性别/口吻，不改变本词译名）"
         translation_note = str(item.get("translation_note") or "").strip()
         if translation_note:
             line += f"；翻译备注：{translation_note}"

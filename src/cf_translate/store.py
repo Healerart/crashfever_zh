@@ -342,17 +342,7 @@ def list_release_items(
         rows = [row for row in rows if row["category"] == category]
     needle = clean_text(keyword).casefold()
     if needle:
-        rows = [
-            row
-            for row in rows
-            if needle in str(row.get("src", "")).casefold()
-            or needle in str(row.get("target", "")).casefold()
-            or any(
-                needle in str(alias.get("src", "")).casefold()
-                or needle in str(alias.get("target", "")).casefold()
-                for alias in row.get("aliases") or []
-            )
-        ]
+        rows = [row for row in rows if _row_matches(row, needle)]
     rows = _sort_release_rows(rows, sort, desc)
     page = max(1, int(page or 1))
     page_size = min(500, max(1, int(page_size or 100)))
@@ -1653,12 +1643,7 @@ def list_staging(
         for item in items
         if (not status or item.get("status") == status)
         and (not category or item.get("category") == category)
-        and (
-            not needle
-            or needle in str(item.get("src", "")).casefold()
-            or needle in str(item.get("target", "")).casefold()
-            or any(needle in str(context).casefold() for context in item.get("contexts") or [])
-        )
+        and _row_matches(item, needle)
     ]
     return {
         "ok": True,
@@ -1801,16 +1786,24 @@ def _sort_key_literal(text: str) -> tuple[str, str]:
     return (folded.casefold(), raw.casefold())
 
 
+# 搜索覆盖的字段：原文 / 译名 / 翻译备注 / 多义消歧 / 别称 / 语境。
+# 三处列表（词库页、草稿页、审定页）共用这一份，避免口径不一致。
 def _row_matches(row: dict[str, Any], needle: str) -> bool:
-    """关键字是否命中该行（原文 / 译名 / 备注 / 别称 / 语境）。"""
-    if needle in str(row.get("src", "")).casefold():
+    """关键字是否命中该行。
+
+    ``needle`` 需已 casefold。别称同时比原文与译名，多义条目按消歧说明也能搜到。
+    """
+    if not needle:
         return True
-    if needle in str(row.get("target", "")).casefold():
-        return True
-    if needle in str(row.get("translation_note", "")).casefold():
-        return True
+    for field in ("src", "canonical", "target", "translation_note", "ambiguous_reason"):
+        if needle in str(row.get(field) or "").casefold():
+            return True
     for alias in row.get("aliases") or []:
-        if isinstance(alias, dict) and needle in str(alias.get("src", "")).casefold():
+        if not isinstance(alias, dict):
+            continue
+        if needle in str(alias.get("src") or "").casefold():
+            return True
+        if needle in str(alias.get("target") or "").casefold():
             return True
     for context in row.get("contexts") or []:
         if needle in str(context).casefold():
@@ -2036,6 +2029,10 @@ def _apply_pending_edits(
             # 跨大类：把原条目从旧列表搬到新列表，记成一条「修改」而非「删+增」。
             source_list.remove(existing)
             source_index.pop(source_src, None)
+            # 语境与来源不参与分类迁移，但必须原样带过去——否则改个分类
+            # 就会把辛苦补的语境清空。
+            keep_contexts = existing.get("contexts") or []
+            keep_sources = existing.get("context_sources") or {}
             moved = (
                 normalize_character(
                     {
@@ -2046,6 +2043,8 @@ def _apply_pending_edits(
                         "ambiguous_reason": after.get("ambiguous_reason"),
                         "translation_note": clean_text(after.get("translation_note")),
                         "status": clean_text(after.get("status")) or "approved",
+                        "contexts": keep_contexts,
+                        "context_sources": keep_sources,
                     }
                 )
                 if category == "角色"
@@ -2058,6 +2057,8 @@ def _apply_pending_edits(
                         "ambiguous_reason": after.get("ambiguous_reason"),
                         "translation_note": clean_text(after.get("translation_note")),
                         "status": clean_text(after.get("status")) or "approved",
+                        "contexts": keep_contexts,
+                        "context_sources": keep_sources,
                     }
                 )
             )
