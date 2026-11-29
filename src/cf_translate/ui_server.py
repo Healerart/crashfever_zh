@@ -64,6 +64,20 @@ def _as_bool(value: Any, default: bool = False) -> bool:
     return str(value).strip().lower() in {"1", "true", "yes", "on", "是"}
 
 
+# 语境匹配是长任务（全量扫描上万原稿，约 30 秒）。这里用一个模块级进度槽，
+# 前端轮询 /api/review/match-contexts/progress 显示进度，避免按钮只转圈不说话。
+_MATCH_PROGRESS: dict[str, Any] = {
+    "running": False,
+    "scanned": 0,
+    "total": 0,
+    "terms": 0,
+    "started_at": "",
+    "finished_at": "",
+    "result": None,
+}
+_MATCH_LOCK = threading.Lock()
+
+
 class ApiHandler(BaseHTTPRequestHandler):
     server_version = "CFTranslateUI/1.0"
     protocol_version = "HTTP/1.1"
@@ -122,6 +136,10 @@ class ApiHandler(BaseHTTPRequestHandler):
     def _error_status(self, error: Exception) -> int:
         if isinstance(error, ApiError):
             return error.status
+        # 工作区已清理但成品还在 → 409 Conflict，不是 404：
+        # 资源并非不存在，只是形态变了（只剩成品），客户端应给出不同提示。
+        if isinstance(error, store.WorkspaceClearedError):
+            return 409
         if isinstance(error, FileNotFoundError):
             return 404
         if isinstance(error, KeyError):
@@ -172,6 +190,11 @@ class ApiHandler(BaseHTTPRequestHandler):
                     "time": datetime.now().astimezone().isoformat(timespec="seconds"),
                 }
             )
+            return
+        if path == "/api/review/match-contexts/progress":
+            with _MATCH_LOCK:
+                payload = dict(_MATCH_PROGRESS)
+            self._json(payload)
             return
         if path == "/api/revision":
             self._json(
@@ -339,6 +362,14 @@ class ApiHandler(BaseHTTPRequestHandler):
         if path == "/api/translations":
             self._json(store.list_translations(self.root))
             return
+        if path.startswith("/api/translations/") and path.endswith("/open-folder"):
+            doc_name = unquote(
+                path[len("/api/translations/") : -len("/open-folder")].strip("/")
+            )
+            if not doc_name:
+                raise ApiError(404, "缺少 doc_name")
+            self._json(tasks.open_export_folder(doc_name, self.root))
+            return
         if path.startswith("/api/translations/") and path.endswith("/export"):
             doc_name = unquote(
                 path[len("/api/translations/") : -len("/export")].strip("/")
@@ -389,9 +420,34 @@ class ApiHandler(BaseHTTPRequestHandler):
                     for row in rows
                     if len(row.get("contexts") or []) < contexts.MAX_CONTEXTS_PER_TERM
                 ]
-            matched = contexts.match_contexts_for_terms(
-                rows, root=self.root, refresh=refresh
-            )
+            def _report(scanned: int, total: int, terms_count: int) -> None:
+                with _MATCH_LOCK:
+                    _MATCH_PROGRESS.update(
+                        {"scanned": scanned, "total": total, "terms": terms_count}
+                    )
+
+            with _MATCH_LOCK:
+                _MATCH_PROGRESS.update(
+                    {
+                        "running": True,
+                        "scanned": 0,
+                        "total": 0,
+                        "terms": len(rows),
+                        "started_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                        "finished_at": "",
+                        "result": None,
+                    }
+                )
+            try:
+                matched = contexts.match_contexts_for_terms(
+                    rows, root=self.root, refresh=refresh, progress=_report
+                )
+            finally:
+                with _MATCH_LOCK:
+                    _MATCH_PROGRESS["running"] = False
+                    _MATCH_PROGRESS["finished_at"] = (
+                        datetime.now().astimezone().isoformat(timespec="seconds")
+                    )
 
             staging_updates: list[dict[str, Any]] = []
             release_updates: list[dict[str, Any]] = []

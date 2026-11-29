@@ -411,6 +411,12 @@ code,.mono{font-family:var(--mono)}
 .doc-pane{background:rgba(21,27,40,.72);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;position:sticky;top:74px}
 .doc-pane-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;border-bottom:1px solid var(--line)}
 .doc-pane-head h3{font-size:12px;letter-spacing:.4px}
+.doc-filter{display:flex;gap:4px;padding:7px 8px;border-bottom:1px solid var(--line)}
+.doc-filter-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 6px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;transition:.15s;font-family:inherit}
+.doc-filter-btn:hover{background:rgba(255,255,255,.05);color:#dbe3f5}
+.doc-filter-btn.on{background:rgba(129,140,248,.16);border-color:rgba(129,140,248,.4);color:#c7cdfb;font-weight:600}
+.doc-filter-btn span{font-size:10px;padding:0 5px;border-radius:5px;background:rgba(255,255,255,.08);color:var(--muted);font-family:var(--mono)}
+.doc-filter-btn.on span{background:rgba(129,140,248,.28);color:#dfe3ff}
 .doc-list{max-height:calc(100vh - 210px);overflow:auto;padding:6px}
 .doc-item{display:flex;flex-direction:column;gap:5px;padding:9px 10px;border-radius:9px;border:1px solid transparent;cursor:pointer;transition:.15s}
 .doc-item:hover{background:rgba(255,255,255,.035)}
@@ -418,6 +424,7 @@ code,.mono{font-family:var(--mono)}
 .doc-name{font-size:12px;font-weight:600;color:#e4eaf7;display:flex;align-items:center;gap:6px}
 .doc-name .k{font-size:9px;color:var(--faint);font-family:var(--mono)}
 .tag-ok{color:var(--ok,#37c66f);border:1px solid currentColor;border-radius:4px;padding:0 4px}
+.tag-artifact{color:#c4b5fd;border:1px solid rgba(167,139,250,.4);border-radius:4px;padding:0 4px;background:rgba(167,139,250,.08)}
 .tag-draft{color:#8a94a6;border:1px solid currentColor;border-radius:4px;padding:0 4px}
 .doc-dir{font-size:10.5px;color:#7c89a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-2px}
 .doc-meta{font-size:10px;color:var(--faint);display:flex;gap:7px;flex-wrap:wrap}
@@ -482,6 +489,14 @@ code,.mono{font-family:var(--mono)}
 .export-links a{font-size:10.5px;padding:4px 8px;border-radius:7px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.03)}
 .export-links a:hover{color:#c7d2fe;border-color:rgba(129,140,248,.35);text-decoration:none}
 .export-links a.native-export{color:#a7f3d0;border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
+.export-links .export-locked{font-size:10.5px;padding:4px 8px;border-radius:7px;border:1px dashed rgba(148,163,184,.25);color:var(--faint)}
+.fold-head{display:flex;align-items:center;gap:7px;cursor:pointer;padding:3px 0;user-select:none}
+.fold-head:hover .f-label{color:#c7d2fe}
+.fold-caret{font-size:8px;color:var(--muted);transition:transform .15s;display:inline-block}
+.fold-caret.open{transform:rotate(90deg)}
+.fold-count{font-size:10px;padding:1px 6px;border-radius:5px;background:rgba(129,140,248,.16);color:#a5b4fc;font-family:var(--mono)}
+.fold-hint{font-size:10px;color:var(--faint)}
+.ro-field{padding:7px 10px;border-radius:8px;border:1px dashed rgba(148,163,184,.25);background:rgba(255,255,255,.02);color:var(--muted);font-size:11.5px}
 .unit-list{display:flex;flex-direction:column;gap:8px}
 .group-head-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 2px 6px;padding-bottom:6px;border-bottom:1px solid rgba(148,163,184,.1)}
 .group-head-row .g-title{font-size:11.5px;color:#c3cee2;font-weight:600}
@@ -501,6 +516,16 @@ code,.mono{font-family:var(--mono)}
 .hit.amb{background:rgba(251,191,36,.14);border-bottom-color:rgba(251,191,36,.6)}
 .tgt-input{font-size:12.5px;line-height:1.7;min-height:70px;background:var(--panel-3)}
 .qa-chip{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;padding:1px 6px;border-radius:99px;border:1px solid rgba(251,191,36,.3);background:rgba(251,191,36,.08);color:#fde68a}
+.qa-chip.hard{border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.1);color:#fca5a5}
+/* 单元内的告警块：芯片只给标签，具体原因紧跟其后整行显示，不用悬停。 */
+.unit-warns{display:flex;flex-direction:column;gap:3px;margin-top:5px}
+.unit-warn{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:10.5px;line-height:1.6;
+  padding:4px 8px;border-radius:6px;border:1px solid rgba(251,191,36,.22);background:rgba(251,191,36,.05)}
+.unit-warn.hard{border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.06)}
+.uw-tag{flex:none;color:#fde68a;font-weight:600}
+.unit-warn.hard .uw-tag{color:#fca5a5}
+.uw-msg{flex:1;min-width:120px;color:#cbd5e1}
+.uw-code{flex:none;font-size:9.5px;color:var(--faint);font-family:var(--mono)}
 .term-chip{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;padding:1px 6px;border-radius:99px;border:1px solid rgba(129,140,248,.28);background:rgba(129,140,248,.08);color:#c7d2fe}
 .term-chip.amb{border-color:rgba(251,191,36,.32);background:rgba(251,191,36,.08);color:#fde68a}
 .unit-foot{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
@@ -508,17 +533,48 @@ code,.mono{font-family:var(--mono)}
 .unit-foot .btn{font-size:10px;padding:3px 7px}
 .doc-confirm-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;border:1px solid rgba(52,211,153,.2);background:rgba(52,211,153,.04);border-radius:10px}
 .doc-confirm-bar .grow{flex:1}
-.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.profile-card{background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:10px;padding:11px}
-.profile-card h4{font-size:11.5px;color:#c7d2fe;margin-bottom:7px;letter-spacing:.3px}
-.profile-theme{font-size:12px;line-height:1.8;color:#cfd9ea;white-space:pre-wrap}
-.char-list,.rel-list{display:flex;flex-direction:column;gap:6px}
-.char-row{display:flex;gap:8px;font-size:11px;line-height:1.6;padding:5px 0;border-bottom:1px dashed rgba(148,163,184,.08)}
-.char-row .cname{font-weight:600;color:#e2e9f7;min-width:96px}
-.char-row .crole{color:var(--muted);flex:1}
-.rel-row{font-size:11px;color:#c6d1e4;display:flex;gap:6px;align-items:center;padding:4px 0}
-.rel-row .from,.rel-row .to{color:#a5b4fc}
-.rel-row .rel{color:var(--faint);font-size:10px}
+/* 剧情档案：单列纵向多块，不分栏。长文本按整宽铺开，避免窄栏折行。 */
+.pf-stack{display:flex;flex-direction:column;gap:12px}
+.pf-block{background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.pf-h{display:flex;align-items:center;gap:7px;font-size:12px;color:#c7d2fe;margin-bottom:9px;letter-spacing:.3px;font-weight:600}
+.pf-ico{font-size:13px}
+.pf-count{font-size:10px;padding:1px 6px;border-radius:5px;background:rgba(129,140,248,.18);color:#a5b4fc;font-family:var(--mono)}
+.pf-body{font-size:12px;line-height:1.85;color:#cfd9ea;white-space:pre-wrap}
+.pf-theme{color:#d8e2f2}
+.pf-name-term{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;padding:1px 7px;border-radius:5px;background:rgba(129,140,248,.14);border:1px solid rgba(129,140,248,.28);color:#c7d2fe}
+.pf-name-term.amb{background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.32);color:#fde68a}
+.pnt-kind{font-size:9.5px;color:var(--faint)}
+.pnt-target{font-family:var(--mono)}
+.pnt-reason{font-size:10px;color:#e5c07b;max-width:420px;white-space:normal;line-height:1.5}
+/* 剧情焦点：➔ 链路横向流动，节点自动换行 */
+.pf-chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pf-node{font-size:11.5px;line-height:1.7;padding:4px 9px;border-radius:7px;background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.22);color:#c9d2f0}
+.pf-arrow{color:#818cf8;font-size:11px}
+/* 演进脉络：时间线 */
+.pf-arc{display:flex;flex-direction:column;gap:7px}
+.pf-arc-item{display:flex;gap:9px;align-items:flex-start;font-size:11.5px;line-height:1.7}
+.pf-arc-badge{flex:none;font-size:10px;padding:1px 7px;border-radius:5px;background:rgba(148,163,184,.14);color:var(--muted);font-family:var(--mono);margin-top:1px}
+.pf-arc-badge.latest{background:rgba(129,140,248,.24);color:#c7cdfb}
+.pf-arc-text{color:#c6d1e4;flex:1}
+/* 人物关系 */
+.pf-rels{display:flex;flex-direction:column;gap:6px}
+.pf-rel{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.7;padding:5px 0;border-bottom:1px dashed rgba(148,163,184,.08)}
+.pf-rel:last-child{border-bottom:0}
+.pf-rel-no{flex:none;width:17px;height:17px;border-radius:50%;background:rgba(129,140,248,.16);color:#a5b4fc;font-size:10px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.pf-rel-text{color:#c6d1e4;flex:1}
+/* 出场角色 */
+.pf-chars{display:flex;flex-direction:column;gap:9px}
+.pf-char{border:1px solid rgba(148,163,184,.1);border-radius:9px;padding:9px 11px;background:rgba(255,255,255,.015)}
+.pf-char-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pf-char-no{width:18px;height:18px;border-radius:5px;background:rgba(129,140,248,.18);color:#a5b4fc;font-size:10px;display:flex;align-items:center;justify-content:center;font-family:var(--mono)}
+.pf-char-name{font-size:12.5px;font-weight:600;color:#e6ecfa}
+.pf-char-body{display:flex;flex-direction:column;gap:5px;padding-left:26px}
+.pf-label{font-size:10px;color:#8b9ac0;letter-spacing:.3px;margin-top:2px}
+.pf-field{display:flex;flex-direction:column;gap:2px}
+.pf-id{font-size:11.5px;line-height:1.7;color:#c6d1e4;padding-left:10px;position:relative}
+.pf-id::before{content:"·";position:absolute;left:2px;color:#64748b}
+.pf-note{font-size:11.5px;line-height:1.7;color:#9fb0cc;padding-left:10px;position:relative}
+.pf-note::before{content:"·";position:absolute;left:2px;color:#64748b}
 
 /* ---------- prompts ---------- */
 .flow-canvas{background:linear-gradient(180deg,rgba(16,21,33,.95),rgba(13,17,25,.95));border:1px solid var(--line);border-radius:14px;padding:6px;margin-bottom:12px;position:relative;overflow:hidden}
@@ -1201,6 +1257,11 @@ code,.mono{font-family:var(--mono)}
       <div class="trans-layout">
         <aside class="doc-pane">
           <div class="doc-pane-head"><h3>任务与翻译文档</h3><span class="badge" id="docTotal">0</span></div>
+          <div class="doc-filter" role="group" aria-label="按完成状态筛选文档">
+            <button class="doc-filter-btn on" type="button" data-act="doc-filter" data-filter="all">全部<span id="cntAll">0</span></button>
+            <button class="doc-filter-btn" type="button" data-act="doc-filter" data-filter="done">已完成<span id="cntDone">0</span></button>
+            <button class="doc-filter-btn" type="button" data-act="doc-filter" data-filter="doing">未完成<span id="cntDoing">0</span></button>
+          </div>
           <div class="doc-list" id="docList"><div class="empty compact">正在载入文档…</div></div>
         </aside>
         <div class="trans-main">
@@ -1516,10 +1577,12 @@ code,.mono{font-family:var(--mono)}
       </label>
       <div class="form-row">
         <label class="field"><span>目标库</span>
-          <select class="sel" id="termStore">
-            <option value="staging">待确认草稿（staging）</option>
-            <option value="release">翻译词库（release）</option>
-          </select>
+          <!-- 导入一律进草稿区：release 是权威源，只能由「并入词库」写入，
+               直接导入会绕过审定与批次追溯，破坏物理隔离。 -->
+          <input type="hidden" id="termStore" value="staging">
+          <div class="ro-field" title="导入只写入待确认草稿；审定后再「并入词库」才会进入 data/release">
+            待确认草稿（staging）· 只读
+          </div>
         </label>
         <label class="field"><span>冲突策略</span>
           <select class="sel" id="termConflict">
@@ -1665,7 +1728,7 @@ const S = {
   dirty: new Set(),
   selected: new Set(),
   release: { category: '角色', keyword: '', page: 1, pageSize: 100, sort: 'literal', desc: false, onlyPending: false, data: null },
-  trans: { docs: null, doc: null, docName: '', panel: 'audit', onlyWarn: false, loading: false },
+  trans: { docs: null, doc: null, docName: '', panel: 'audit', onlyWarn: false, loading: false, docFilter: 'all', tallyCollapsed: true, compareCollapsed: true },
   prompts: null,
   promptKey: '',
   promptNode: '',
@@ -2645,12 +2708,14 @@ function renderReport(d) {
     parts.push('<div class="empty compact">本次原稿没有命中翻译词库条目。</div>');
   } else {
     parts.push('<div class="report-table-wrap"><table class="report-table"><thead><tr>' +
-      '<th>原词</th><th>译名</th><th>分类</th><th>类型</th><th>次数</th><th>多义 / 翻译备注</th></tr></thead><tbody>' +
+      '<th>原词</th><th>译名</th><th>分类</th><th>次数</th><th>多义 / 翻译备注</th></tr></thead><tbody>' +
       approved.map((r) => '<tr>' +
-        '<td>' + esc(r.src || r.canonical || '') + '</td>' +
+        '<td>' + esc(r.src || r.canonical || '') +
+          // 别称不再单列一列：src ≠ canonical 即表示这是别称，直接标在原词后。
+          (r.kind === 'alias' ? ' <span class="muted tiny">别称</span>' : '') +
+        '</td>' +
         '<td>' + esc(r.target || r.character_target || '') + '</td>' +
         '<td>' + esc(r.category || '') + '</td>' +
-        '<td>' + esc(r.kind === 'character' || r.kind === '角色' ? '角色' : (r.kind === 'alias' ? '别名' : (r.kind || ''))) + '</td>' +
         '<td class="num">' + fmt(r.count) + '</td>' +
         '<td class="note">' +
           (r.ambiguous ? '<div>⚖️ ' + esc(r.ambiguous_reason || '存在多义，需按语境消歧') + '</div>' : '') +
@@ -4237,15 +4302,32 @@ async function matchStagingContexts(btn, refresh) {
   if (refresh && !confirm('重新替换会丢弃现有语境并按精确形态重抓，确定继续？')) return;
   S.matchingContexts = true;
   const original = btn ? btn.textContent : '';
-  // 首次全量扫描上万原稿要几秒，按钮上做秒级计时，避免看起来卡死。
+  // 全量扫描上万原稿要几十秒：同时轮询后端进度，显示「已扫 x / y 文件」。
   const startedAt = Date.now();
+  const prefix = refresh ? '正在重新替换' : '正在匹配语境';
   let tickTimer = null;
-  if (btn) { btn.disabled = true; btn.textContent = (refresh ? '正在重新替换…' : '正在匹配语境…') + ' 0s'; }
-  tickTimer = setInterval(() => {
+  let progressTimer = null;
+  if (btn) { btn.disabled = true; btn.textContent = prefix + '… 0s'; }
+  const paint = () => {
     if (!btn) return;
     const sec = Math.round((Date.now() - startedAt) / 1000);
-    btn.textContent = (refresh ? '正在重新替换… ' : '正在匹配语境… ') + sec + 's';
-  }, 1000);
+    const p = S.matchProgress;
+    if (p && p.total) {
+      const pct = Math.min(100, Math.round((p.scanned / p.total) * 100));
+      btn.textContent = prefix + '… ' + pct + '%（' + p.scanned + '/' + p.total + ' 文件 · ' + sec + 's）';
+    } else {
+      btn.textContent = prefix + '… ' + sec + 's';
+    }
+  };
+  tickTimer = setInterval(paint, 500);
+  const pollProgress = async () => {
+    try {
+      S.matchProgress = await api('/api/review/match-contexts/progress');
+    } catch (e) { /* 轮询失败不影响主请求 */ }
+    paint();
+  };
+  progressTimer = setInterval(pollProgress, 700);
+  S.matchProgress = null;
   try {
     const res = await post('/api/review/match-contexts', { refresh: !!refresh });
     const n = res.matched_terms || 0;
@@ -4275,6 +4357,8 @@ async function matchStagingContexts(btn, refresh) {
   } finally {
     S.matchingContexts = false;
     if (tickTimer) clearInterval(tickTimer);
+    if (progressTimer) clearInterval(progressTimer);
+    S.matchProgress = null;
     if (btn) { btn.disabled = false; btn.textContent = original; }
   }
 }
@@ -4409,10 +4493,33 @@ async function loadTranslations() {
 
 function renderDocList() {
   const list = $('#docList');
-  const items = (S.trans.docs && S.trans.docs.items) || [];
-  $('#docTotal').textContent = String(items.length);
+  const all = (S.trans.docs && S.trans.docs.items) || [];
+  // 完成判定：已确认句数 == 总句数，或任务状态已完成。
+  // 「仅成品」条目没有可编辑稿件，不算完成也不算未完成，单独归入已完成侧
+  // （它的内容确实已经定稿导出），但列表里会明确标注。
+  const isDone = (it) => {
+    if (it.workspace_ready === false) return true;
+    const total = Number(it.unit_count) || 0;
+    const confirmed = Number(it.confirmed_count) || 0;
+    return total > 0 && confirmed >= total;
+  };
+  const doneCount = all.filter(isDone).length;
+  const filter = S.trans.docFilter || 'all';
+  const items = filter === 'done'
+    ? all.filter(isDone)
+    : filter === 'doing'
+      ? all.filter((it) => !isDone(it))
+      : all;
+
+  $('#docTotal').textContent = String(all.length);
+  $('#cntAll').textContent = String(all.length);
+  $('#cntDone').textContent = String(doneCount);
+  $('#cntDoing').textContent = String(all.length - doneCount);
+
   if (!items.length) {
-    list.innerHTML = '<div class="empty compact">暂无翻译文档。<br>先导入原稿并初始化翻译任务。</div>';
+    list.innerHTML = '<div class="empty compact">' +
+      (all.length ? '当前筛选下没有文档。' : '暂无翻译文档。<br>先导入原稿并初始化翻译任务。') +
+      '</div>';
     return;
   }
   list.innerHTML = items.map((it) => {
@@ -4430,20 +4537,59 @@ function renderDocList() {
         '<span class="k">' + esc(it.task_id ? it.task_id.slice(-8) : '无任务') + '</span></div>' +
       (dirName ? '<div class="doc-dir" title="' + esc(dirName) + '">' + esc(dirName) + '</div>' : '') +
       '<div class="doc-meta">' +
-        '<span class="' + (it.exported ? 'tag-ok' : 'tag-draft') + '">' + (it.exported ? '已导出' : '草稿') + '</span>' +
-        '<span>' + fmt(it.unit_count) + ' 句</span>' +
-        '<span>' + fmt(it.group_count) + ' 组</span>' +
+        (it.workspace_ready === false
+          ? '<span class="tag-artifact">仅成品</span>'
+          : '<span class="' + (it.exported ? 'tag-ok' : 'tag-draft') + '">' + (it.exported ? '已导出' : '草稿') + '</span>' +
+            '<span>' + fmt(it.unit_count) + ' 句</span>' +
+            '<span>' + fmt(it.group_count) + ' 组</span>') +
         '<span>' + relTime(it.updated_at) + '</span></div>' +
-      '<div class="doc-bar" title="已确认 ' + c + ' / 待确认 ' + p + ' / 有告警 ' + w + '">' +
-        '<span class="seg-ok" style="width:' + (c / total * 100) + '%"></span>' +
-        '<span class="seg-pending" style="width:' + (p / total * 100) + '%"></span>' +
-        '<span class="seg-warn" style="width:' + (w / total * 100) + '%"></span>' +
-      '</div></div>';
+      (it.workspace_ready === false
+        ? ''
+        : '<div class="doc-bar" title="已确认 ' + c + ' / 待确认 ' + p + ' / 有告警 ' + w + '">' +
+            '<span class="seg-ok" style="width:' + (c / total * 100) + '%"></span>' +
+            '<span class="seg-pending" style="width:' + (p / total * 100) + '%"></span>' +
+            '<span class="seg-warn" style="width:' + (w / total * 100) + '%"></span>' +
+          '</div>') +
+      '</div>';
   }).join('');
+}
+
+/** 只剩成品时的占位面板：说明中间产物已清理，并给出打开导出目录的动作。 */
+function showArtifactOnly(meta) {
+  S.trans.doc = null;
+  S.trans.docName = meta.doc_name;
+  S.trans.taskDetail = null;
+  $('#transEmpty').hidden = true;
+  $('#transDoc').hidden = false;
+  $('#docTitle').textContent = meta.doc_name;
+  $('#docSub').textContent = '中间产物已清理 · 仅剩导出成品';
+  $('#docExports').innerHTML =
+    '<button class="btn sm" type="button" data-act="open-export-folder" title="在文件管理器中打开 output/translations">📁 打开文件夹</button>';
+  $('#panelAudit').innerHTML = '';
+  $('#panelProfile').innerHTML = '';
+  $('#unitList').innerHTML =
+    '<div class="empty" style="padding:28px 18px;line-height:1.9">' +
+      '<div style="font-size:13px;color:#e2e9f7;margin-bottom:8px">这份文档的中间产物已被清理</div>' +
+      '<div class="muted tiny">任务队列清理时删除了 <code>data/runtime/translations</code> 下的逐句稿件，' +
+      '但成品译文仍保留在 <code>output/translations</code>。</div>' +
+      '<div class="muted tiny" style="margin-top:6px">格式：' + esc(meta.artifact_format || '—') +
+        ' · 更新于 ' + relTime(meta.updated_at) + '</div>' +
+      '<div style="margin-top:14px"><button class="btn sm" type="button" data-act="open-export-folder">📁 打开导出目录</button></div>' +
+    '</div>';
+  $$('#transPanels .panel-btn').forEach((b) => b.classList.remove('on'));
+  $('#docProgressChip').textContent = '仅成品';
+  renderDocList();
 }
 
 async function openDoc(name, panel, opts) {
   if (!name) return;
+  // 只有成品的文档：工作区稿件已被任务队列清理，点进去必然 404。
+  // 直接说明情况并给出可行动作，而不是抛「文档不存在」。
+  const meta = ((S.trans.docs && S.trans.docs.items) || []).find((it) => it.doc_name === name);
+  if (meta && meta.workspace_ready === false) {
+    showArtifactOnly(meta);
+    return;
+  }
   const soft = !!(opts && opts.soft);
   const scroll = window.scrollY;
   S.trans.loading = true;
@@ -4507,19 +4653,21 @@ function renderDoc() {
   $('#docSub').textContent = (doc.source_file ? basename(doc.source_file) : '—') + ' · ' +
     units.length + ' 句 / ' + groups.length + ' 组 · ' +
     '更新于 ' + relTime(doc.updated_at) + (doc.task_id ? ' · 任务 ' + doc.task_id : '');
-  // 原稿格式即「原文件替换」成品格式，优先放前面并标出来。
-  const srcExt = (doc.source_file || '').split('.').pop().toLowerCase();
-  const nativeFmt = ({ json: 'json', md: 'md', markdown: 'md', txt: 'txt' })[srcExt] || '';
-  const fmtOrder = ['txt', 'md', 'json', 'html'];
-  if (nativeFmt) fmtOrder.unshift(nativeFmt);
-  $('#docExports').innerHTML = Array.from(new Set(fmtOrder)).map((fmt) => {
-    const isNative = fmt === nativeFmt;
-    const label = ({ txt: 'TXT', md: 'Markdown', json: 'JSON', html: 'HTML' })[fmt];
-    return '<a href="/api/translations/' + enc(doc.doc_name) + '/export?format=' + fmt +
-      '" download title="' + (isNative ? '按原文件结构替换，可直接覆盖原稿' : '导出 ' + label + ' 对照稿') +
-      '"' + (isNative ? ' class="native-export"' : '') + '>⬇ ' + label +
-      (isNative ? ' · 成品' : '') + '</a>';
-  }).join('');
+  // 导出区只有一个「打开文件夹」：四种格式的导出链接对日常使用是噪音，
+  // 成品由后端在确认时自动落盘到 output/translations，用户直接去目录拿文件即可。
+  // 未全部确认时按钮禁用——那时目录里根本没有这份稿件的成品。
+  const total = units.length;
+  const confirmedCount = units.filter((u) => u.status === 'confirmed').length;
+  const allDone = total > 0 && confirmedCount >= total;
+  const exportsBox = $('#docExports');
+  exportsBox.innerHTML =
+    '<button class="btn sm" type="button" data-act="open-export-folder"' +
+    (allDone ? '' : ' disabled') +
+    ' title="' + (allDone
+      ? '在文件管理器中打开 output/translations'
+      : '还有 ' + fmt(total - confirmedCount) + ' 句未确认，确认后才能导出') + '">' +
+    '📁 打开文件夹</button>' +
+    (allDone ? '' : '<span class="export-locked">待确认 ' + fmt(total - confirmedCount) + ' 句</span>');
   $$('#transPanels .panel-btn').forEach((b) => {
     b.classList.toggle('on', b.dataset.panel === S.trans.panel);
   });
@@ -4574,8 +4722,12 @@ function unitHtml(unit) {
         '<span class="u-status ' + status + '">' + statusLabel + '</span>' +
       '</div>' +
       '<div class="src-text">' + highlightMatches(unit.source, unit.matched_terms) + '</div>' +
-      (warns.length ? '<div class="unit-foot">' + warns.map((w) =>
-        '<span class="qa-chip" title="' + esc(w.message || '') + '">⚠ ' + esc(w.code || '') + '</span>').join('') +
+      (warns.length ? '<div class="unit-warns">' + warns.map((w) =>
+        '<div class="unit-warn' + (w.severity === 'error' ? ' hard' : '') + '">' +
+          '<span class="uw-tag">⚠ ' + esc(qaLabel(w)) + '</span>' +
+          '<span class="uw-msg">' + esc(w.message || '') + '</span>' +
+          '<span class="uw-code">' + esc(w.code || '') + '</span>' +
+        '</div>').join('') +
         '</div>' : '') +
       (terms.length ? '<div class="unit-foot term-foot">' +
         terms.slice(0, 6).map((m) =>
@@ -4593,10 +4745,34 @@ function unitHtml(unit) {
       '<div class="unit-foot">' +
         '<button class="btn sm" type="button" data-act="unit-confirm" data-id="' + esc(unit.unit_id) + '">✓ 单句确认</button>' +
         '<button class="btn sm ghost" type="button" data-act="unit-save" data-id="' + esc(unit.unit_id) + '">💾 直存</button>' +
-        (qa.passed === false ? '<span class="qa-chip">QA 未通过</span>' : '') +
+        (qa.passed === false ? '<span class="qa-chip hard">QA 未通过</span>' : '') +
       '</div>' +
     '</div>' +
   '</article>';
+}
+
+/* QA 告警码 → 可读中文。芯片上直接显示人话，不靠 title 悬停；
+   title 里保留原始 code，方便排查与对照后端日志。 */
+const QA_LABELS = {
+  empty_translation: '译文为空',
+  untranslated: '疑似未翻译',
+  term_missing: '缺少必需术语',
+  number_mismatch: '数字缺失或被改',
+  placeholder_missing: '占位符丢失',
+  connector_missing: '连接符丢失',
+  size_marker_missing: '尺寸标注丢失',
+  kana_kept: '保留了片假名',
+  kana_residual: '残留日文假名',
+  ambiguous: '术语多义待消歧',
+};
+
+/** 告警芯片文案：优先用映射表，未知码回退到后端 message 再回退到原始 code。 */
+function qaLabel(w) {
+  const code = String((w && w.code) || '');
+  const mapped = QA_LABELS[code];
+  if (mapped) return mapped;
+  const msg = String((w && w.message) || '').trim();
+  return msg || code || '未知告警';
 }
 
 function applySummary(summary) {
@@ -4829,7 +5005,15 @@ function renderAudit() {
   }
 
   if (data.terms.length) {
-    html += '<div class="field"><span class="f-label">命中清单与命中方式</span><div class="term-tally">' +
+    // 可折叠：命中清单常常几十条，默认收起，避免把下面的整篇对比挤到屏幕外。
+    const tallyOpen = !S.trans.tallyCollapsed;
+    html += '<div class="field"><div class="fold-head" data-act="toggle-tally" role="button" tabindex="0">' +
+      '<span class="fold-caret' + (tallyOpen ? ' open' : '') + '">▶</span>' +
+      '<span class="f-label" style="margin:0">命中清单与命中方式</span>' +
+      '<span class="fold-count">' + fmt(data.terms.length) + ' 条</span>' +
+      '<span class="grow"></span>' +
+      '<span class="fold-hint">' + (tallyOpen ? '收起' : '展开') + '</span></div>' +
+      '<div class="term-tally"' + (tallyOpen ? '' : ' hidden') + '>' +
       data.terms.slice(0, 24).map((t) => {
         // 多义与翻译备注都挂在同一条术语下面，不再单独成块，避免同一词分散在多处。
         const notes = [];
@@ -4862,8 +5046,14 @@ function renderAudit() {
   const byId = {};
   groups.forEach((g) => g.units.forEach((u) => { byId[String(u.unit_id)] = u; }));
   const transTotal = Object.keys(byId).filter((k) => (byId[k].translation || '').trim()).length;
-  html += '<div class="field compare-block"><span class="f-label">原文 / 译文整体对比' +
-    '（已译 ' + fmt(transTotal) + ' / ' + fmt(Object.keys(byId).length) + ' 句）</span>' +
+  const cmpOpen = !S.trans.compareCollapsed;
+  html += '<div class="field compare-block"><div class="fold-head" data-act="toggle-compare" role="button" tabindex="0">' +
+    '<span class="fold-caret' + (cmpOpen ? ' open' : '') + '">▶</span>' +
+    '<span class="f-label" style="margin:0">原文 / 译文整体对比</span>' +
+    '<span class="fold-count">已译 ' + fmt(transTotal) + ' / ' + fmt(Object.keys(byId).length) + ' 句</span>' +
+    '<span class="grow"></span>' +
+    '<span class="fold-hint">' + (cmpOpen ? '收起' : '展开') + '</span></div>' +
+    '<div' + (cmpOpen ? '' : ' hidden') + '>' +
     '<div class="compare-head"><span>原文</span><span>译文</span></div>' +
     '<div class="compare-body">' + groupRows.map((g) => {
       const rows = (g.units || []);
@@ -4886,9 +5076,16 @@ function renderAudit() {
             '</div>' +
           '</div>';
         }).join('') + '</div>';
-    }).join('') + '</div></div>';
+    }).join('') + '</div></div></div>';
 
   box.innerHTML = html;
+}
+
+/** 按原文名在术语表里找对应条目，供角色卡片显示译名。 */
+function findTermFor(name, terms) {
+  const key = String(name || '').trim();
+  if (!key || !Array.isArray(terms)) return null;
+  return terms.find((t) => t && String(t.src || '').trim() === key) || null;
 }
 
 function profileHasContent(prof) {
@@ -4914,31 +5111,95 @@ function renderProfile() {
     : (profileHasContent(doc.document_profile) ? doc.document_profile : {});
   const chars = Array.isArray(prof.characters) ? prof.characters : [];
   const rels = Array.isArray(prof.relations) ? prof.relations : [];
+  // 术语索引：档案正文里的原文名要在术语表里找对应译名，供复核者对照。
+  const termIndex = collectAuditData().terms;
   if (!profileHasContent(prof)) {
     box.innerHTML = '<div class="empty compact">这份文档还没有剧情档案。翻译任务初始化时会先用「document_profile」提示词提炼故事主线、角色口吻与人物关系。</div>';
     return;
   }
-  box.innerHTML = '<div class="profile-grid">' +
-    '<div class="profile-card"><h4>故事主线</h4><div class="profile-theme">' +
-      esc(prof.story_theme || '—') + '</div>' +
-      (prof.narrative_focus ? '<div class="hint" style="margin-top:8px">叙事焦点：' + esc(prof.narrative_focus) + '</div>' : '') +
-    '</div>' +
-    '<div class="profile-card"><h4>出场角色 · 身份与自称口吻</h4><div class="char-list">' +
-      (chars.length ? chars.map((c) => {
+  const arc = Array.isArray(prof.narrative_arc) ? prof.narrative_arc : [];
+  // 单列纵向多块：故事基调 → 剧情焦点 → 演进脉络 → 人物关系 → 出场角色。
+  // 不分栏，长文本按整宽铺开，比双栏更易读。
+  const blocks = [];
+
+  blocks.push('<section class="pf-block">' +
+    '<h4 class="pf-h"><span class="pf-ico">📖</span>故事基调与宏观世界观</h4>' +
+    '<div class="pf-body pf-theme">' + esc(prof.story_theme || '—') + '</div>' +
+  '</section>');
+
+  if (prof.narrative_focus) {
+    const steps = String(prof.narrative_focus).split(/\s*➔\s*/).filter(Boolean);
+    const body = steps.length > 1
+      ? '<div class="pf-chain">' + steps.map((t, i) =>
+          '<span class="pf-node">' + esc(t) + '</span>' +
+          (i < steps.length - 1 ? '<span class="pf-arrow">➔</span>' : '')
+        ).join('') + '</div>'
+      : '<div class="pf-body">' + esc(prof.narrative_focus) + '</div>';
+    blocks.push('<section class="pf-block">' +
+      '<h4 class="pf-h"><span class="pf-ico">🎯</span>当前剧情焦点</h4>' + body +
+    '</section>');
+  }
+
+  if (arc.length > 1) {
+    blocks.push('<section class="pf-block">' +
+      '<h4 class="pf-h"><span class="pf-ico">⏱️</span>各分块故事演进脉络</h4>' +
+      '<div class="pf-arc">' + arc.map((step, i) => {
+        const latest = i === arc.length - 1;
+        return '<div class="pf-arc-item">' +
+          '<span class="pf-arc-badge' + (latest ? ' latest' : '') + '">第 ' + (i + 1) + ' 块</span>' +
+          '<span class="pf-arc-text">' + esc(step) + '</span></div>';
+      }).join('') + '</div>' +
+    '</section>');
+  }
+
+  if (rels.length) {
+    blocks.push('<section class="pf-block">' +
+      '<h4 class="pf-h"><span class="pf-ico">🌐</span>核心人物关系<span class="pf-count">' + rels.length + '</span></h4>' +
+      '<div class="pf-rels">' + rels.map((r, i) =>
+        '<div class="pf-rel"><span class="pf-rel-no">' + (i + 1) + '</span>' +
+        '<span class="pf-rel-text">' + esc(r) + '</span></div>'
+      ).join('') + '</div>' +
+    '</section>');
+  }
+
+  if (chars.length) {
+    blocks.push('<section class="pf-block">' +
+      '<h4 class="pf-h"><span class="pf-ico">👥</span>出场角色 · 身份与自称口吻<span class="pf-count">' + chars.length + '</span></h4>' +
+      '<div class="pf-chars">' + chars.map((c, i) => {
         const ids = (Array.isArray(c.identity) ? c.identity : []).filter(Boolean);
         const notes = (Array.isArray(c.note) ? c.note : []).filter(Boolean);
-        const line = (list, cls) => list.length
-          ? list.map((x) => '<div class="' + cls + '">· ' + esc(x) + '</div>').join('')
+        const list = (arr, cls) => arr.length
+          ? '<div class="pf-field">' + arr.map((x) => '<div class="' + cls + '">' + esc(x) + '</div>').join('') + '</div>'
           : '';
-        return '<div class="char-row"><span class="cname">' + esc(c.name || '—') + '</span>' +
-          line(ids, 'crole') + line(notes, 'muted') + '</div>';
-      }).join('') : '<div class="hint">暂无角色档案。</div>') +
-    '</div></div>' +
-    '<div class="profile-card" style="grid-column:1/-1"><h4>人物关系演变</h4><div class="rel-list">' +
-      (rels.length ? rels.map((r) => '<div class="rel-row"><span class="rel">' +
-        esc(r) + '</span></div>').join('') : '<div class="hint">暂无人物关系。</div>') +
-    '</div></div>' +
-  '</div>';
+        // 角色名本身就是术语表里的原文写法，这里给出对应译名，
+        // 复核时一眼能看出这个角色在词库里定成了什么。
+        // 多义原因直接跟在后面显示，不用悬停——复核时正需要看这句。
+        const nameTerm = findTermFor(c.name, termIndex);
+        const termKind = nameTerm
+          ? (nameTerm.kind === 'alias' ? '别称' : (nameTerm.category || nameTerm.kind || ''))
+          : '';
+        return '<div class="pf-char">' +
+          '<div class="pf-char-head"><span class="pf-char-no">' + (i + 1) + '</span>' +
+          '<span class="pf-char-name">' + esc(c.name || '—') + '</span>' +
+          (nameTerm
+            ? '<span class="pf-name-term' + (nameTerm.ambiguous ? ' amb' : '') + '">' +
+              (termKind ? '<span class="pnt-kind">' + esc(termKind) + '</span>' : '') +
+              '<span class="pnt-target">→ ' + esc(nameTerm.target || '—') + '</span>' +
+              (nameTerm.ambiguous
+                ? '<span class="pnt-reason">⚖️ ' + esc(nameTerm.ambiguous_reason || '需按语境确认译名') + '</span>'
+                : '') +
+              '</span>'
+            : '') +
+          '</div>' +
+          '<div class="pf-char-body">' +
+            (ids.length ? '<div class="pf-label">🆔 身份设定</div>' + list(ids, 'pf-id') : '') +
+            (notes.length ? '<div class="pf-label">🎙️ 注意事项</div>' + list(notes, 'pf-note') : '') +
+          '</div></div>';
+      }).join('') + '</div>' +
+    '</section>');
+  }
+
+  box.innerHTML = '<div class="pf-stack">' + blocks.join('') + '</div>';
 }
 
 /* ------------------------------- prompts ------------------------------- */
@@ -4968,7 +5229,7 @@ const FLOW_NODES = {
     edges: ['extract_inbox>chunk', 'chunk>extract_ai']
   },
   extract_ai: {
-    title: '术语提炼 · rules/term_extraction.txt',
+    title: '术语提炼 · rules/term_extraction.md',
     desc: 'MCP 工具 next_extract_step 注入权威参考词表与当前块正文；模型用 submit_extract_step 提交 5 字段精简 JSON，程序自动反查原文补齐真实语境。',
     promptKey: 'term_extraction',
     edges: ['chunk>extract_ai', 'guide>extract_ai', 'release>extract_ai', 'extract_ai>review']
@@ -4998,13 +5259,13 @@ const FLOW_NODES = {
     edges: ['translate_inbox>group', 'group>profile']
   },
   profile: {
-    title: '剧情档案 · rules/document_profile.txt',
+    title: '剧情档案 · rules/document_profile.md',
     desc: '长剧情单轮通读，提炼故事主线、出场角色口吻与人物关系，后续自动注入每一组正文翻译（技能/UI 自动跳过）。',
     promptKey: 'document_profile',
     edges: ['group>profile', 'profile>translate_ai']
   },
   translate_ai: {
-    title: '正文翻译 · rules/translation.txt',
+    title: '正文翻译 · rules/translation.md',
     desc: '按组注入文风总纲、剧情档案与当前组精准命中的权威术语表（含关联角色、多义提示），next_translate_step 取组、submit_translate_step 提交译文，确保译文高度统一。',
     promptKey: 'translation',
     edges: ['profile>translate_ai', 'guide>translate_ai', 'release>translate_ai', 'translate_ai>qa']
@@ -5426,7 +5687,7 @@ async function runTermImport(dryRun) {
       }
       $('#termPreview').innerHTML = html;
       $('#termCommitBtn').disabled = total === 0;
-      $('#termImportHint').textContent = total ? ('确认后将写入：' + (targetStore === 'release' ? '翻译词库（release）' : '待确认草稿（staging）')) : '未解析出有效词条';
+      $('#termImportHint').textContent = total ? '确认后将写入：待确认草稿（staging），审定后再并入词库' : '未解析出有效词条';
     } else {
       toast('词库导入完成：新增 ' + added + ' · 更新 ' + updated + ' · 跳过 ' + skipped, 'ok');
       closeModal('termImportModal');
@@ -5912,7 +6173,34 @@ function bindEvents() {
         loadStaging();
         break;
       case 'trans-refresh': loadTranslations(); break;
+      case 'doc-filter': {
+        S.trans.docFilter = btn.dataset.filter || 'all';
+        document.querySelectorAll('.doc-filter-btn').forEach((b) => {
+          b.classList.toggle('on', b.dataset.filter === S.trans.docFilter);
+        });
+        renderDocList();
+        break;
+      }
       case 'doc-open': openDoc(btn.dataset.doc); break;
+      case 'toggle-tally':
+        S.trans.tallyCollapsed = !S.trans.tallyCollapsed;
+        renderAudit();
+        break;
+      case 'toggle-compare':
+        S.trans.compareCollapsed = !S.trans.compareCollapsed;
+        renderAudit();
+        break;
+      case 'open-export-folder': {
+        const name = S.trans.docName;
+        if (!name) break;
+        try {
+          const r = await api('/api/translations/' + enc(name) + '/open-folder');
+          toast(r.message || '已打开导出目录', 'ok');
+        } catch (e) {
+          toast('打开失败：' + e.message, 'err');
+        }
+        break;
+      }
       case 'doc-reload': if (S.trans.docName) openDoc(S.trans.docName, S.trans.panel); break;
       case 'doc-confirm': confirmAll(); break;
       case 'group-confirm': confirmGroup(btn.dataset.group); break;
