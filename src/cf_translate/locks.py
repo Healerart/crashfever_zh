@@ -11,6 +11,7 @@ Windows 使用 ``msvcrt.locking``，POSIX 使用 ``fcntl.flock``。锁文件位�
 from __future__ import annotations
 
 import os
+import random
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -38,7 +39,19 @@ def mcp_write_lock(
     folder = runtime_dir(base)
     folder.mkdir(parents=True, exist_ok=True)
     lock_path = folder / _LOCK_FILE_NAME
-    handle = lock_path.open("a+b")
+    # Windows 上杀毒/索引器或另一个进程短暂持有句柄时，open 本身会抛
+    # PermissionError；这里按同一套超时重试，避免整批提炼直接失败。
+    deadline = time.monotonic() + max(0.0, float(timeout))
+    while True:
+        try:
+            handle = lock_path.open("a+b")
+            break
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise TimeoutError(
+                    "无法打开 MCP 写入锁文件：另一个进程正占用，请稍后重试"
+                ) from None
+            time.sleep(_LOCK_POLL_SECONDS + random.uniform(0, 0.05))
     try:
         # msvcrt.locking 需要锁一个真实存在的字节区域。
         handle.seek(0, os.SEEK_END)
@@ -74,7 +87,8 @@ def _acquire(handle, timeout: float) -> None:
                 raise TimeoutError(
                     "等待 MCP 写入锁超时：另一个任务正在写入，请稍后重试"
                 ) from None
-            time.sleep(_LOCK_POLL_SECONDS)
+            # 加抖动，避免多个代理在同一时刻再次抢锁形成活锁。
+            time.sleep(_LOCK_POLL_SECONDS + random.uniform(0, 0.05))
 
 
 def _release(handle) -> None:
