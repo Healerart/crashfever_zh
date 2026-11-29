@@ -1,50 +1,35 @@
-"""翻译提示词构造时的重复原文折叠（切分与展示保持原样）。
+"""翻译提示词里的待译单元渲染（与原文一一对应，不改写、不折叠）。
 
-一个场景文件里，说话人标签（``タレス``、``ナレーション``）会重复几十次，
-让模型逐条重译纯属浪费。这里**只在构造提示词时**把完全相同的原文折叠成一行，
-提交时再按原文相等铺回全部同名单元。
+**两套数据各司其职**：
 
-切分、``unit_ids``、网页展示、进度统计都不变——去重只发生在提示词这一层。
+* 原文（``task["units"]``）是权威清单，``unit_id`` 与顺序都是最终事实；
+* 提示词只是它的渲染结果：每个单元一条 ``{"unit_id", "source"}``，
+  id 连续、不缺号，模型看到什么就翻什么。
 
-**待译单元以 JSON 给出**：每项是 ``{"unit_id": "...", "source": "..."}``，
-``unit_id`` 就是任务里的真实 id，模型原样回填即可，不需要任何编号改写。
-折叠后 id 会出现断号（``1, 2, 4, 6…``），但每个 id 都显式写在数据里，
-模型只需字段对应，不会把断号当成「内容缺失」。
+早期版本为了省 token 把重复原文折叠成一行、再重新编号，结果模型要在两套
+编号之间换算，一旦对不上就整组错位。现在不做任何映射：提示词与原文同构，
+提交回来的 ``unit_id`` 直接就是真实 id，没有第二套编号可用错。
 
-为什么只认「整串完全相等」：
-
-- ``タレス`` 与 ``タレス教授`` 是不同单元，不合并；
-- 同一句原文在不同位置含义不同的情况（如 ``ハート`` 既是心珠又是「心」）
-  确实存在，但这类词通常已被术语表标为多义、走消歧指引；而真正高频重复的
-  是说话人标签与旁白，含义天然唯一。
+``expand_rows`` 仅作兜底：若模型自行合并了完全相同的句子，按原文相等把译文
+铺回同名单元，不改变正常路径的 1:1 关系。
 """
 
 from __future__ import annotations
 
 import json
-from collections import Counter
 from typing import Any
 
 
 def build_units_json(units: list[dict[str, Any]]) -> tuple[str, list[str]]:
-    """把「待翻译原文」渲染成 JSON 数组，返回 ``(JSON 文本, 有效 unit_id 列表)``。
+    """把「待翻译原文」原样渲染成 JSON 数组，返回 ``(JSON 文本, unit_id 列表)``。
 
-    每项只含 ``unit_id`` 与 ``source`` 两个字段；原文完全相同的单元只出现一次，
-    模型按 ``unit_id`` 回填译文，程序再按原文相等铺回同名单元。
+    每项只含 ``unit_id`` 与 ``source``；重复原文照常逐条列出，不做折叠，
+    保证提示词与原文一一对应、编号连续。
     """
-    counter = Counter(str(unit.get("source", "")) for unit in units)
-    # 只有出现 2 次以上才折叠；单次出现保持原样。
-    folded = {src for src, count in counter.items() if count >= 2 and src.strip()}
-
-    rows: list[dict[str, str]] = []
-    seen: set[str] = set()
-    for unit in units:
-        source = str(unit.get("source", ""))
-        if source in folded:
-            if source in seen:
-                continue
-            seen.add(source)
-        rows.append({"unit_id": str(unit.get("unit_id", "")), "source": source})
+    rows = [
+        {"unit_id": str(unit.get("unit_id", "")), "source": str(unit.get("source", ""))}
+        for unit in units
+    ]
     text = json.dumps(rows, ensure_ascii=False, indent=1)
     return text, [row["unit_id"] for row in rows]
 
