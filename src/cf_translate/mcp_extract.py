@@ -537,9 +537,14 @@ async def _on_list_resources(_ctx: Any, _params: Any) -> types.ListResourcesResu
 async def _on_read_resource(_ctx: Any, params: Any) -> types.ReadResourceResult:
     uri = str(getattr(params, "uri", "") or "")
     text = _read_resource(uri)
+    # mimeType 与 resources/list 的目录声明保持一致，客户端才不会解析错。
+    mime = next(
+        (item["mimeType"] for item in _resource_catalog() if item["uri"] == uri),
+        "text/plain",
+    )
     return types.ReadResourceResult(
         contents=[
-            types.TextResourceContents(uri=uri, text=text, mime_type="text/plain")
+            types.TextResourceContents(uri=uri, text=text, mime_type=mime)
         ]
     )
 
