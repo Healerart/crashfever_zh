@@ -498,9 +498,13 @@ class ApiHandler(BaseHTTPRequestHandler):
                     )
 
             updated = 0
+            # 只刷草稿条目时 release_updates 为空，applied 不能只在分支里赋值：
+            # 下面要读 applied["pending"]，未定义会直接 NameError。
+            applied: dict[str, Any] = {}
             if staging_updates:
                 result = store.update_candidates(staging_updates, root=self.root)
-                updated += len(result.get("changed") or [])
+                # update_candidates 的计数键是 updated，不是 changed。
+                updated += int(result.get("updated") or 0)
             if release_updates:
                 applied = store.apply_contexts(release_updates, root=self.root)
                 updated += int(applied.get("updated") or 0)
