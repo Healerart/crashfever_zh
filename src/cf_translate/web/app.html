@@ -2738,10 +2738,7 @@ function renderReport(d) {
     parts.push('<div class="report-table-wrap"><table class="report-table"><thead><tr>' +
       '<th>原词</th><th>译名</th><th>分类</th><th>次数</th><th>多义 / 翻译备注</th></tr></thead><tbody>' +
       approved.map((r) => '<tr>' +
-        '<td>' + esc(r.src || r.canonical || '') +
-          // 关联角色不单列一列：src ≠ canonical 即表示这条是别称，直接标在原词后。
-          (r.kind === 'alias' ? ' <span class="muted tiny">关联角色</span>' : '') +
-        '</td>' +
+        '<td>' + esc(r.src || r.canonical || '') + '</td>' +
         '<td>' + esc(r.target || r.character_target || '') + '</td>' +
         '<td>' + esc(r.category || '') + '</td>' +
         '<td class="num">' + fmt(r.count) + '</td>' +
@@ -5041,8 +5038,12 @@ function renderAudit() {
   const data = collectAuditData();
   const categories = { '角色': 0, '关联角色': 0, '机制': 0, '专名': 0 };
   data.terms.forEach((t) => {
-    const k = t.kind === 'alias' ? '关联角色' : (t.kind === 'character' ? '角色' : (t.category === '机制' ? '机制' : '专名'));
+    const k = t.kind === 'character' ? '角色' : (t.category === '机制' ? '机制' : '专名');
     if (categories[k] != null) categories[k] += t.count;
+    // 关联角色是叠加统计：只有自身 related 非空的角色才计入。
+    if (t.kind === 'character' && Array.isArray(t.related) && t.related.length) {
+      categories['关联角色'] += t.count;
+    }
   });
   const unique = data.terms.length;
   const totalHits = data.terms.reduce((a, t) => a + t.count, 0);
@@ -5053,7 +5054,7 @@ function renderAudit() {
       '<div class="stat"><div class="n">' + fmt(unique) + '</div><div class="l">命中术语（去重）</div></div>' +
       '<div class="stat"><div class="n">' + fmt(totalHits) + '</div><div class="l">命中总次数</div></div>' +
       '<div class="stat"><div class="n">' + fmt(categories['角色']) + '</div><div class="l">角色命中</div></div>' +
-      '<div class="stat"><div class="n">' + fmt(categories['别称']) + '</div><div class="l">别称命中</div></div>' +
+      '<div class="stat"><div class="n">' + fmt(categories['关联角色']) + '</div><div class="l">关联角色命中</div></div>' +
       '<div class="stat"><div class="n">' + fmt(categories['机制']) + '</div><div class="l">机制命中</div></div>' +
       '<div class="stat"><div class="n">' + fmt(categories['专名']) + '</div><div class="l">专名命中</div></div>' +
     '</div>' +
@@ -5097,7 +5098,7 @@ function renderAudit() {
         return '<div class="tally-row' + (notes.length ? ' has-note' : '') + '">' +
           '<div class="tally-main"><span class="src">' + esc(t.src) + '</span><span class="arrow">→</span>' +
           '<span class="tgt">' + esc(t.target || '—') + '</span>' +
-          '<span class="badge">' + esc(t.kind === 'alias' ? '关联角色' : (t.category || t.kind)) + '</span>' +
+          '<span class="badge">' + esc(t.category || t.kind) + '</span>' +
           '<span class="n">×' + fmt(t.count) + ' · ' + esc(Array.from(t.methods).join(' / ')) + '</span></div>' +
           (notes.length ? '<div class="tally-notes">' + notes.join('') + '</div>' : '') +
           '</div>';
@@ -5243,9 +5244,7 @@ function renderProfile() {
         // 复核时一眼能看出这个角色在词库里定成了什么。
         // 多义原因直接跟在后面显示，不用悬停——复核时正需要看这句。
         const nameTerm = findTermFor(c.name, termIndex);
-        const termKind = nameTerm
-          ? (nameTerm.kind === 'alias' ? '关联角色' : (nameTerm.category || nameTerm.kind || ''))
-          : '';
+        const termKind = nameTerm ? (nameTerm.category || nameTerm.kind || '') : '';
         return '<div class="pf-char">' +
           '<div class="pf-char-head"><span class="pf-char-no">' + (i + 1) + '</span>' +
           '<span class="pf-char-name">' + esc(c.name || '—') + '</span>' +

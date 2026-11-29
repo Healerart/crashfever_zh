@@ -1287,12 +1287,14 @@ def _match_snapshot(
         summary.values(),
         key=lambda row: (-int(row.get("count", 0)), str(row.get("src", ""))),
     )
-    counts = {"角色": 0, "别称": 0, "机制": 0, "专名": 0}
+    counts = {"角色": 0, "关联角色": 0, "机制": 0, "专名": 0}
     for row in terms:
-        if row.get("kind") == "alias":
-            counts["别称"] += int(row["count"])
-        elif row.get("kind") == "character":
-            counts["角色"] += int(row["count"])
+        if row.get("kind") == "character":
+            count = int(row["count"])
+            counts["角色"] += count
+            # 关联角色是叠加统计：只有自身 related 非空的角色才计入。
+            if row.get("related"):
+                counts["关联角色"] += count
         elif row.get("category") == "专名":
             counts["专名"] += int(row["count"])
         else:

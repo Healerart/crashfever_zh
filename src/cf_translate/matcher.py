@@ -174,6 +174,12 @@ class Matcher:
                 continue
             ambiguous = bool(character.get("ambiguous"))
             reason = str(character.get("ambiguous_reason") or "").strip()
+            # 关联角色随命中结果带出，命中报告按它统计「关联角色」。
+            related = [
+                str(value).strip()
+                for value in character.get("related") or []
+                if str(value).strip()
+            ]
             self._add_entry(
                 _Entry(
                     src=canonical,
@@ -183,6 +189,7 @@ class Matcher:
                     domain="专名",
                     canonical=canonical,
                     character_target=target,
+                    related=related,
                     ambiguous=ambiguous,
                     ambiguous_reason=reason if ambiguous else "",
                     translation_note=str(character.get("translation_note") or "").strip(),

@@ -285,11 +285,19 @@ def normalize_term(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _related_of(item: dict[str, Any]) -> list[str]:
+def related_of(item: dict[str, Any]) -> list[str]:
+    """取出关联角色名单，兼容提炼契约与旧键名。
+
+    提示词要求模型输出 ``related_characters``，落库统一叫 ``related``；
+    两边都认，调用方不必关心来源。
+    """
     for key in ("related_characters", "related_character", "related", "related_names"):
         if key in item and item.get(key):
             return as_string_list(item.get(key))
     return []
+
+
+_related_of = related_of
 
 
 def normalize_candidate(

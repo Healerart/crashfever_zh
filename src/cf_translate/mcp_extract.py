@@ -491,6 +491,8 @@ def _read_resource(uri: str) -> str:
         payload = {
             "character_count": len(characters),
             "term_count": len(terms),
+            # 与 manifest.related_count 同口径：自身有关联角色的角色条数。
+            "related_count": sum(1 for item in characters if item.get("related")),
             "terms_by_domain": by_domain,
             "version": (release.get("manifest") or {}).get("version", ""),
         }

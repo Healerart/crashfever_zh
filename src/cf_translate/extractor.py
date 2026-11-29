@@ -16,7 +16,7 @@ from typing import Any, Iterable
 
 from .matcher import Matcher
 from .paths import input_extract_dir, rules_dir
-from .schema import as_string_list
+from .schema import as_string_list, related_of
 
 
 SUPPORTED_INPUT_SUFFIXES = {".json", ".md", ".markdown", ".txt"}
@@ -226,20 +226,20 @@ def reference_for_text(text: str, matcher: Matcher | None = None) -> list[dict[s
         if key in seen:
             continue
         seen.add(key)
-        result.append(
-            {
-                "src": match.get("src"),
-                "target": match.get("target"),
-                "category": match.get("category") or match.get("domain"),
-                "kind": match.get("kind"),
-                "ambiguous": bool(match.get("ambiguous")),
-                "ambiguous_reason": match.get("ambiguous_reason", ""),
-                "related": match.get("related") or [],
-                "related_character": match.get("canonical")
-                if match.get("kind") == "alias"
-                else "",
-            }
-        )
+        row = {
+            "src": match.get("src"),
+            "target": match.get("target"),
+            "category": match.get("category") or match.get("domain"),
+            "kind": match.get("kind"),
+            "ambiguous": bool(match.get("ambiguous")),
+            "ambiguous_reason": match.get("ambiguous_reason", ""),
+            # 参考词库用契约同名字段，模型照着这个键名回填 related_characters。
+            "related_characters": match.get("related") or [],
+        }
+        note = str(match.get("translation_note") or "").strip()
+        if note:
+            row["translation_note"] = note
+        result.append(row)
     return result
 
 
@@ -270,17 +270,19 @@ def _staging_reference_rows(
         if src not in source:
             continue
         seen.add(src)
-        rows.append(
-            {
-                "src": src,
-                "target": target,
-                "category": item.get("category") or "",
-                "kind": "staging",
-                "ambiguous": bool(item.get("ambiguous")),
-                "ambiguous_reason": item.get("ambiguous_reason", ""),
-                "related": item.get("related") or [],
-            }
-        )
+        row = {
+            "src": src,
+            "target": target,
+            "category": item.get("category") or "",
+            "kind": "staging",
+            "ambiguous": bool(item.get("ambiguous")),
+            "ambiguous_reason": item.get("ambiguous_reason", ""),
+            "related_characters": item.get("related") or [],
+        }
+        note = str(item.get("translation_note") or "").strip()
+        if note:
+            row["translation_note"] = note
+        rows.append(row)
     return rows
 
 
@@ -353,6 +355,17 @@ def normalize_extracted_items(
                 cleaned["category"] = domain
             elif str(cleaned.get("kind") or "").lower() in {"character", "char", "alias"}:
                 cleaned["category"] = "角色"
+        # 关联角色统一成 related：提示词契约写 related_characters，
+        # 下游（任务门禁、草稿合并、词库）只认 related 一个键。
+        related = related_of(cleaned)
+        for key in ("related_characters", "related_character", "related_names"):
+            cleaned.pop(key, None)
+        if cleaned.get("category") != "角色":
+            related = []
+        if related:
+            cleaned["related"] = related
+        else:
+            cleaned.pop("related", None)
         result.append(
             {
                 **cleaned,
