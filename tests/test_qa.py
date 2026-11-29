@@ -36,16 +36,21 @@ def test_number_missing_detected(matcher: Matcher) -> None:
     assert "number_mismatch" in codes
 
 
-def test_invented_first_person_detected(matcher: Matcher) -> None:
-    """原文没有第一人称，译文凭空出现「我」→ 报警。"""
-    result = check_translation("ボムをドロップ", "我掉落炸弹", matcher)
-    assert "invented_first_person" in {item["code"] for item in result["warnings"]}
+def test_first_person_is_not_qa_checked(matcher: Matcher) -> None:
+    """第一人称不由 QA 校验。
 
-
-def test_first_person_from_source_is_allowed(matcher: Matcher) -> None:
-    """原文本身有第一人称（剧情台词）→ 译文保留「我」不报警。"""
-    result = check_translation("私は行く", "我要走了", matcher)
-    assert "invented_first_person" not in {item["code"] for item in result["warnings"]}
+    日文对话省略主语时中文必须补出来才通顺（「迂闊だった」→「是我疏忽了」），
+    硬判会误伤正常译法；而且中文第一人称远不止「我 / 我们 / 咱们」，
+    正则拦不住，绕过成本极低。改由 rules/translation.md 的文体约束把关。
+    """
+    for source, translation in (
+        ("ボムをドロップ", "我掉落炸弹"),      # 技能文案里出现「我」也不报
+        ("迂闊だった…", "是我疏忽了……"),      # 省略主语后补出「我」
+        ("いやルパンさん…", "不，罗宾先生……"),
+    ):
+        result = check_translation(source, translation, matcher)
+        codes = {item["code"] for item in result["warnings"]}
+        assert "invented_first_person" not in codes
 
 
 def test_valid_translation_passes(matcher: Matcher) -> None:

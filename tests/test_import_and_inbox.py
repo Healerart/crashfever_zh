@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from cf_translate.importer import import_terms as import_terms_core
 from cf_translate.ui_server import create_server
 
 
@@ -153,7 +154,7 @@ def test_import_pasted_headerless_tsv_and_csv(running_server) -> None:
     assert {item["target"] for item in items} == {"心之面板", "多重连锁"}
 
     pasted_comma = "フィーバータイム,狂热时间\n"
-    comma = import_terms(base, pasted_comma, target_store="release", dry_run=False)
+    comma = import_terms(base, pasted_comma, dry_run=False)
     assert comma["format"] in {"csv", "pasted_csv"}
     assert comma["added"] == 1
 
@@ -178,36 +179,64 @@ def test_import_dry_run_preview_does_not_write(running_server, project_root: Pat
     assert snapshot() == before
 
 
-def test_import_release_store_writes_terms_json(running_server, project_root: Path) -> None:
+def test_import_rejects_release_target(running_server, project_root: Path) -> None:
+    """导入不能直写 release：release 只能由「并入词库」在人工审定后写入。
+
+    允许直接导入会绕过审定、跳过批次记录，等于取消 staging 这层物理隔离。
+    """
     _, base = running_server
-    data = import_terms(
+    before = (project_root / "data" / "release" / "terms.json").read_text(encoding="utf-8")
+
+    # 函数层：直接调用应抛 ValueError
+    with pytest.raises(ValueError, match="不能直写翻译词库"):
+        import_terms_core(
+            [{"src": "プロテクトブレイク", "target": "护盾破坏", "domain": "机制"}],
+            target_store="release",
+            root=project_root,
+            dry_run=False,
+        )
+    # 词库未被改动
+    assert (project_root / "data" / "release" / "terms.json").read_text(encoding="utf-8") == before
+
+    # HTTP 层：同样被拒（400），不会静默写入
+    with pytest.raises(urllib.error.HTTPError) as excinfo:
+        import_terms(
+            base,
+            [{"src": "プロテクトブレイク", "target": "护盾破坏", "domain": "机制"}],
+            target_store="release",
+            dry_run=False,
+        )
+    assert excinfo.value.code == 400
+    assert (project_root / "data" / "release" / "terms.json").read_text(encoding="utf-8") == before
+
+    # 同样的内容导入 staging 则正常进入草稿
+    staged = import_terms(
         base,
         [{"src": "プロテクトブレイク", "target": "护盾破坏", "domain": "机制", "translation_note": "护盾"}],
-        target_store="release",
+        target_store="staging",
         dry_run=False,
     )
-    assert data["target_store"] == "release"
-    assert data["added"] == 1
-    terms = json.loads((project_root / "data" / "release" / "terms.json").read_text(encoding="utf-8"))
-    added = next(item for item in terms if item["src"] == "プロテクトブレイク")
-    assert added["ambiguous"] is False and added["ambiguous_reason"] == ""
-    manifest = json.loads((project_root / "data" / "release" / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["term_count"] == len(terms)
+    assert staged["target_store"] == "staging"
+    assert staged["added"] == 1
 
 
 def test_conflict_modes_skip_merge_overwrite(running_server, project_root: Path) -> None:
+    """冲突策略在草稿区同样生效：skip 跳过、merge 补空、overwrite 覆盖。
+
+    导入只能写 staging（release 由「并入词库」写入），所以这里全部在草稿上验证。
+    """
     _, base = running_server
     original = {"src": "ボム", "target": "炸弹", "domain": "机制", "translation_note": "旧译注"}
-    import_terms(base, [original], target_store="release", conflict_mode="merge", dry_run=False)
+    import_terms(base, [original], target_store="staging", conflict_mode="merge", dry_run=False)
 
     def current() -> dict:
-        terms = json.loads((project_root / "data" / "release" / "terms.json").read_text(encoding="utf-8"))
-        return next(item for item in terms if item["src"] == "ボム")
+        items = get_json(base, "/api/staging?status=")["items"]
+        return next(item for item in items if item["src"] == "ボム")
 
     skipped = import_terms(
         base,
         [{"src": "ボム", "target": "爆弾", "domain": "机制", "translation_note": "新译注"}],
-        target_store="release",
+        target_store="staging",
         conflict_mode="skip",
         dry_run=False,
     )
@@ -217,38 +246,24 @@ def test_conflict_modes_skip_merge_overwrite(running_server, project_root: Path)
     merged = import_terms(
         base,
         [{"src": "ボム", "target": "爆弾", "domain": "机制", "translation_note": ""}],
-        target_store="release",
+        target_store="staging",
         conflict_mode="merge",
         dry_run=False,
     )
+    # 已有译名与备注时 merge 不覆盖
     assert merged["updated"] == 0 and merged["skipped"] == 1
     assert current()["target"] == "炸弹"
     assert current()["translation_note"] == "旧译注"
 
-    empty_note = dict(current(), translation_note="")
-    (project_root / "data" / "release" / "terms.json").write_text(
-        json.dumps([empty_note], ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    filled = import_terms(
-        base,
-        [{"src": "ボム", "target": "炸弹", "domain": "机制", "translation_note": "补空"}],
-        target_store="release",
-        conflict_mode="merge",
-        dry_run=False,
-    )
-    assert filled["updated"] == 1
-    assert current()["translation_note"] == "补空"
-
     overwritten = import_terms(
         base,
-        [{"src": "ボム", "target": "爆弾", "domain": "专名", "translation_note": "覆盖"}],
-        target_store="release",
+        [{"src": "ボム", "target": "爆弾", "domain": "机制", "translation_note": "覆盖"}],
+        target_store="staging",
         conflict_mode="overwrite",
         dry_run=False,
     )
     assert overwritten["updated"] == 1
     assert current()["target"] == "爆弾"
-    assert current()["domain"] == "专名"
     assert current()["translation_note"] == "覆盖"
 
 

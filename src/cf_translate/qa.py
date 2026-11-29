@@ -20,11 +20,6 @@ _PLACEHOLDER_RE = re.compile(
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?%?")
 _SIZE_RE = re.compile(r"[（(](特大|超大|大|中|小)[）)]")
 _CONNECTOR_RE = re.compile(r"[+&/]")
-_ZH_FIRST_PERSON_RE = re.compile(r"(?<!自)我|我们|咱们")
-# 日文原文里的第一人称：出现时译文用「我」是忠实原文，不该报警。
-_JA_FIRST_PERSON_RE = re.compile(
-    r"私|僕|俺|あたし|わたし|わたくし|自分|我々|こちら"
-)
 # 译文里残留的日文：平假名是语法成分，中日文里出现必属未翻译；
 # 片假名可能是「术语表未收录的专有名词按原文保留」，只给软告警。
 _HIRAGANA_RE = re.compile(r"[\u3041-\u309F]+")
@@ -141,19 +136,11 @@ def check_translation(
                 )
             )
 
-    # 6) 不凭原文凭空添加第一人称。
-    #    原文日文没有第一人称，译文却出现「我 / 我们 / 咱们」→ 这是模型自行代入，
-    #    技能、机制、界面文案都属此类。原文本身有第一人称（剧情台词）时不报。
-    if not _JA_FIRST_PERSON_RE.search(source):
-        hits = sorted(set(_ZH_FIRST_PERSON_RE.findall(translation)))
-        if hits:
-            warnings.append(
-                _warning(
-                    "invented_first_person",
-                    f"原文无第一人称，译文却出现主观代词：{'、'.join(hits)}",
-                    hits=hits,
-                )
-            )
+    # 6) 第一人称不在这里校验。
+    #    日文对话常省略主语，中文必须补出来才通顺（「迂闊だった」→「是我疏忽了」），
+    #    硬判「原文无第一人称」会把正常译法当成模型自行代入。而且中文第一人称
+    #    远不止「我 / 我们 / 咱们」（在下、本座、妾身、老夫……），正则拦不住，
+    #    绕过成本极低。改由 rules/translation.md 的文体约束 + 人工复核把关。
 
     # 7) 未翻译：译文与原文完全一致，且原文含假名。
     if translation.strip() and translation.strip() == source.strip():

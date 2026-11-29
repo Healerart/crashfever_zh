@@ -20,7 +20,9 @@ from .paths import get_project_root, runtime_dir
 
 _LOCK_FILE_NAME = "mcp-write.lock"
 _LOCK_POLL_SECONDS = 0.05
-_DEFAULT_TIMEOUT_SECONDS = 120.0
+# 单次写操作正常几百毫秒就完成；等 15 秒还拿不到锁，基本可以确定是异常
+# （进程被强杀导致锁未释放），应立即报错而不是让用户干等两分钟。
+_DEFAULT_TIMEOUT_SECONDS = 15.0
 
 
 @contextmanager

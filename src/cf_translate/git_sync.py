@@ -42,6 +42,11 @@ _FORBIDDEN_PREFIXES = (
 )
 
 _COMMIT_TIMEOUT = 120
+# 上游检查用的 fetch 必须短超时：网络不通时 git 会一直等到系统 TCP 超时
+# （实测 120 秒），而 MCP 每次调用都要检查一次，累加后表现为「工具卡住几分钟」。
+_FETCH_TIMEOUT = 6
+# 网络失败后多久内不再重试（避免每次调用都白等 6 秒）。
+_FETCH_FAIL_TTL_SECONDS = 300
 
 
 def _env() -> dict[str, str]:
@@ -54,18 +59,39 @@ def _env() -> dict[str, str]:
     return env
 
 
-def _run(root: Path, args: Iterable[str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["git", *args],
-        cwd=str(root),
-        env=_env(),
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        capture_output=True,
-        timeout=_COMMIT_TIMEOUT,
-        check=False,
-    )
+def _run(
+    root: Path,
+    args: Iterable[str],
+    timeout: int | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """执行 git 命令。
+
+    ``timeout`` 缺省用 ``_COMMIT_TIMEOUT``；网络类命令（fetch/push/pull）应传
+    更短的值，否则断网时会一直挂到系统 TCP 超时。
+    """
+    try:
+        return subprocess.run(
+            ["git", *args],
+            cwd=str(root),
+            env=_env(),
+            # 必须断开 stdin：MCP 服务的 stdin 是 JSON-RPC 管道，git 继承后
+            # communicate() 会一直等管道写入端关闭，表现为工具永久卡住。
+            stdin=subprocess.DEVNULL,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            capture_output=True,
+            timeout=timeout or _COMMIT_TIMEOUT,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        # 超时也要返回 CompletedProcess，让上层按「失败」处理而不是抛异常。
+        return subprocess.CompletedProcess(
+            args=["git", *args],
+            returncode=124,
+            stdout=(exc.stdout or "") if isinstance(exc.stdout, str) else "",
+            stderr=f"命令超时（{timeout or _COMMIT_TIMEOUT}s）",
+        )
 
 
 def normalize_rel(path: Any) -> str:
@@ -281,7 +307,18 @@ _UPSTREAM_CRITICAL_PREFIXES = (
     "src/cf_translate/",
 )
 
-_CHECK_CACHE_TTL_SECONDS = 120
+# 上游检查结果缓存：成功一次后 8 小时内不再联网。
+# 词库更新是低频事件，没必要每次调用都 fetch；需要立即生效时由
+# 「拉取 / 推送」后调用 clear_upstream_cache 主动清空。
+_CHECK_CACHE_TTL_SECONDS = 8 * 3600
+
+# 网络不可达记忆：路径 → 失败时间戳。命中则跳过 fetch，直接用本地引用比较。
+_fetch_failed_at: dict[str, float] = {}
+
+
+def _network_recently_failed(cache_key: str, now: float) -> bool:
+    stamp = _fetch_failed_at.get(cache_key)
+    return bool(stamp) and now - stamp < _FETCH_FAIL_TTL_SECONDS
 _check_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 
 
@@ -346,10 +383,20 @@ def check_upstream(
 
     fetch_note = ""
     if fetch:
-        fetched = _run(base, ["fetch", "--quiet", "--prune"])
-        if fetched.returncode != 0:
-            # 网络不可用不阻塞主流程，退化为「只比较已有远端引用」。
-            fetch_note = "（离线，仅比较本地已知的远端状态）"
+        if _network_recently_failed(cache_key, now):
+            # 刚失败过：不再等一次超时，直接用本地已知的远端引用比较。
+            fetch_note = "（网络不可用，仅比较本地已知的远端状态）"
+        else:
+            fetched = _run(
+                base, ["fetch", "--quiet", "--prune"], timeout=_FETCH_TIMEOUT
+            )
+            if fetched.returncode != 0:
+                # 网络不可用不阻塞主流程，退化为「只比较已有远端引用」，
+                # 并记住失败，接下来几分钟内不再重试。
+                _fetch_failed_at[cache_key] = now
+                fetch_note = "（离线，仅比较本地已知的远端状态）"
+            else:
+                _fetch_failed_at.pop(cache_key, None)
 
     ahead, behind, upstream = _ahead_behind(base)
     if not upstream:

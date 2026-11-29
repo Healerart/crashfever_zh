@@ -220,7 +220,8 @@ def test_extract_mcp_task_state_machine(project_root: Path) -> None:
     got = tasks.get_extract_task(init["task_id"], project_root)
     assert got["status"] == "completed"
     assert got["progress"]["done"] == 1
-    assert mcp_extract.list_extract_tasks()["total"] == 1
+    # list 返回原始数据（count 字段），压缩与 total 由 on_call_tool 层产出。
+    assert mcp_extract.list_extract_tasks()["count"] == 1
 
 
 def test_extract_completion_copies_source_to_translate_preserving_path(
@@ -710,7 +711,11 @@ def test_mcp_output_drops_duplicated_and_private_fields(project_root: Path) -> N
 
 def test_mcp_call_tool_dispatch_smoke(project_root: Path) -> None:
     async def call(module, name: str, arguments: dict) -> list:
-        return await module._call_tool(name, arguments)
+        # MCP 2.x：on_call_tool(ctx, params) → CallToolResult，测试只关心 content。
+        from mcp import types as _types
+
+        params = _types.CallToolRequestParams(name=name, arguments=arguments)
+        return (await module._on_call_tool(None, params)).content
 
     extract_result = asyncio.run(call(mcp_extract, "list_extract_tasks", {}))
     assert json.loads(extract_result[0].text)["total"] == 0
@@ -718,10 +723,11 @@ def test_mcp_call_tool_dispatch_smoke(project_root: Path) -> None:
     translate_result = asyncio.run(call(mcp_translate, "list_translate_tasks", {}))
     assert json.loads(translate_result[0].text)["total"] == 0
 
+    # _dispatch 是内部层，仍然抛异常；对外 on_call_tool 转成 isError 结果。
     with pytest.raises(ValueError, match="未知工具"):
         mcp_extract._dispatch("no_such_tool", {})
-    with pytest.raises(ValueError, match="未知工具"):
-        asyncio.run(call(mcp_translate, "no_such_tool", {}))
+    unknown = asyncio.run(call(mcp_translate, "no_such_tool", {}))
+    assert "未知工具" in unknown[0].text
 
 
 def test_translate_submit_rejects_unknown_duplicate_and_missing_units(
