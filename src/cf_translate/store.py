@@ -2140,6 +2140,20 @@ def _apply_pending_edits(
                 changed_fields.append(
                     {"field": field, "old": old_value, "new": new_value}
                 )
+        # 语境也是词条内容：术语匹配与人工补语境都改这个字段，
+        # 原先只在 target/note/status 上比对，语境改动永远并入不了。
+        if isinstance(after.get("contexts"), list) and after["contexts"]:
+            new_contexts = normalize_contexts(after["contexts"])
+            old_contexts = normalize_contexts(existing.get("contexts"))
+            if new_contexts != old_contexts:
+                existing["contexts"] = new_contexts
+                changed_fields.append(
+                    {"field": "contexts", "old": old_contexts, "new": new_contexts}
+                )
+                if after.get("context_sources"):
+                    existing["context_sources"] = normalize_context_sources(
+                        after["context_sources"], new_contexts
+                    )
         if isinstance(after.get("aliases"), list) and after["aliases"] != existing.get("aliases"):
             changed_fields.append(
                 {
@@ -3518,6 +3532,11 @@ def apply_contexts(
             after["contexts"] = contexts
             if sources:
                 after["context_sources"] = sources
+            # 上面两条判断用归一化形态，可能与落盘形态不同（顺序、来源映射）；
+            # 归一化后相等但原文不同的情况会产生 before == after 的空改动，
+            # 这类改动永远进不了词库，只会让「待写入」越积越多。
+            if before == after:
+                continue
             edits = _merge_context_edit(edits, category, src, before, after)
             updated += 1
 
@@ -3654,8 +3673,13 @@ def _compute_pending_change_summary(root: str | Path | None = None) -> dict[str,
     for edit in edits.values():
         if clean_text(edit.get("action")) == "delete":
             deleted += 1
-        else:
-            updated += 1
+            continue
+        # 与词库一致的改动（before == after）不会改变任何内容，不计入。
+        # 统计口径必须与实际并入一致，否则会出现「显示有 N 条待写入，
+        # 点写入却提示没有需要写入的改动」。
+        if _same_payload(edit.get("before"), edit.get("after")):
+            continue
+        updated += 1
 
     for item in staging["candidates"]:
         if clean_text(item.get("status")) != "approved":
