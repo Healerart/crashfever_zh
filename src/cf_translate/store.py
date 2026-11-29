@@ -3791,9 +3791,6 @@ def _build_staging_review_rows(root: str | Path | None = None) -> list[dict[str,
         row.setdefault("task_id", "")
         category = clean_text(item.get("category"))
         src = clean_text(item.get("src"))
-        # 与词库行同格式的 row_id：语境匹配要按 row_id 定位回写目标，
-        # 草稿行缺它时单条刷新会找不到条目，批量匹配也映射不回这一行。
-        row["row_id"] = _edit_key(category, src) if src else ""
         baseline = char_srcs if category == "角色" else term_srcs
         # 基线里没有，且也没被本地改动补过 → 真正的新增。
         row["_is_new"] = bool(src) and src not in baseline and _edit_key(category, src) not in edits

@@ -5875,7 +5875,8 @@ async function refreshCardContexts(key, seed, btn) {
   const original = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = '🔄 扫描中…'; }
   try {
-    const res = await post('/api/review/match-contexts', { row_id: rowId, refresh: true });
+    // 草稿的身份是 id，历史行才有 row_id；两个都发，后端按身份各取所需。
+    const res = await post('/api/review/match-contexts', { id: seed.id || '', row_id: rowId, refresh: true });
     const n = res.matched_terms || 0;
     if (n) {
       toast('已刷新「' + src + '」：' + (res.total_contexts || 0) + ' 条语境', 'ok');

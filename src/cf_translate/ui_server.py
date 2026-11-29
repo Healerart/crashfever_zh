@@ -420,17 +420,34 @@ class ApiHandler(BaseHTTPRequestHandler):
             body = self._body()
             refresh = _as_bool(body.get("refresh"), False)
             # 单条刷新：卡片上的「刷新语境」只重建这一条的语境。
+            # 定位口径分开：草稿的身份是 id（load_staging 按 id 去重），
+            # 历史词库行才有 row_id（分类::原文）；两者都收，谁能命中用谁。
+            target_id = str(body.get("id") or "").strip()
             target_row_id = str(body.get("row_id") or "").strip()
             rows = store.all_review_rows(self.root)
-            if target_row_id:
+            if target_id or target_row_id:
+                wanted = target_id or target_row_id
                 rows = [
                     row
                     for row in rows
-                    if str(row.get("row_id") or "") == target_row_id
+                    if (
+                        target_id
+                        and str(row.get("id") or "") == target_id
+                    )
+                    or (
+                        target_row_id
+                        and (
+                            str(row.get("row_id") or "") == target_row_id
+                            # 老前端只发 分类::原文，草稿行没有 row_id，按同式比对。
+                            or f"{row.get('category') or ''}::"
+                            f"{row.get('src') or row.get('canonical') or ''}"
+                            == target_row_id
+                        )
+                    )
                 ]
                 refresh = True
                 if not rows:
-                    raise ApiError(404, f"找不到条目：{target_row_id}")
+                    raise ApiError(404, f"找不到条目：{wanted}")
             elif not refresh:
                 # 已满 10 条的条目直接排除，不再参与扫描与统计。
                 rows = [
@@ -473,14 +490,21 @@ class ApiHandler(BaseHTTPRequestHandler):
 
             staging_updates: list[dict[str, Any]] = []
             release_updates: list[dict[str, Any]] = []
-            # 匹配结果带回 row_id（如 角色::XX），据此定位到具体行。
+            # 草稿按 id 定位（id 是草稿唯一身份），历史行按 row_id 定位。
+            by_id = {
+                str(row.get("id") or ""): row
+                for row in rows
+                if row.get("id")
+            }
             by_row_id = {
                 str(row.get("row_id") or ""): row
                 for row in rows
                 if row.get("row_id")
             }
             for entry in matched.get("items") or []:
-                row = by_row_id.get(str(entry.get("row_id") or "")) or {}
+                row = by_id.get(str(entry.get("id") or "")) or by_row_id.get(
+                    str(entry.get("row_id") or "")
+                ) or {}
                 origin = str(row.get("origin") or "")
                 if origin == "staging":
                     staging_updates.append(

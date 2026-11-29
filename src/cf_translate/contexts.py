@@ -336,6 +336,8 @@ def match_contexts_for_terms(
                 "contexts": bucket,
                 # 语境 → 来源文档，前端在每条原句下标注出处。
                 "context_sources": sources.get(src) or {},
+                # 调用方按身份定位回写目标：草稿用 id，历史词库行用 row_id。
+                "id": str(item.get("id") or ""),
                 "row_id": str(item.get("row_id") or ""),
                 "category": str(item.get("category") or ""),
                 "alias_of": str(item.get("alias_of") or ""),
