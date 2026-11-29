@@ -336,7 +336,11 @@ class Matcher:
                     surface = text[src_start:src_end]
                     norm_surface = _normalize_variant(norm[start:norm_end])
                     if not entry.loose_ok:
-                        # 短词条：只认归一化后完全一致的整词，且必须落在词边界上。
+                        # 短词条只认完整形态：连 ー / ・ 都必须原样出现。
+                        # 否则 リー 会退化成 リ，命中 独リ / 置き去リ 的词尾；
+                        # アーサー 也会被 アサ 这种两字片段顶掉。
+                        if norm[start:norm_end] != entry.norm_full:
+                            continue
                         if norm_surface != entry.norm_src:
                             continue
                         if start not in boundaries or norm_end not in boundaries:
