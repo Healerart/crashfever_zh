@@ -179,6 +179,8 @@ def git_status(root: str | Path | None = None) -> dict[str, Any]:
         "blocked": blocked,
         "dirty": bool(changed),
         "allowlist": list(SYNC_ALLOWLIST),
+        # 建议提交说明：前端直接显示在输入框里，不再静默用默认值。
+        "suggested_message": suggest_message(row["path"] for row in allowed),
         "revision": current_revision(base),
     }
 
@@ -214,6 +216,53 @@ def git_pull(root: str | Path | None = None) -> dict[str, Any]:
         "message": "已拉取远端更新",
         "revision": revision,
     }
+
+
+# 路径 → 提交信息里的分类标签。按顺序匹配，先命中先算。
+_MESSAGE_SCOPES: tuple[tuple[str, str], ...] = (
+    ("data/release/", "词库"),
+    ("rules/", "提示词"),
+    ("docs/", "文档"),
+    ("src/cf_translate/web/", "界面"),
+    ("src/", "代码"),
+    ("tests/", "测试"),
+    (".gitignore", "配置"),
+    ("pyproject.toml", "配置"),
+    ("uv.lock", "配置"),
+    ("README.md", "文档"),
+)
+
+
+def _scope_of(path: str) -> str:
+    for prefix, label in _MESSAGE_SCOPES:
+        if path.startswith(prefix):
+            return label
+    return ""
+
+
+def suggest_message(paths: Iterable[str] | None = None) -> str:
+    """按改动文件生成提交说明。
+
+    词库改动单独成句并带上增删条数，其余按「提示词/界面/代码/测试/文档/配置」
+    归类。没有可归类的改动时退回带时间戳的兜底文案。
+    """
+    rows = [str(path or "") for path in (paths or []) if str(path or "").strip()]
+    if not rows:
+        return f"同步共享词库与代码 {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+
+    scopes: list[str] = []
+    for path in rows:
+        label = _scope_of(path)
+        if label and label not in scopes:
+            scopes.append(label)
+    if not scopes:
+        return f"同步共享词库与代码 {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+
+    # 词库改动是业务结果，优先放在最前面。
+    if "词库" in scopes:
+        scopes.remove("词库")
+        scopes.insert(0, "词库")
+    return "更新" + "、".join(scopes) + f"（{len(rows)} 个文件）"
 
 
 def _default_message() -> str:
