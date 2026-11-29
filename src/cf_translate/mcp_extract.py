@@ -196,7 +196,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "description": (
             "提交当前切块的提炼结果并推进任务。"
             "必须回传 next_extract_step 给的 claim_token，用于核对归属。"
-            "items 是词条数组，每项含 src / tgt / category，可选 related_characters 与 ambiguous_reason。"
+            "items 是词条数组，每项含 src / tgt / category，"
+            "可选 related_characters、ambiguous、ambiguous_reason、translation_note。"
             "返回 status 与可能被拒的条目。"
         ),
         "inputSchema": {
@@ -209,7 +210,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
                         "提炼出的词条数组，无新增词条时传空数组 []。"
                         "每项必填 src（日文原文）、tgt（中文译名）、"
                         "category（角色 / 机制 / 专名 三选一）；"
-                        "角色可带 related_characters，多义词可带 ambiguous_reason。"
+                        "角色可带 related_characters；"
+                        "一词多义时带 ambiguous=true 与 ambiguous_reason（各语境分别取什么译名）；"
+                        "句式规范与译法边界写 translation_note。"
                         "也接受模型原始输出的 JSON 字符串，由服务端解析。"
                     ),
                 },
@@ -612,7 +615,9 @@ CrashFever 术语提炼状态机，四个工具串成一条主线：
 
 注意：
 - claim_token 必须原样回传，否则该切块会被视为未领取、可能被重复处理。
-- 词条只输出 src / tgt / category，可选 related_characters 与 ambiguous_reason；
+- 词条只输出 src / tgt / category，可选 related_characters、ambiguous_reason
+  与 translation_note；ambiguous_reason 仅用于一词多义（需同时带 ambiguous: true），
+  句式规范与译法约束写 translation_note；
   禁止输出 contexts，出处原句由程序自动抓取。
 - 无新增词条时传空数组 []。
 - 想先了解词库规模可读资源 cf://glossary/summary。
