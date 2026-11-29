@@ -51,7 +51,7 @@ from .profiles import (
     save_profile_cache,
     source_sha256,
 )
-from .qa import check_translation, hard_errors
+from .qa import check_translation
 from .revision import bump_revision, current_revision
 from .schema import clean_text, now_iso, translation_note_of
 from .style import get_style_guide

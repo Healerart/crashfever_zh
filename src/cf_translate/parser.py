@@ -9,7 +9,6 @@
 from __future__ import annotations
 
 import copy
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -136,7 +135,6 @@ def _walk_json(value: Any, path: list[str | int], output: list[dict[str, Any]]) 
         for index, child in enumerate(value):
             _walk_json(child, [*path, index], output)
     elif isinstance(value, str) and _has_translatable_text(value):
-        identity = json.dumps(path, ensure_ascii=False)
         masked, mapping = protect_text(value)
         output.append(
             {
@@ -191,7 +189,6 @@ def parse_text(text: str, kind: str = "txt") -> list[dict[str, Any]]:
             continue
         sentences = split_sentences(stripped)
         for sentence_index, sentence in enumerate(sentences):
-            identity = f"line:{line_no}:{sentence_index}"
             masked, mapping = protect_text(sentence)
             units.append(
                 {

@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from .profile import PROFILE_VERSION
-from .paths import get_project_root, profiles_dir
+from .paths import profiles_dir
 
 
 def source_sha256(path: str | Path) -> str:
