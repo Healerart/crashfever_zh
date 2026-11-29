@@ -3165,7 +3165,7 @@ S.ui = S.ui || new Map();
 function uiFor(key) {
   let u = S.ui.get(key);
   if (!u) {
-    u = { editSrc: false, ctxOpen: false, transNoteOpen: false, aliasTray: false, aliasEdit: -1, relTray: false, mergeOpen: false };
+    u = { editSrc: false, ctxOpen: false, transNoteOpen: false, relTray: false };
     S.ui.set(key, u);
   }
   return u;
@@ -3246,10 +3246,6 @@ function renderReadonlyCard(seed) {
   let head = '<div class="card-head"><div class="card-head-left">' +
     statusSelect(status, true) + catBadge(cat);
   if (amb) head += '<span class="amb-badge">⚖️ 多义</span>';
-  if (seed.is_alias || seed._is_alias) {
-    head += '<span class="alias-badge" title="该条是本尊 aliases 下的关联角色，归属本尊编辑">🔗 关联角色 · 归属 ' +
-      esc((seed.related && seed.related[0]) || '') + '</span>';
-  }
   head += '</div><span class="card-key" title="' + esc(seed.row_id || seed.id || '') + '">' +
     esc(shortKey(seed)) + '</span></div>';
 
@@ -3327,7 +3323,7 @@ function renderTermCard(seed) {
   const catFrom = seed._edit_category_from || '';
   const changedFields = {};
   if (isEdited) {
-    for (const field of ['target', 'translation_note', 'ambiguous_reason', 'status', 'aliases', 'related']) {
+    for (const field of ['target', 'translation_note', 'ambiguous_reason', 'status', 'related']) {
       if (!(field in before)) continue;
       const oldV = before[field];
       const newV = w[field];
@@ -3469,15 +3465,6 @@ function renderTermCard(seed) {
 
   foot += '<button class="foot-btn del" type="button" data-act="del-card">🗑️ 删除</button></div>';
 
-  let mergeZone = '';
-  if (!isHistory && u.mergeOpen) {
-    const guess = related[0] || '';
-    mergeZone = '<div class="merge-row"><span class="muted">归并为</span>' +
-      '<input class="inp" data-merge="character" placeholder="关联角色 canonical" value="' + esc(guess) + '">' +
-      '<button class="btn sm primary" type="button" data-act="merge-confirm">确认归并</button>' +
-      '<button class="btn sm ghost" type="button" data-act="merge-cancel">取消</button></div>';
-  }
-
   return '<article class="term-card' + (amb ? ' is-amb' : '') + '" data-card="' + esc(key) +
     '" data-dirty="' + (dirty ? '1' : '0') + '">' +
     head + srcBox +
@@ -3491,7 +3478,7 @@ function renderTermCard(seed) {
         '" placeholder="填写中文译名…" aria-label="中文译名">' +
       '<span class="save-hint"></span>' +
     '</div></div>' +
-    relZone + refZone + ctxZone + transNoteZone + ambZone + mergeZone + foot +
+    relZone + refZone + ctxZone + transNoteZone + ambZone + foot +
   '</article>';
 }
 
@@ -3731,7 +3718,6 @@ function deletedGhostCards() {
       canonical: it.src,
       target: old.target || '',
       status: old.status || 'approved',
-      aliases: old.aliases || [],
       contexts: old.contexts || [],
       ambiguous: !!old.ambiguous,
       ambiguous_reason: old.ambiguous_reason || '',
@@ -3766,7 +3752,7 @@ function cardHasChanges(seed) {
   if (seed._edit_category_from) return true;
   const before = seed._edit_before || {};
   const norm = (v) => (Array.isArray(v) ? JSON.stringify(v) : (v == null ? '' : String(v)));
-  for (const field of ['target', 'translation_note', 'ambiguous_reason', 'status', 'aliases', 'related']) {
+  for (const field of ['target', 'translation_note', 'ambiguous_reason', 'status', 'related']) {
     if (!(field in before)) continue;
     if (norm(before[field]) !== norm(seed[field])) return true;
   }
@@ -3979,33 +3965,6 @@ async function refreshCurrentTermView() {
   else if (S.tab === 'release') await loadRelease();
 }
 
-async function mergeDraft(key) {
-  const seed = S.seeds.get(key);
-  const w = S.cards.get(key) || seed;
-  if (!seed) return;
-  const card = $('[data-card="' + key + '"]');
-  const relInput = card && card.querySelector('[data-merge="character"]');
-  const related = relInput ? relInput.value.trim() : '';
-  if (!related) { toast('请填写要归并到的角色 canonical', 'err'); return; }
-  try {
-    const res = await post('/api/staging/merge_alias', {
-      alias_src: String(w.src || seed.src),
-      related_character: related,
-      target: String(w.target || seed.target || ''),
-      candidate_id: seed.id
-    });
-    toast('已归并为「' + res.canonical + '」的关联角色' + (res.removed_candidate ? '，草稿已移除' : ''), 'ok');
-    S.selected.delete(seed.id);
-    markDirty(key, false);
-    S.cards.delete(key);
-    S.ui.delete(key);
-    await syncRevision();
-    await loadStaging();
-  } catch (e) {
-    toast('归并失败：' + e.message, 'err');
-  }
-}
-
 async function batchSetStatus(status) {
   const items = selectedItems();
   if (!items.length) { toast('请先勾选要处理的词条', 'err'); return; }
@@ -4032,7 +3991,6 @@ async function batchSetStatus(status) {
       if (it.category === '角色') {
         body.canonical = it.canonical || it.src;
         body.old_canonical = it.canonical || it.src;
-        body.aliases = it.aliases || [];
       } else {
         body.src = it.src;
         body.old_src = it.src;
@@ -4196,8 +4154,7 @@ async function mergeIntoRelease() {
   if (btn) { btn.disabled = true; btn.textContent = '写入中…'; }
   try {
     const res = await post('/api/staging/merge', { include_pending: withPending });
-    toast('已写入：角色 +' + res.added_characters + ' / 关联角色 +' +
-      res.added_aliases + ' / 术语 +' + res.added_terms +
+    toast('已写入：角色 +' + res.added_characters + ' / 术语 +' + res.added_terms +
       (res.edited_count ? ' / 改动 ' + res.edited_count : '') +
       '（版本仍为 v' + res.version + (withPending ? '；含待审定，翻译不采用' : '') + '）', 'ok');
     // 变更明细留在页面上（发版区下方），供逐条核对；卡片同步打标记。
@@ -5745,7 +5702,7 @@ async function runTermImport(dryRun) {
           preview.map((r) => {
             const actCls = 'act-' + (r.action || 'added');
             const actTxt = ({ added: '新增', updated: '更新', skipped: '跳过', merged: '合并' })[r.action] || r.action;
-            const extra = [(r.related || []).join('、'), (r.aliases || []).join('、')].filter(Boolean).join(' · ');
+            const extra = (r.related || []).join('、');
             return '<tr><td class="' + actCls + '">' + esc(actTxt) + '</td><td>' + esc(r.category) +
               '</td><td>' + esc(r.src) + '</td><td>' + esc(r.target || '—') + '</td><td>' + esc(extra || '—') +
               '</td><td>' + (r.context_count ? fmt(r.context_count) + ' 条' : '—') +
@@ -5986,64 +5943,6 @@ function handleCardAction(act, btn, card) {
     scheduleCardSave(key);
     return;
   }
-  if (act === 'alias-tray') {
-    u.aliasTray = !u.aliasTray;
-    u.aliasEdit = -1;
-    rerenderCard(key);
-    return;
-  }
-  if (act === 'alias-edit') {
-    u.aliasTray = true;
-    u.aliasEdit = Number(btn.dataset.idx);
-    rerenderCard(key);
-    return;
-  }
-  if (act === 'alias-cancel') {
-    u.aliasTray = false;
-    u.aliasEdit = -1;
-    rerenderCard(key);
-    return;
-  }
-  if (act === 'alias-del') {
-    const idx = Number(btn.dataset.idx);
-    if (isFinite(idx) && Array.isArray(w.aliases)) {
-      w.aliases.splice(idx, 1);
-      markDirty(key, true);
-      rerenderCard(key);
-      scheduleCardSave(key);
-    }
-    return;
-  }
-  if (act === 'alias-confirm') {
-    const tray = card.querySelector('[data-alias-tray]');
-    const src = tray && tray.querySelector('[data-alias="src"]') ? tray.querySelector('[data-alias="src"]').value.trim() : '';
-    const target = tray && tray.querySelector('[data-alias="target"]') ? tray.querySelector('[data-alias="target"]').value.trim() : '';
-    if (!src) { toast('请填写日文原文', 'err'); return; }
-    if (!Array.isArray(w.aliases)) w.aliases = [];
-    const entry = { src, target };
-    if (u.aliasEdit >= 0 && u.aliasEdit < w.aliases.length) w.aliases[u.aliasEdit] = entry;
-    else w.aliases.push(entry);
-    u.aliasTray = false;
-    u.aliasEdit = -1;
-    markDirty(key, true);
-    rerenderCard(key);
-    scheduleCardSave(key);
-    return;
-  }
-  if (act === 'merge') {
-    u.mergeOpen = !u.mergeOpen;
-    rerenderCard(key);
-    return;
-  }
-  if (act === 'merge-cancel') {
-    u.mergeOpen = false;
-    rerenderCard(key);
-    return;
-  }
-  if (act === 'merge-confirm') {
-    mergeDraft(key);
-    return;
-  }
 }
 
 /* ----------------------------- event wiring ----------------------------- */
@@ -6159,8 +6058,7 @@ function bindEvents() {
     const card = btn.closest('[data-card]');
     if (card && [
       'edit-src', 'save-card', 'del-card', 'undo-delete', 'set-cat', 'toggle-amb',
-      'open-trans-note', 'toggle-ctx', 'ctx-refresh', 'rel-del', 'rel-tray', 'rel-cancel', 'rel-confirm', 'alias-tray', 'alias-edit', 'alias-cancel',
-      'alias-del', 'alias-confirm', 'merge', 'merge-cancel', 'merge-confirm'
+      'open-trans-note', 'toggle-ctx', 'ctx-refresh', 'rel-del', 'rel-tray', 'rel-cancel', 'rel-confirm'
     ].indexOf(act) >= 0) {
       handleCardAction(act, btn, card);
       return;

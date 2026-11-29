@@ -517,7 +517,6 @@ class ApiHandler(BaseHTTPRequestHandler):
                             "category": entry.get("category") or "",
                             "contexts": entry["contexts"],
                             "context_sources": entry.get("context_sources") or {},
-                            "alias_of": entry.get("alias_of") or "",
                         }
                     )
 

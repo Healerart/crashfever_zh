@@ -30,7 +30,7 @@ from .paths import release_dir
 
 _KATAKANA_RE = re.compile(r"^[\u30a0-\u30ff\u3099\u309a]+$")
 _VARIANT_DROP = {"・", "ー", "･", "−", "—"}
-_CATEGORY_LABELS = {"character": "角色", "alias": "角色", "term": "术语"}
+_CATEGORY_LABELS = {"character": "角色", "term": "术语"}
 
 
 @lru_cache(maxsize=1)
@@ -91,7 +91,6 @@ class _Entry:
     domain: str = ""
     canonical: str = ""
     character_target: str = ""
-    related_character: str = ""
     related: list[str] = field(default_factory=list)
     ambiguous: bool = False
     ambiguous_reason: str = ""
@@ -196,33 +195,6 @@ class Matcher:
                     priority=0,
                 )
             )
-            for alias in character.get("aliases") or []:
-                if not isinstance(alias, dict):
-                    continue
-                alias_src = str(alias.get("src") or "").strip()
-                if not alias_src or alias_src == canonical:
-                    continue
-                self._add_entry(
-                    _Entry(
-                        src=alias_src,
-                        target=str(alias.get("target") or target).strip(),
-                        kind="alias",
-                        category="角色",
-                        domain="专名",
-                        canonical=canonical,
-                        character_target=target,
-                        related_character=canonical,
-                        related=[canonical],
-                        ambiguous=ambiguous,
-                        ambiguous_reason=reason if ambiguous else "",
-                        translation_note=str(
-                            alias.get("translation_note")
-                            or character.get("translation_note")
-                            or ""
-                        ).strip(),
-                        priority=1,
-                    )
-                )
         for term in self.terms:
             if not _is_approved(term):
                 continue
@@ -384,7 +356,6 @@ class Matcher:
                             "domain": entry.domain,
                             "canonical": entry.canonical,
                             "character_target": entry.character_target,
-                            "related_character": entry.related_character,
                             "related": list(entry.related),
                             "ambiguous": entry.ambiguous,
                             "ambiguous_reason": entry.ambiguous_reason,
@@ -476,19 +447,6 @@ class Matcher:
     def valid_boundaries(self, text: str) -> set[int]:
         return self._boundaries(self._tokenize(text), len(text))
 
-    def matched_category_counts(self, text: str) -> dict[str, int]:
-        counts = {"角色": 0, "别称": 0, "机制": 0, "专名": 0}
-        for match in self.match(text):
-            if match["kind"] == "alias":
-                counts["别称"] += 1
-            elif match["kind"] == "character":
-                counts["角色"] += 1
-            elif match["category"] == "专名":
-                counts["专名"] += 1
-            else:
-                counts["机制"] += 1
-        return counts
-
     def format_constraints(self, matched: list[dict[str, Any]] | None) -> str:
         return format_constraints(matched or [])
 
@@ -538,12 +496,7 @@ def format_constraints(matched: list[dict[str, Any]] | None) -> str:
         target = str(item.get("target", ""))
         kind = str(item.get("kind", ""))
         category = str(item.get("category") or item.get("domain") or "术语")
-        if kind == "character":
-            type_label = "角色本名"
-        elif kind == "alias":
-            type_label = "角色别称"
-        else:
-            type_label = category or "术语"
+        type_label = "角色本名" if kind == "character" else (category or "术语")
         exact = "多义" if item.get("ambiguous") else "精确"
         line = f"{index}. {src} → {target}｜{type_label}｜{exact}"
         if item.get("ambiguous"):
@@ -551,18 +504,6 @@ def format_constraints(matched: list[dict[str, Any]] | None) -> str:
             line += "\n   多义词，必须结合语境消歧"
             if reason:
                 line += f"：{reason}"
-        if kind == "alias":
-            canonical = str(item.get("canonical") or "")
-            character_target = str(item.get("character_target") or "")
-            related = str(item.get("related_character") or canonical)
-            # 本名已在 src 中时不重复输出关联角色，绝不出现自指。
-            if related and related not in src:
-                # 本名没有译名时括号里会与括号外重复，等于没给信息，直接不加括号。
-                if character_target and character_target != canonical:
-                    line += f"；关联角色：{canonical}（{character_target}）"
-                else:
-                    line += f"；关联角色：{canonical}"
-                line += "（仅用于对齐人物设定/性别/口吻，不改变本词译名）"
         translation_note = str(item.get("translation_note") or "").strip()
         if translation_note:
             line += f"；翻译备注：{translation_note}"

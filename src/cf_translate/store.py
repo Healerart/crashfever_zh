@@ -498,10 +498,6 @@ def glossary_names(root: str | Path | None = None) -> set[str]:
         canonical = clean_text(item.get("canonical"))
         if canonical:
             names.add(canonical)
-        for alias in item.get("aliases") or []:
-            src = clean_text(alias.get("src"))
-            if src:
-                names.add(src)
     for item in release["terms"]:
         src = clean_text(item.get("src"))
         if src:
@@ -526,39 +522,11 @@ def lookup_release_targets(
         target = clean_text(item.get("target"))
         if canonical in wanted and canonical not in targets:
             targets[canonical] = target
-        for alias in item.get("aliases") or []:
-            src = clean_text(alias.get("src"))
-            if src in wanted and src not in targets:
-                targets[src] = clean_text(alias.get("target")) or target
     for item in release["terms"]:
         src = clean_text(item.get("src"))
         if src in wanted and src not in targets:
             targets[src] = clean_text(item.get("target"))
     return {"ok": True, "targets": targets}
-
-
-def _alias_conflicts(
-    characters: list[dict[str, Any]],
-    canonical: str,
-    aliases: list[dict[str, str]],
-) -> list[str]:
-    """别称不得与任何角色本名或其他角色的别称冲突。"""
-    conflicts: list[str] = []
-    canonical_set = {clean_text(item.get("canonical")) for item in characters}
-    alias_owner: dict[str, str] = {}
-    for item in characters:
-        owner = clean_text(item.get("canonical"))
-        for alias in item.get("aliases") or []:
-            alias_owner[clean_text(alias.get("src"))] = owner
-    for alias in aliases:
-        src = alias["src"]
-        if src == canonical:
-            conflicts.append(f"别称不得与本名相同：{src}")
-        elif src in canonical_set:
-            conflicts.append(f"别称与已有角色本名冲突：{src}")
-        elif src in alias_owner and alias_owner[src] != canonical:
-            conflicts.append(f"别称已归属角色「{alias_owner[src]}」：{src}")
-    return conflicts
 
 
 def _require_target(item: dict[str, Any], skipped: list[dict[str, Any]]) -> str:
@@ -1636,104 +1604,6 @@ def delete_candidate(
     }
 
 
-def merge_alias(
-    alias_src: str,
-    related_character: str,
-    target: str = "",
-    candidate_id: str = "",
-    root: str | Path | None = None,
-) -> dict[str, Any]:
-    """把关联角色 / 候选归并到目标角色本尊的 aliases 下。"""
-    alias_src = clean_text(alias_src)
-    canonical = clean_text(related_character)
-    if not alias_src or not canonical:
-        raise ValueError("alias_src 与 related_character 不能为空")
-    if alias_src == canonical:
-        raise ValueError("别称不得与本名相同")
-    with _LOCK:
-        release = load_release(root)
-        characters = release["characters"]
-        existing = next(
-            (item for item in characters if clean_text(item.get("canonical")) == canonical),
-            None,
-        )
-        if existing is None:
-            raise FileNotFoundError(f"目标角色不存在：{canonical}")
-        duplicate_owner = next(
-            (
-                item
-                for item in characters
-                if any(
-                    clean_text(alias.get("src")) == alias_src
-                    for alias in item.get("aliases") or []
-                )
-            ),
-            None,
-        )
-        if duplicate_owner is not None and clean_text(
-            duplicate_owner.get("canonical")
-        ) != canonical:
-            raise ValueError(
-                f"别称已归属角色「{duplicate_owner.get('canonical')}」：{alias_src}"
-            )
-        if any(
-            clean_text(item.get("canonical")) == alias_src for item in characters
-        ):
-            raise ValueError(f"别称与已有角色本名冲突：{alias_src}")
-        aliases = [
-            alias for alias in existing.get("aliases") or [] if isinstance(alias, dict)
-        ]
-        candidate_row = next(
-            (
-                item
-                for item in load_staging(root)["candidates"]
-                if candidate_id and str(item.get("id")) == candidate_id
-            ),
-            None,
-        )
-        if not any(clean_text(alias.get("src")) == alias_src for alias in aliases):
-            aliases.append(
-                {
-                    "src": alias_src,
-                    "target": clean_text(target) or clean_text(existing.get("target")),
-                    "translation_note": translation_note_of(candidate_row or {}),
-                }
-            )
-        existing["aliases"] = aliases
-        manifest = _release_manifest(
-            release["manifest"],
-            characters,
-            release["terms"],
-            "",
-            f"别称归并：{alias_src} → {canonical}",
-        )
-        save_release(characters, release["terms"], manifest, root, bump=True)
-        removed = 0
-        if candidate_id:
-            staging = load_staging(root)
-            touched = {
-                clean_text(item.get("_batch_file"))
-                for item in staging["candidates"]
-                if clean_text(item.get("_batch_file"))
-            }
-            before = len(staging["candidates"])
-            kept = [
-                item for item in staging["candidates"] if str(item.get("id")) != candidate_id
-            ]
-            removed = before - len(kept)
-            if removed:
-                _persist_staging(kept, root, touched=touched, bump=False)
-    return {
-        "ok": True,
-        "alias_src": alias_src,
-        "canonical": canonical,
-        "aliases": aliases,
-        "removed_candidate": removed,
-        "revision": current_revision(root),
-        "manifest": manifest,
-    }
-
-
 def list_staging(
     status: str = "",
     category: str = "",
@@ -1901,13 +1771,6 @@ def _row_matches(row: dict[str, Any], needle: str) -> bool:
         return True
     for field in ("src", "canonical", "target", "translation_note", "ambiguous_reason"):
         if needle in str(row.get(field) or "").casefold():
-            return True
-    for alias in row.get("aliases") or []:
-        if not isinstance(alias, dict):
-            continue
-        if needle in str(alias.get("src") or "").casefold():
-            return True
-        if needle in str(alias.get("target") or "").casefold():
             return True
     for name in row.get("related") or []:
         if needle in str(name or "").casefold():
@@ -2170,7 +2033,6 @@ def _apply_pending_edits(
                     {
                         "canonical": src,
                         "target": clean_text(after.get("target")),
-                        "aliases": after.get("aliases") or [],
                         "related": after.get("related") or [],
                         "ambiguous": after.get("ambiguous"),
                         "ambiguous_reason": after.get("ambiguous_reason"),
@@ -2216,7 +2078,6 @@ def _apply_pending_edits(
                     {
                         "canonical": src,
                         "target": clean_text(after.get("target")),
-                        "aliases": after.get("aliases") or [],
                         "related": after.get("related") or [],
                         "ambiguous": after.get("ambiguous"),
                         "ambiguous_reason": after.get("ambiguous_reason"),
@@ -2246,7 +2107,7 @@ def _apply_pending_edits(
             key: existing.get(key)
             for key in (
                 "target", "translation_note", "ambiguous", "ambiguous_reason",
-                "status", "aliases", "related",
+                "status", "related",
             )
             if key in existing
         }
@@ -2277,15 +2138,6 @@ def _apply_pending_edits(
                     existing["context_sources"] = normalize_context_sources(
                         after["context_sources"], new_contexts
                     )
-        if isinstance(after.get("aliases"), list) and after["aliases"] != existing.get("aliases"):
-            changed_fields.append(
-                {
-                    "field": "aliases",
-                    "old": existing.get("aliases") or [],
-                    "new": after["aliases"],
-                }
-            )
-            existing["aliases"] = after["aliases"]
         if category == "角色" and isinstance(after.get("related"), list):
             old_related = [clean_text(v) for v in existing.get("related") or [] if clean_text(v)]
             new_related = [clean_text(v) for v in after["related"] if clean_text(v)]
@@ -2347,13 +2199,7 @@ def _merge_approved_into_release(
             if clean_text(item.get("canonical"))
         }
         term_index = {clean_text(item.get("src")): item for item in terms}
-        alias_owner: dict[str, str] = {}
-        for item in characters:
-            owner = clean_text(item.get("canonical"))
-            for alias in item.get("aliases") or []:
-                alias_owner[clean_text(alias.get("src"))] = owner
-
-        added_chars = added_aliases = added_terms = 0
+        added_chars = added_terms = 0
         # 「含待审定」并入过的 pending 条目，在草稿获批后原地升级，不重复计数。
         upgraded_characters = upgraded_terms = 0
         # 仅补进语境、未改译名的条目数。
@@ -2363,23 +2209,13 @@ def _merge_approved_into_release(
         char_updates: list[dict[str, Any]] = []
         skipped: list[dict[str, str]] = []
         merged_ids: set[str] = set()
-        # 被跳过的草稿也要移出 staging：词库里已有同名条目，留着只会每次并入重复跳过。
-        dropped_ids: set[str] = set()
 
         # 第一轮：角色本名（related 去掉自指后为空）。
         canonical_items: list[dict[str, Any]] = []
-        alias_items: list[dict[str, Any]] = []
         for item in approved:
             if clean_text(item.get("category")) != "角色":
                 continue
-            src = clean_text(item.get("src"))
-            related = [
-                value
-                for value in item.get("related") or []
-                if clean_text(value) and clean_text(value) != src
-            ]
-            # related 只是关联角色列表，不决定条目身份。
-            # 所有角色都是独立条目，绝不因 related 非空就并入 aliases。
+            # related 只是关联角色列表，不决定条目身份：所有角色都是独立条目。
             canonical_items.append(item)
 
         for item in canonical_items:
@@ -2393,7 +2229,6 @@ def _merge_approved_into_release(
                     {
                         "canonical": src,
                         "target": target,
-                        "aliases": [],
                         "related": item.get("related"),
                         "ambiguous": item.get("ambiguous"),
                         "ambiguous_reason": item.get("ambiguous_reason"),
@@ -2468,49 +2303,6 @@ def _merge_approved_into_release(
                     skipped.append(
                         {"src": src, "reason": "角色已存在且无变化", "id": str(item.get("id"))}
                     )
-
-        # 第二轮：别称 / 组合归并到已存在的目标角色本尊。
-        for item in alias_items:
-            src = clean_text(item.get("src"))
-            target = _require_target(item, skipped)
-            if not target:
-                continue
-            related = [
-                clean_text(value)
-                for value in item.get("related") or []
-                if clean_text(value) and clean_text(value) != src
-            ]
-            parent = next((char_index[name] for name in related if name in char_index), None)
-            if parent is None:
-                skipped.append({"src": src, "reason": "关联核心本名不存在", "id": str(item.get("id"))})
-                continue
-            canonical = clean_text(parent.get("canonical"))
-            if src == canonical:
-                skipped.append({"src": src, "reason": "canonical==alias.src 自指", "id": str(item.get("id"))})
-                continue
-            owner = alias_owner.get(src)
-            if owner is not None and owner != canonical:
-                skipped.append({"src": src, "reason": f"别称已归属角色「{owner}」", "id": str(item.get("id"))})
-                continue
-            aliases = parent.setdefault("aliases", [])
-            if any(clean_text(alias.get("src")) == src for alias in aliases):
-                merged_ids.add(str(item.get("id")))
-                continue
-            if src in char_index:
-                skipped.append({"src": src, "reason": "别称与角色本名冲突", "id": str(item.get("id"))})
-                continue
-            alias_entry: dict[str, Any] = {
-                "src": src,
-                "target": target,
-                "translation_note": translation_note_of(item),
-            }
-            # 完整的关联角色：第一个是归并父级，其余是同一名字牵涉到的角色
-            if related:
-                alias_entry["related"] = related
-            aliases.append(alias_entry)
-            alias_owner[src] = canonical
-            added_aliases += 1
-            merged_ids.add(str(item.get("id")))
 
         # 第三轮：机制 / 专名。
         for item in approved:
@@ -2634,22 +2426,13 @@ def _merge_approved_into_release(
                 target_item["contexts"] = merged_contexts
                 contexts_added += 1
 
-        # 自指消除兜底。
-        for character in characters:
-            canonical = clean_text(character.get("canonical"))
-            character["aliases"] = [
-                alias
-                for alias in character.get("aliases") or []
-                if clean_text(alias.get("src")) and clean_text(alias.get("src")) != canonical
-            ]
-
         version = str(manifest.get("version") or "1.0.0")
         if bump is not None:
             version = _bump_version(version, bump)
         if note_override:
             notes = note_override
         else:
-            notes = f"并入：新增角色 {added_chars}、别名 {added_aliases}、术语 {added_terms}"
+            notes = f"并入：新增角色 {added_chars}、术语 {added_terms}"
             if skipped:
                 notes += f"；跳过 {len(skipped)} 条"
         manifest.update(_release_manifest(manifest, characters, terms, notes))
@@ -2697,7 +2480,6 @@ def _merge_approved_into_release(
         "version": version,
         "version_bumped": bump is not None,
         "added_characters": added_chars,
-        "added_aliases": added_aliases,
         "added_terms": added_terms,
         "upgraded_characters": upgraded_characters,
         "upgraded_terms": upgraded_terms,
@@ -3628,46 +3410,6 @@ def apply_contexts(
             src = clean_text(entry.get("src"))
             if not src:
                 continue
-            # 关联角色的语境写回父级 aliases，而不是当成独立角色查
-            alias_of = clean_text(entry.get("alias_of"))
-            if alias_of:
-                parent = char_index.get(alias_of)
-                if parent is None:
-                    continue
-                key = _edit_key("角色", alias_of)
-                existing = edits.get(key)
-                current = dict(existing.get("after") or parent)
-                aliases = [dict(a) for a in current.get("aliases") or []]
-                alias_ctx = normalize_contexts(entry.get("contexts"))
-                alias_src_map = normalize_context_sources(
-                    entry.get("context_sources"), alias_ctx
-                )
-                touched = False
-                for alias in aliases:
-                    if clean_text(alias.get("src")) != src:
-                        continue
-                    if normalize_contexts(alias.get("contexts")) == alias_ctx:
-                        continue
-                    alias["contexts"] = alias_ctx
-                    alias["context_sources"] = alias_src_map
-                    touched = True
-                if not touched:
-                    continue
-                current["aliases"] = aliases
-                if existing:
-                    existing["after"] = current
-                    existing["changed_at"] = now_iso()
-                else:
-                    edits[key] = {
-                        "category": "角色",
-                        "src": alias_of,
-                        "action": "update",
-                        "before": dict(parent),
-                        "after": current,
-                        "changed_at": now_iso(),
-                    }
-                updated += 1
-                continue
             contexts = normalize_contexts(entry.get("contexts"))
             if not contexts:
                 continue
@@ -3887,10 +3629,6 @@ def preview_merge(
     release = load_release(root)
     characters = [dict(item) for item in release["characters"]]
     terms = [dict(item) for item in release["terms"]]
-    # 深拷贝 aliases，避免预演时的增删污染真实内存对象。
-    for item in characters:
-        item["aliases"] = [dict(a) for a in item.get("aliases") or []]
-
     diff = _apply_pending_edits(characters, terms, root)
     staging_diff = _preview_staging_changes(
         characters, terms, root=root, include_pending=include_pending

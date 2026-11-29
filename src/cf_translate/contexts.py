@@ -231,28 +231,8 @@ def match_contexts_for_terms(
         return {"ok": True, "items": [], "matched_terms": 0, "total_contexts": 0}
 
     limit = max(1, int(max_contexts))
-    # 角色的关联角色也要有自己的语境：把 aliases 展开成独立待匹配项。
-    work: list[dict[str, Any]] = []
-    for item in targets:
-        work.append(item)
-        if str(item.get("category") or "") != "角色":
-            continue
-        for alias in item.get("aliases") or []:
-            if not isinstance(alias, dict):
-                continue
-            alias_src = str(alias.get("src") or "").strip()
-            if not alias_src:
-                continue
-            work.append(
-                {
-                    "src": alias_src,
-                    "category": "角色",
-                    "contexts": alias.get("contexts"),
-                    "context_sources": alias.get("context_sources"),
-                    "row_id": item.get("row_id"),
-                    "alias_of": str(item.get("src") or ""),
-                }
-            )
+    # 每个条目各自待匹配；关联角色已是独立条目，不再从父级展开。
+    work: list[dict[str, Any]] = [item for item in targets]
     # 词条原文 → 累积中的语境列表；已满额且不刷新时不进桶，省掉后续扫描。
     buckets: dict[str, list[str]] = {}
     for item in work:
@@ -340,7 +320,6 @@ def match_contexts_for_terms(
                 "id": str(item.get("id") or ""),
                 "row_id": str(item.get("row_id") or ""),
                 "category": str(item.get("category") or ""),
-                "alias_of": str(item.get("alias_of") or ""),
             }
         )
 

@@ -108,14 +108,6 @@ def build_reverse_index(release: dict[str, Any] | None) -> dict[str, str]:
         target = str(row.get("target") or "").strip()
         if target and target != original:
             index.setdefault(target, original)
-        for alias in row.get("aliases") or []:
-            if not isinstance(alias, dict):
-                continue
-            alias_target = str(alias.get("target") or "").strip()
-            alias_src = str(alias.get("src") or "").strip()
-            if alias_target and alias_src and alias_target != alias_src:
-                index.setdefault(alias_target, alias_src)
-
     for row in release.get("terms") or []:
         if not isinstance(row, dict):
             continue

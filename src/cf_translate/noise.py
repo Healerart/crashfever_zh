@@ -50,9 +50,6 @@ def _known_names(
         canonical = str(character.get("canonical") or "").strip()
         if canonical:
             names.add(canonical)
-        for alias in character.get("aliases") or []:
-            if isinstance(alias, dict) and alias.get("src"):
-                names.add(str(alias["src"]).strip())
     for value in extra or []:
         text = str(value or "").strip()
         if text:

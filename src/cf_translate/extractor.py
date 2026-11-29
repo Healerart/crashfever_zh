@@ -16,7 +16,7 @@ from typing import Any, Iterable
 
 from .matcher import Matcher
 from .paths import input_extract_dir, rules_dir
-from .schema import as_string_list, related_of
+from .schema import related_of
 
 
 SUPPORTED_INPUT_SUFFIXES = {".json", ".md", ".markdown", ".txt"}
@@ -118,7 +118,6 @@ def candidates_from_payload(payload: Any) -> list[dict[str, Any]]:
             "results",
             "terms",
             "characters",
-            "aliases",
         ):
             value = payload.get(key)
             if isinstance(value, list):

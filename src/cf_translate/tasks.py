@@ -216,7 +216,6 @@ def _approved_hit_rows(texts: list[str], matcher: Matcher) -> list[dict[str, Any
                     "category": match.get("category") or match.get("domain"),
                     "canonical": match.get("canonical") or "",
                     "character_target": match.get("character_target") or "",
-                    "related_character": match.get("related_character") or "",
                     "ambiguous": bool(match.get("ambiguous")),
                     "ambiguous_reason": match.get("ambiguous_reason") or "",
                     "translation_note": match.get("translation_note") or "",
@@ -1231,7 +1230,6 @@ def _match_snapshot(
                         "kind": match.get("kind"),
                         "category": match.get("category") or match.get("domain"),
                         "canonical": match.get("canonical", ""),
-                        "related_character": match.get("related_character", ""),
                         "ambiguous": bool(match.get("ambiguous")),
                         "ambiguous_reason": match.get("ambiguous_reason", ""),
                         "translation_note": match.get("translation_note", ""),
@@ -1907,7 +1905,7 @@ def next_translate_step(
         matched_names = {
             str(match.get("src") or "")
             for match in matches
-            if match.get("kind") in {"character", "alias"}
+            if match.get("kind") == "character"
         }
         profile_text = json.dumps(
             profile.profile_for_group(
@@ -1965,7 +1963,6 @@ def next_translate_step(
                             "end": match.get("end"),
                             "method_label": match.get("method_label"),
                             "ambiguous": bool(match.get("ambiguous")),
-                            "related_character": match.get("related_character", ""),
                             }
                         for match in matcher.match(unit.get("source", ""))
                     ],
