@@ -1432,30 +1432,6 @@
     ]
   },
   {
-    "src": "アニマル",
-    "target": "动物",
-    "domain": "机制",
-    "ambiguous": true,
-    "ambiguous_reason": "官方核心种族【动物】。遇到【種族アニマル】结构时省略“种族”，直接翻译为【动物角色】（例：種族アニマルユニット ➔ 动物角色）。",
-    "translation_note": "",
-    "status": "approved",
-    "contexts": [
-      "アニマルブレイカー",
-      "アニマルに効果大",
-      "アニマルクラッシャー",
-      "アニマルデストロイヤー"
-    ]
-  },
-  {
-    "src": "ウェポン",
-    "target": "武器",
-    "domain": "机制",
-    "ambiguous": true,
-    "ambiguous_reason": "①剧情/日常语境：武器/兵器；②机制语境：官方核心种族【武器】。遇到【種族ウェポン】结构时省略“种族”，直接翻译为【武器角色】（例：種族ウェポンユニット ➔ 武器角色）。",
-    "translation_note": "多义词。",
-    "status": "approved"
-  },
-  {
     "src": "サンリオキャラクターズ",
     "target": "三丽鸥明星",
     "domain": "专名",
@@ -1463,46 +1439,6 @@
     "ambiguous_reason": "",
     "translation_note": "三丽鸥联动官方专属种族【三丽鸥明星】。",
     "status": "approved"
-  },
-  {
-    "src": "ヒューマン",
-    "target": "人类",
-    "domain": "机制",
-    "ambiguous": true,
-    "ambiguous_reason": "官方核心种族【人类】。遇到【種族ヒューマン】结构时省略“种族”，直接翻译为【人类角色】（例：種族ヒューマンユニット ➔ 人类角色）。",
-    "translation_note": "",
-    "status": "approved",
-    "contexts": [
-      "自身の攻撃対象が種族アカデミアまたはヒューマンの場合、全ての攻撃のダメージ40%UP",
-      "ヒューマンブレイカー",
-      "ヒューマンに効果大",
-      "ヒューマンクラッシャー",
-      "ヒューマンデストロイヤー"
-    ]
-  },
-  {
-    "src": "ヒーロー",
-    "target": "英雄",
-    "domain": "机制",
-    "ambiguous": true,
-    "ambiguous_reason": "多义词。①剧情/日常语境：英雄/勇士；②机制语境：官方核心种族【英雄】。遇到【種族ヒーロー】结构时省略“种族”，直接翻译为【英雄角色】（例：種族ヒーローユニット ➔ 英雄角色）。",
-    "translation_note": "",
-    "status": "approved"
-  },
-  {
-    "src": "マシン",
-    "target": "机械",
-    "domain": "机制",
-    "ambiguous": true,
-    "ambiguous_reason": "①剧情/日常语境：机器/机械/装置；②机制特攻语境：官方核心种族【机械】。遇到【種族マシン】结构时省略“种族”，直接翻译为【机械角色】（例：種族マシンユニット ➔ 机械角色）。",
-    "translation_note": "多义词。",
-    "status": "approved",
-    "contexts": [
-      "マシンブレイカー",
-      "マシンに効果大",
-      "マシンクラッシャー",
-      "マシンデストロイヤー"
-    ]
   },
   {
     "src": "攻撃タイプ",
@@ -2525,6 +2461,77 @@
     "contexts": [
       "お邪魔&ﾎﾟｲｽﾞﾝﾌﾞﾚｲｸ&ｳｨﾙｽ無効"
     ],
+    "status": "approved"
+  },
+  {
+    "src": "アニマル",
+    "target": "动物",
+    "domain": "专名",
+    "ambiguous": true,
+    "ambiguous_reason": "官方核心种族【动物】。遇到【種族アニマル】结构时省略“种族”，直接翻译为【动物角色】（例：種族アニマルユニット ➔ 动物角色）。",
+    "translation_note": "",
+    "contexts": [
+      "アニマルブレイカー",
+      "アニマルに効果大",
+      "アニマルクラッシャー",
+      "アニマルデストロイヤー"
+    ],
+    "context_sources": {},
+    "status": "approved"
+  },
+  {
+    "src": "ウェポン",
+    "target": "武器",
+    "domain": "专名",
+    "ambiguous": true,
+    "ambiguous_reason": "①剧情/日常语境：武器/兵器；②机制语境：官方核心种族【武器】。遇到【種族ウェポン】结构时省略“种族”，直接翻译为【武器角色】（例：種族ウェポンユニット ➔ 武器角色）。",
+    "translation_note": "多义词。",
+    "contexts": [],
+    "context_sources": {},
+    "status": "approved"
+  },
+  {
+    "src": "ヒューマン",
+    "target": "人类",
+    "domain": "专名",
+    "ambiguous": true,
+    "ambiguous_reason": "官方核心种族【人类】。遇到【種族ヒューマン】结构时省略“种族”，直接翻译为【人类角色】（例：種族ヒューマンユニット ➔ 人类角色）。",
+    "translation_note": "",
+    "contexts": [
+      "自身の攻撃対象が種族アカデミアまたはヒューマンの場合、全ての攻撃のダメージ40%UP",
+      "ヒューマンブレイカー",
+      "ヒューマンに効果大",
+      "ヒューマンクラッシャー",
+      "ヒューマンデストロイヤー"
+    ],
+    "context_sources": {},
+    "status": "approved"
+  },
+  {
+    "src": "マシン",
+    "target": "机械",
+    "domain": "专名",
+    "ambiguous": true,
+    "ambiguous_reason": "①剧情/日常语境：机器/机械/装置；②机制特攻语境：官方核心种族【机械】。遇到【種族マシン】结构时省略“种族”，直接翻译为【机械角色】（例：種族マシンユニット ➔ 机械角色）。",
+    "translation_note": "多义词。",
+    "contexts": [
+      "マシンブレイカー",
+      "マシンに効果大",
+      "マシンクラッシャー",
+      "マシンデストロイヤー"
+    ],
+    "context_sources": {},
+    "status": "approved"
+  },
+  {
+    "src": "ヒーロー",
+    "target": "英雄",
+    "domain": "专名",
+    "ambiguous": true,
+    "ambiguous_reason": "多义词。①剧情/日常语境：英雄/勇士；②机制语境：官方核心种族【英雄】。遇到【種族ヒーロー】结构时省略“种族”，直接翻译为【英雄角色】（例：種族ヒーローユニット ➔ 英雄角色）。",
+    "translation_note": "",
+    "contexts": [],
+    "context_sources": {},
     "status": "approved"
   }
 ]
