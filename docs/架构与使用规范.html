@@ -112,7 +112,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 │   │   ├── terms.json          # 机制 / 专名
 │   │   └── manifest.json       # 版本与规模统计
 │   ├── staging/
-│   │   └── batches/            # 自增共享草稿批次 batch_NNNN_YYYYMMDD_*.json（入库共享）
+│   │   └── batches/            # 自增草稿批次 batch_NNNN_YYYYMMDD_*.json（本地，不入库）
 │   ├── tasks/                  # 本地持久化任务状态机 ext-* / tr-*（Git 忽略，一个文件一个 tr-*）
 │   ├── profiles/               # 剧情档案缓存，按源文件内容 SHA256 命名（Git 忽略，可重建）
 │   └── runtime/                # revision.txt、mcp-write.lock、注入样本与翻译工作稿（Git 忽略）
@@ -150,7 +150,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
         </div>
         <h3>自增草稿批次（<code>data/staging/batches/</code>）</h3>
         <p>新提炼或手动导入到草稿区的词条会自动按编号递增写入 <code>data/staging/batches/batch_0001_YYYYMMDD_&lt;tag&gt;.json</code>，读取草稿时后端自动扫描合并全部批次，批准发布进 <code>data/release/</code> 后自动清理已清空的批次文件。</p>
-        <p><strong>草稿批次随仓库共享</strong>：<code>data/staging/batches/</code> 在 <code>.gitignore</code> 中放行，待审定条目可跨机流转；<code>data/staging/</code> 下的其他文件（<code>candidates.json</code>、临时草稿）仍只在本机，不入库。</p>
+        <p><strong>草稿批次不入 Git</strong>：<code>data/staging/</code> 整个目录都在忽略名单里，批次文件只在本机流转；需要跨机共享时，先审定并入 <code>data/release/</code> 再同步词库。</p>
         <h3>并入词库：可选的「含待审定草稿」</h3>
         <p>「并入词库」默认只搬 <code>status=approved</code> 的草稿。勾选 <strong>含待审定草稿</strong> 后，<code>status=pending</code> 的草稿也会一并写入 <code>data/release/</code>，但在词库里标记为 <code>status="pending"</code>：</p>
         <ul>

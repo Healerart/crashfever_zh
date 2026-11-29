@@ -152,7 +152,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 <p>两个服务除了 8 个工具，还提供 MCP 的 <strong>Resources</strong> 与 <strong>instructions</strong>，让模型不必先调工具就能了解词库与流程。</p>
 <h3>Resources（仅 <code>cf-extract-mcp</code>）</h3>
 <table><thead><tr><th>URI</th><th>内容</th><th>MIME</th></tr></thead><tbody>
-<tr><td><code>cf://glossary/summary</code></td><td>词库概况：角色条数、术语条数、按分类分布、词库版本</td><td><code>application/json</code></td></tr>
+<tr><td><code>cf://glossary/summary</code></td><td>词库概况：<code>character_count</code> 角色条数、<code>term_count</code> 术语条数、<code>related_count</code> 有关联角色的角色数、<code>terms_by_domain</code> 分类分布、<code>version</code> 版本</td><td><code>application/json</code></td></tr>
 <tr><td><code>cf://prompts/term_extraction</code></td><td>当前生效的术语提炼规则全文</td><td><code>text/plain</code></td></tr>
 </tbody></table>
 <p>读取不存在的 URI 返回 <code>错误：未知资源：&lt;uri&gt;</code>。资源是只读快照，读取不会改变任务状态。</p>

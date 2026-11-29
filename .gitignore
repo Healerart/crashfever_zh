@@ -29,8 +29,6 @@ output/**
 # 术语草稿：本地中间产物，含原文语境摘录，不入库
 data/staging/*
 !data/staging/.gitkeep
-!data/staging/batches/
-!data/staging/batches/.gitkeep
 # 历史词库条目的本地改动（edits.json）：并入前只在本地，并入后清空
 
 # 任务状态机 / 运行时 / 剧情档案缓存：本地可重建
