@@ -103,12 +103,12 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
         <pre><code>crashfever-专项翻译/
 ├── rules/                      # 4 份权威规则与提示词（入库共享、整篇注入）
 │   ├── style_guide.md          # 文风总纲与固定句式，翻译时整篇注入
-│   ├── term_extraction.md     # 术语提炼（仅输出 5 精简字段，后端自动补抓语境）
+│   ├── term_extraction.md     # 术语提炼（只提交词条字段，后端自动补抓语境）
 │   ├── document_profile.md    # 文件级整体分析，分块时注入「前情已知设定」
 │   └── translation.md         # 正文分组翻译提示词
 ├── data/
 │   ├── release/                # 权威发布词库（入库共享，唯一翻译约束源）
-│   │   ├── characters.json     # 角色 canonical + aliases
+│   │   ├── characters.json     # 角色 canonical + related（关联角色）
 │   │   ├── terms.json          # 机制 / 专名
 │   │   └── manifest.json       # 版本与规模统计
 │   ├── staging/
@@ -134,7 +134,8 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
           <div class="mini">
             <b>三大分类 + 正交多义</b>
             <ul>
-              <li><code>角色</code>：存放于 <code>characters.json</code>，支持 <code>canonical</code> 与 <code>aliases[{src, target, kind}]</code>（简称 / 爱称 / 外号 / 组合）。</li>
+              <li><code>角色</code>：存放于 <code>characters.json</code>，字段为 <code>canonical</code> / <code>target</code> / <code>related</code>（关联角色的 canonical 数组）/ <code>translation_note</code> / <code>contexts</code>。简称、爱称、外号、组合一律作为<strong>独立条目</strong>，归属靠 <code>related</code> 表达，不再嵌套 <code>aliases</code>。</li>
+              <li><code>related</code> 是双向可见的关系而非从属：条目自身看「关联角色」（<code>related_targets</code>），被别的条目指到时看「被角色关联」（<code>referenced_by</code>）；两边都只在展示层计算，不写回词库、不生成重复行。</li>
               <li><code>机制</code> 与 <code>专名</code>：存放于 <code>terms.json</code>，<code>domain</code> 严格限定二选一。</li>
               <li><code>ambiguous</code> 与分类正交；非多义词强制保持 <code>ambiguous_reason == ""</code>。</li>
             </ul>
@@ -149,7 +150,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
         </div>
         <h3>自增草稿批次（<code>data/staging/batches/</code>）</h3>
         <p>新提炼或手动导入到草稿区的词条会自动按编号递增写入 <code>data/staging/batches/batch_0001_YYYYMMDD_&lt;tag&gt;.json</code>，读取草稿时后端自动扫描合并全部批次，批准发布进 <code>data/release/</code> 后自动清理已清空的批次文件。</p>
-        <p><strong>草稿批次不入 Git</strong>：草稿是未审定中间产物，且含原文语境摘录，只在本机流转。需要跨机共享时，请先把草稿审定并入 <code>data/release/</code> 再同步词库。</p>
+        <p><strong>草稿批次随仓库共享</strong>：<code>data/staging/batches/</code> 在 <code>.gitignore</code> 中放行，待审定条目可跨机流转；<code>data/staging/</code> 下的其他文件（<code>candidates.json</code>、临时草稿）仍只在本机，不入库。</p>
         <h3>并入词库：可选的「含待审定草稿」</h3>
         <p>「并入词库」默认只搬 <code>status=approved</code> 的草稿。勾选 <strong>含待审定草稿</strong> 后，<code>status=pending</code> 的草稿也会一并写入 <code>data/release/</code>，但在词库里标记为 <code>status="pending"</code>：</p>
         <ul>
@@ -189,9 +190,15 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
               <td>按 <code>task_id</code> 过滤</td>
               <td>草稿条目带 <code>task_id</code>，可追溯是哪个原稿提炼的</td>
             </tr>
+            <tr>
+              <td>关联角色有待处理的问题</td>
+              <td>提炼审定 / 翻译词库</td>
+              <td>🔗 关联角色 / 🔙 被角色关联 / ❓ 无角色档案</td>
+              <td>三个独立开关，可与分类、状态叠加。无角色档案 = <code>related</code> 里的名字在角色库中找不到条目，计数为 0 时整条按钮隐藏</td>
+            </tr>
           </tbody>
         </table>
-        <p><strong>两处都有的词怎么处理</strong>：草稿与已发布条目 <code>src</code> 相同时，以已发布的译名为准，草稿只用于补充 <code>ambiguous_reason</code> 或别称。<code>next_extract_step</code> 渲染参考词库时会把命中的草稿标记为 <code>"kind": "staging"</code> 一并给模型，并在提示词中禁止重复输出，因此正常流程下不会产生冲突条目。</p>
+        <p><strong>两处都有的词怎么处理</strong>：草稿与已发布条目 <code>src</code> 相同时，以已发布的译名为准，草稿只用于补充 <code>ambiguous_reason</code>、<code>translation_note</code> 或 <code>related</code> 关联角色。<code>next_extract_step</code> 渲染参考词库时会把命中的草稿标记为 <code>"kind": "staging"</code> 一并给模型，并在提示词中禁止重复输出，因此正常流程下不会产生冲突条目。</p>
       </section>
 
 
@@ -231,7 +238,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
               <td><code>term_extraction.md</code></td>
               <td>术语与角色提炼</td>
               <td>必需 <code>{ref_glossary}</code>、<code>{text}</code></td>
-              <td>词条数组：<code>src</code> / <code>tgt</code> / <code>category</code>，可选 <code>related_characters</code>、<code>ambiguous_reason</code></td>
+              <td>词条数组：<code>src</code> / <code>tgt</code> / <code>category</code>，可选 <code>related_characters</code>、<code>ambiguous</code> + <code>ambiguous_reason</code>、<code>translation_note</code></td>
             </tr>
             <tr>
               <td><code>document_profile.md</code></td>
@@ -263,8 +270,8 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
         <p>本地服务默认监听 <code>127.0.0.1:8765</code>（冲突自动递增），前端每 2.5 秒轮询 <code>/api/revision</code> 自动静默刷新。所有多行输入栏默认<strong>自动展开换行、不加内部滑动条</strong>。</p>
         <ol>
           <li><strong>进度管理</strong>：全局 KPI、收件箱目录树浏览（适配万级文件）、提炼/翻译双队列手动初始化、命中报告弹窗与「打开文件夹」、任务逐块矩阵。</li>
-          <li><strong>提炼审定</strong>：三栏卡片审校、自动抓语境展开、批量批准/忽略、角色别称归并、手动导入词库、一键发布版本。</li>
-          <li><strong>翻译词库</strong>：全部/角色/机制/专名筛选、分页检索、别称管理、多义消歧、翻译备注编辑与导出。</li>
+          <li><strong>提炼审定</strong>：三栏卡片审校、自动抓语境展开、单条刷新语境、批量批准/忽略、关联角色归并与被关联筛选、手动导入词库、一键发布版本。</li>
+          <li><strong>翻译词库</strong>：全部/角色/机制/专名筛选、关联角色与被角色关联筛选、只看未审定、分页检索、多义消歧、翻译备注编辑与导出。</li>
           <li><strong>翻译对照</strong>：原文与译文逐句并排、修改即直存与 QA 重算、初始化命中体检单与剧情档案切换、TXT/MD/JSON/HTML 导出。</li>
           <li><strong>流程与提示词</strong>：交互式双线 SVG 泳道图、输出契约、实机注入样本与 <code>rules/</code> 模板校验写回。</li>
           <li><strong>同步与状态</strong>：Git 云端拉取/白名单提交上传/冲突中止恢复，以及本地服务健康状态与核心只读 API 诊断。</li>
