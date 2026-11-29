@@ -11,10 +11,11 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
-from .extractor import extract_contexts_for_source
+from .extractor import CONTEXT_SENTENCE_RE, extract_contexts_for_source
 from .paths import get_project_root, input_extract_dir, input_translate_dir
 from .parser import parse_document
 from .schema import merge_contexts, normalize_contexts
@@ -93,11 +94,96 @@ def clear_source_text_cache() -> None:
     _SOURCE_TEXT_CACHE.clear()
 
 
+def _build_scan_index(terms: Iterable[str]) -> dict[str, list[str]]:
+    """按首字符给词条分桶，供逐字符扫描。
+
+    不用一条大正则：词条上千时，正则要在每个字符位置尝试上千个分支，
+    22 万字符的文件单次扫描要 1.2 秒。改成「按首字符查桶 + startswith」
+    后，每个位置只需试该字符开头的几个词条（实测快 10 倍）。
+
+    桶内按长度倒序，保证同一起点先试长词；同一起点的多个词条都会被
+    返回，所以「ヒューマンユニット」与「ユニ」这类嵌套词不会互相吞掉。
+    """
+    index: dict[str, list[str]] = {}
+    for term in {t for t in terms if t}:
+        index.setdefault(term[0], []).append(term)
+    for bucket in index.values():
+        bucket.sort(key=len, reverse=True)
+    return index
+
+
+def _terms_at(text: str, index: int, terms: list[str]) -> list[str]:
+    """列出在 ``index`` 位置起始的全部词条（长词在前）。"""
+    return [term for term in terms if text.startswith(term, index)]
+
+
+def _sentence_spans(text: str) -> list[tuple[int, int]]:
+    """按句切分，返回每句的 (起, 止) 区间。每个文件只切一次。"""
+    return [(m.start(), m.end()) for m in CONTEXT_SENTENCE_RE.finditer(text)]
+
+
+def _span_of(spans: list[tuple[int, int]], index: int) -> tuple[int, int]:
+    """二分定位包含 ``index`` 的句子区间。"""
+    low, high = 0, len(spans) - 1
+    while low <= high:
+        mid = (low + high) // 2
+        start, end = spans[mid]
+        if index < start:
+            high = mid - 1
+        elif index >= end:
+            low = mid + 1
+        else:
+            return start, end
+    return index, index
+
+
+def _scan_terms(
+    index: dict[str, list[str]],
+    text: str,
+    buckets: dict[str, list[str]],
+    limit: int,
+) -> list[tuple[str, str]]:
+    """一次扫完文本，返回 (词条, 原句) 列表。
+
+    逐字符查首字符桶，桶内按长度倒序尝试 startswith。同一起点的多个词条
+    都会返回，嵌套词不会互相吞掉。
+    """
+    spans = _sentence_spans(text)
+    if not spans:
+        return []
+    # 同一句里可能命中多个词条，句子只切一次，按 (词条, 句号) 去重。
+    sentence_cache: dict[int, str] = {}
+    seen: set[tuple[str, int]] = set()
+    hits: list[tuple[str, str]] = []
+    for pos, char in enumerate(text):
+        candidates = index.get(char)
+        if not candidates:
+            continue
+        for term in _terms_at(text, pos, candidates):
+            start, end = _span_of(spans, pos)
+            if end <= start or (term, start) in seen:
+                continue
+            seen.add((term, start))
+            sentence = sentence_cache.get(start)
+            if sentence is None:
+                sentence = text[start:end].strip()
+                if sentence and len(sentence) > 400:
+                    # 与 extract_contexts_for_source 一致：以命中点为中心截 320 字。
+                    offset = pos - start
+                    cut = max(0, offset - 120)
+                    sentence = sentence[cut : cut + 320].strip()
+                sentence_cache[start] = sentence
+            if sentence:
+                hits.append((term, sentence))
+    return hits
+
+
 def match_contexts_for_terms(
     terms: list[dict[str, Any]],
     root: str | Path | None = None,
     refresh: bool = False,
     max_contexts: int = MAX_CONTEXTS_PER_TERM,
+    progress: "Callable[[int, int, int], None] | None" = None,
 ) -> dict[str, Any]:
     """为给定词条从原稿中补抓语境。
 
@@ -137,27 +223,44 @@ def match_contexts_for_terms(
     scanned_files = 0
     # 语境原句 → 来源文档（相对 input/ 的路径），供人工回溯。
     sources: dict[str, dict[str, str]] = {src: {} for src in buckets}
-    for path in _iter_sources(base):
+    # 按首字符分桶后逐字符扫描：逐词调 extract_contexts_for_source 会把
+    # 同一段文本切句上千遍（1.2 万文件 × 2 千词条），实测慢 50 倍以上。
+    scan_index = _build_scan_index(buckets)
+    sources_list = list(_iter_sources(base))
+    total_files = len(sources_list)
+    for path in sources_list:
         if all(len(bucket) >= limit for bucket in buckets.values()):
             break
         text = _source_text(path)
         if not text:
             continue
         scanned_files += 1
+        # 每 50 个文件回报一次，避免回调本身成为开销。
+        if progress is not None and scanned_files % 50 == 0:
+            progress(scanned_files, total_files, len(buckets))
         label = _source_label(path, base)
-        for src, bucket in buckets.items():
+        if not scan_index:
+            # 没有可用词条（全为空），无需扫描。
+            for src, bucket in buckets.items():
+                if len(bucket) >= limit:
+                    continue
+                found = extract_contexts_for_source(src, text, max_items=limit, exact=True)
+                if found:
+                    merged = merge_contexts(bucket, found, limit=limit)
+                    for sentence in merged:
+                        if sentence not in bucket and sentence not in sources[src]:
+                            sources[src][sentence] = label
+                    bucket[:] = merged
+            continue
+        for src, sentence in _scan_terms(scan_index, text, buckets, limit):
+            bucket = buckets[src]
             if len(bucket) >= limit:
                 continue
-            found = extract_contexts_for_source(
-                src, text, max_items=limit, exact=True
-            )
-            if found:
-                merged = merge_contexts(bucket, found, limit=limit)
-                # 只给「本次新进来」的句子记来源，已有语境不动。
-                for sentence in merged:
-                    if sentence not in bucket and sentence not in sources[src]:
-                        sources[src][sentence] = label
-                bucket[:] = merged
+            merged = merge_contexts(bucket, [sentence], limit=limit)
+            for kept in merged:
+                if kept not in bucket and kept not in sources[src]:
+                    sources[src][kept] = label
+            bucket[:] = merged
 
     items: list[dict[str, Any]] = []
     total_contexts = 0

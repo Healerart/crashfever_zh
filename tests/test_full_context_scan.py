@@ -157,3 +157,52 @@ def test_source_text_cache_reuses_parse(tmp_path: Path) -> None:
 
     assert first == second
     assert calls["n"] == 1
+
+
+def test_scan_index_matches_nested_terms(tmp_path: Path) -> None:
+    """嵌套词条要同时命中，长词不能吞掉同起点的短词。"""
+    from cf_translate import contexts
+
+    index = contexts._build_scan_index(["ユニット", "ユニ", "ヒューマン"])
+    buckets = {"ユニット": [], "ユニ": [], "ヒューマン": []}
+    hits = contexts._scan_terms(index, "種族ヒューマンユニット", buckets, 10)
+    assert [term for term, _ in hits] == ["ヒューマン", "ユニット", "ユニ"]
+
+
+def test_scan_index_buckets_by_first_char() -> None:
+    """按首字符分桶，桶内长词在前。"""
+    from cf_translate import contexts
+
+    index = contexts._build_scan_index(["ユニ", "ユニット", "ヒューマン"])
+    assert index["ユ"] == ["ユニット", "ユニ"]
+    assert index["ヒ"] == ["ヒューマン"]
+
+
+def test_scan_result_equals_per_term_scan(tmp_path: Path) -> None:
+    """字符索引扫描与逐词扫描结果必须完全一致。"""
+    from cf_translate import contexts
+    from cf_translate.extractor import extract_contexts_for_source
+
+    root = tmp_path / "p"
+    _seed_project(
+        root,
+        dirs=[("06_剧情故事", "インサイトで攻撃。ヒューマンユニットに効果大。")],
+        entries=[("インサイト", "洞察"), ("ユニ", "尤尼"), ("ヒューマン", "人类")],
+    )
+    text = "インサイトで攻撃。ヒューマンユニットに効果大。"
+    terms = ["インサイト", "ユニ", "ヒューマン"]
+
+    expected: dict[str, set[str]] = {}
+    for term in terms:
+        found = extract_contexts_for_source(term, text, max_items=10, exact=True)
+        if found:
+            expected[term] = set(found)
+
+    buckets = {t: [] for t in terms}
+    index = contexts._build_scan_index(buckets)
+    for term, sentence in contexts._scan_terms(index, text, buckets, 10):
+        if sentence not in buckets[term] and len(buckets[term]) < 10:
+            buckets[term].append(sentence)
+
+    actual = {k: set(v) for k, v in buckets.items() if v}
+    assert actual == expected

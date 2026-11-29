@@ -291,12 +291,12 @@ def render_extraction_prompt(
     template: str | None = None,
     include_staging: bool = True,
 ) -> str:
-    """渲染 ``rules/term_extraction.txt``：显式替换占位符，避开示例双花括号。
+    """渲染 ``rules/term_extraction.md``：显式替换占位符，避开示例双花括号。
 
     ``include_staging`` 为真时，把草稿区里命中当前切块的词条并入参考词库，
     避免同一词在不同文件里被重复提炼。
     """
-    template = template if template is not None else read_rule("term_extraction.txt", root)
+    template = template if template is not None else read_rule("term_extraction.md", root)
     reference = list(ref_glossary or [])
     if include_staging:
         known = {str(row.get("src") or "") for row in reference if isinstance(row, dict)}
@@ -394,7 +394,7 @@ def prepare_extraction_payload(
         "total_files": len(files),
         "truncated": False,
         "chunks": chunks,
-        "prompt": read_rule("term_extraction.txt", base),
+        "prompt": read_rule("term_extraction.md", base),
         "reference_glossary": [
             item
             for item in (reference_for_text("\n".join(chunk["text"] for chunk in chunks), matcher))
