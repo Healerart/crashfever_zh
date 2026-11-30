@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
@@ -292,6 +293,14 @@ def match_contexts_for_terms(
     if vocabulary:
         index_terms.update(str(v) for v in vocabulary if str(v))
     scan_index = _build_scan_index(index_terms)
+    filter_chars = _prefilter_chars(buckets)
+    # 第二层预筛：候选词条拼成一条正则，C 层一次扫完。
+    # 文件里没有任何待补词条 → 一定不会命中（覆盖判断只会减少命中，不会新增）。
+    filter_re = (
+        re.compile("|".join(re.escape(src) for src in sorted(buckets, key=len, reverse=True)))
+        if buckets
+        else None
+    )
     sources_list = list(_iter_sources(base))
     total_files = len(sources_list)
     for path in sources_list:
@@ -299,6 +308,12 @@ def match_contexts_for_terms(
             break
         text = _source_text(path)
         if not text:
+            continue
+        if filter_chars and not any(char in text for char in filter_chars):
+            # 不含任何候选字符：一定不会命中，跳过切句与逐字符扫描。
+            continue
+        if filter_re is not None and not filter_re.search(text):
+            # 字符有、但整词一个都不在：同样不会命中。
             continue
         scanned_files += 1
         # 每 50 个文件回报一次，避免回调本身成为开销。
