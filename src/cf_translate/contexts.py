@@ -14,8 +14,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from .extractor import CONTEXT_SENTENCE_RE, extract_contexts_for_source
-from .paths import get_project_root, input_extract_dir, input_translate_dir
+from .extractor import CONTEXT_SENTENCE_RE, _nfkc, extract_contexts_for_source
+from .paths import get_project_root, input_extract_dir
 from .parser import parse_document
 from .schema import is_standalone_span, merge_contexts, normalize_contexts
 
@@ -29,9 +29,13 @@ MAX_SOURCE_FILES = 0
 
 
 def _iter_sources(root: Path) -> Iterable[Path]:
-    """按固定顺序遍历两份收件箱里的原稿。"""
+    """遍历 ``input/to_extract`` 下的原稿。
+
+    只扫这一份收件箱：``to_translate`` 是同一批原文的另一份拷贝，
+    两边都扫等于全量跑两遍。语境只认原文形态，与翻译任务无关。
+    """
     count = 0
-    for folder in (input_translate_dir(root), input_extract_dir(root)):
+    for folder in (input_extract_dir(root),):
         if not folder.is_dir():
             continue
         for path in sorted(folder.rglob("*")):
@@ -91,6 +95,25 @@ def _source_label(path: Path, root: Path) -> str:
 def clear_source_text_cache() -> None:
     """清空原稿解析缓存（原稿批量更新后调用）。"""
     _SOURCE_TEXT_CACHE.clear()
+
+
+def _prefilter_chars(needles: Iterable[str]) -> set[str]:
+    """候选词条的预筛字符集。
+
+    文件里只要出现这些字符之一才值得做后续扫描（NFKC 归一化、切句、
+    逐字符匹配）；一个都没有的文件直接跳过，省掉最贵的归一化与切句。
+
+    同时收**原形态与折叠形态**的字符：词条写全角、原稿写半角时，
+    半角文件里没有全角字符，只按原形态判断会把命中文件误跳过。
+    """
+    chars: set[str] = set()
+    for needle in needles:
+        raw = str(needle or "").strip()
+        if not raw:
+            continue
+        chars.update(raw)
+        chars.update(_nfkc(raw))
+    return chars
 
 
 def _build_scan_index(terms: Iterable[str]) -> dict[str, list[str]]:
