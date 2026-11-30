@@ -111,7 +111,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 <h2>0.3 输出速查（MCP 对外）</h2>
 <p>下表是 AI 客户端实际收到的顶层输出。内部 Python API 仍保留完整字段，供 UI / 脚本 / 单测使用，两者不要混淆。</p>
 <table><thead><tr><th>工具</th><th>MCP 对外输出</th></tr></thead><tbody>
-<tr><td><code>list_extract_tasks</code></td><td><code>tasks</code>（每项仅 <code>task_id</code>、<code>status</code>、<code>task_name</code>、<code>remaining</code>、<code>percent</code>）、<code>total</code>（全库总数）、<code>matched</code>（过滤后命中数）、<code>completed</code>。<strong>默认列出全部状态</strong>，<code>limit</code> 默认 10。<code>total</code> 是全库条数，<code>matched</code> 是本次搜索命中数；返回条数直接数 <code>tasks</code> 长度，未完成数用 <code>total - completed</code>，这两个可推导值不再单独返回</td></tr>
+<tr><td><code>list_extract_tasks</code></td><td><code>tasks</code>（每项仅 <code>task_id</code>、<code>status</code>、<code>task_name</code>、<code>remaining</code>、<code>percent</code>）、<code>total</code>（全库总数）、<code>matched</code>（过滤后命中数）、<code>completed</code>、<code>has_more</code>、<code>next_cursor</code>。<strong>默认列出全部状态</strong>，<code>limit</code> 默认 10（上限 100）。<strong>分页</strong>：把上一页的 <code>next_cursor</code> 原样传给入参 <code>after</code> 即取下一页，排序按 <code>updated_at</code> 倒序、<code>task_id</code> 兜底，游标定位不受中间任务增删影响；全库 12,022 条按 100/页共 121 页，测试无重复无遗漏</td></tr>
 <tr><td><code>init_extract_task</code></td><td>单文件：<code>{"task_count": 1, "task_id": "ext-..."}</code>；多文件：<code>{"task_count": N, "task_ids": ["ext-A", ...]}</code></td></tr>
 <tr><td><code>next_extract_step</code></td><td>有块：<code>{"task_id": "...", "prompt": "...", "claim_token": "..."}</code>；无块：<code>{"task_id": "...", "status": "completed", "message": "..."}</code> 或 <code>{"task_id": "...", "status": "waiting", "message": "..."}</code>。<strong>三个分支都带 <code>task_id</code></strong>，多任务并发时靠它确认归属</td></tr>
 <tr><td><code>submit_extract_step</code></td><td><code>{"task_id": "...", "status": "in_progress"}</code> 或 <code>{"task_id": "...", "status": "completed"}</code>；有条目被拒时额外带 <code>rejected</code> 与 <code>rejected_items</code></td></tr>
@@ -120,6 +120,9 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 <tr><td><code>next_translate_step</code></td><td>按 <code>phase</code> 返回精简载荷：<code>task_id</code>、<code>phase</code>、<code>prompt</code>；<code>profile</code> 与 <code>translate</code> 均带 <code>group</code>。另有 <code>completed</code> / <code>waiting</code> 状态输出，详见 2.2</td></tr>
 <tr><td><code>submit_translate_step</code></td><td>返回阶段结果并带 <code>phase</code>（<code>profile</code> / <code>translate</code>）；入参**不需要** <code>phase</code>，服务端按任务 <code>status</code> 路由；QA 硬伤为 <code>ok:false</code>、<code>status:"qa_rejected"</code>、<code>task_id</code>、<code>group_id</code>、<code>rejected_count</code>、<code>rejections</code>、<code>hint</code>、<code>progress</code>、<code>phase:"translate"</code></td></tr>
 </tbody></table>
+<pre><code class="language-text">// 分页取第二页
+list_extract_tasks(limit=100)                                  → {"tasks": [...], "has_more": true, "next_cursor": "2026-11-30T04:20:01+08:00|ext-..."}
+list_extract_tasks(limit=100, after="2026-11-30T04:20:01+08:00|ext-...")  → 下一页</code></pre>
 <pre><code class="language-json">// init_extract_task（单文件）
 {"task_count": 1, "task_id": "ext-..."}
 

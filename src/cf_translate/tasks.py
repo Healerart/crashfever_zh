@@ -865,7 +865,12 @@ def list_extract_tasks(root: str | Path | None = None) -> dict[str, Any]:
                     "progress": _extract_progress(task),
                 }
             )
-    tasks.sort(key=lambda row: str(row.get("updated_at") or ""), reverse=True)
+    # updated_at 相同的任务（同一批提交）用 task_id 兜底，保证列表顺序稳定，
+    # 游标分页不会因为同秒任务而错位。
+    tasks.sort(
+        key=lambda row: (str(row.get("updated_at") or ""), str(row.get("task_id") or "")),
+        reverse=True,
+    )
     return {"tasks": tasks, "count": len(tasks)}
 
 
@@ -1695,7 +1700,12 @@ def list_translate_tasks(root: str | Path | None = None) -> dict[str, Any]:
                     "progress": _translate_progress(task),
                 }
             )
-    tasks.sort(key=lambda row: str(row.get("updated_at") or ""), reverse=True)
+    # updated_at 相同的任务（同一批提交）用 task_id 兜底，保证列表顺序稳定，
+    # 游标分页不会因为同秒任务而错位。
+    tasks.sort(
+        key=lambda row: (str(row.get("updated_at") or ""), str(row.get("task_id") or "")),
+        reverse=True,
+    )
     return {"tasks": tasks, "count": len(tasks)}
 
 

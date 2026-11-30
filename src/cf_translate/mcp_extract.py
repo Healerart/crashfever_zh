@@ -94,6 +94,15 @@ TOOL_SPECS: list[dict[str, Any]] = [
                     "default": "",
                     "description": "精确查单个任务，命中即只返回该条。优先级高于 keyword。",
                 },
+                "after": {
+                    "type": "string",
+                    "default": "",
+                    "description": (
+                        "分页游标：原样回传上一次返回的 next_cursor，即可取下一页。"
+                        "留空表示从头开始。排序按 updated_at 倒序，游标定位不受"
+                        "中间条目增删影响。"
+                    ),
+                },
             },
             "additionalProperties": False,
         },
@@ -251,6 +260,7 @@ def list_extract_tasks(
     limit: int = 10,
     keyword: str = "",
     task_id: str = "",
+    after: str = "",
 ) -> dict[str, Any]:
     """列出提炼任务（原始数据）。
 
@@ -394,17 +404,42 @@ def _compact_submit_extract_step(result: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _row_sort_key(row: dict[str, Any]) -> tuple[str, str]:
+    return (
+        str(row.get("updated_at") or ""),
+        str(row.get("task_id") or ""),
+    )
+
+
+def _list_cursor(row: dict[str, Any]) -> str:
+    """列表游标：``updated_at|task_id``，与排序键一一对应。"""
+    return f"{row.get('updated_at') or ''}|{row.get('task_id') or ''}"
+
+
+def _parse_list_cursor(value: str) -> tuple[str, str] | None:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    updated, _, task_id = raw.partition("|")
+    return updated, task_id
+
+
 def _compact_list_extract_tasks(
     result: dict[str, Any],
     status: str = "",
     limit: int = 10,
     keyword: str = "",
     task_id: str = "",
+    after: str = "",
 ) -> dict[str, Any]:
     """MCP 对外列表：最多 ``limit`` 条，并给出完成 / 未完成总数。
 
     默认不过滤状态（已完成也要计数），``status`` 只影响列表内容，不影响计数。
     ``task_id`` 精确查单条，``keyword`` 按任务名 / 源文件名模糊搜索。
+
+    ``after`` 是稳定游标（``updated_at|task_id``）：排序按 updated_at 倒序、
+    task_id 兜底，传上一页的 ``next_cursor`` 即取下一页，不会因为中间任务
+    被更新而重复或漏页。不用游标时行为与以前一致。
     """
     rows = [row for row in result.get("tasks") or [] if isinstance(row, dict)]
     completed = sum(1 for row in rows if row.get("status") == "completed")
@@ -431,11 +466,14 @@ def _compact_list_extract_tasks(
         capped = max(1, min(int(limit), 100))
     except (TypeError, ValueError):
         capped = 10
+    cursor = _parse_list_cursor(after)
+    if cursor is not None:
+        picked = [row for row in picked if _row_sort_key(row) < cursor]
     matched = len(picked)
-    picked = picked[:capped]
+    page = picked[:capped]
 
     tasks_out: list[dict[str, Any]] = []
-    for row in picked:
+    for row in page:
         progress = row.get("progress") or {}
         tasks_out.append(
             {
@@ -446,11 +484,14 @@ def _compact_list_extract_tasks(
                 "percent": progress.get("percent", 0),
             }
         )
+    has_more = len(picked) > len(page)
     return {
         "tasks": tasks_out,
         "total": len(rows),
         "matched": matched,
         "completed": completed,
+        "has_more": has_more,
+        "next_cursor": _list_cursor(page[-1]) if page else "",
     }
 
 
@@ -568,11 +609,13 @@ async def _on_call_tool(_ctx: Any, params: Any) -> types.CallToolResult:
     status_filter = ""
     keyword_filter = ""
     task_id_filter = ""
+    cursor = ""
     limit = 10
     if name == "list_extract_tasks":
         status_filter = str(dispatch_args.pop("status", "") or "")
         keyword_filter = str(dispatch_args.pop("keyword", "") or "")
         task_id_filter = str(dispatch_args.pop("task_id", "") or "")
+        cursor = str(dispatch_args.pop("after", "") or "")
         try:
             limit = int(dispatch_args.pop("limit", 10))
         except (TypeError, ValueError):
@@ -604,6 +647,7 @@ async def _on_call_tool(_ctx: Any, params: Any) -> types.CallToolResult:
             limit=limit,
             keyword=keyword_filter,
             task_id=task_id_filter,
+            after=cursor,
         )
     return types.CallToolResult(
         content=[types.TextContent(type="text", text=json.dumps(result, ensure_ascii=False))]
