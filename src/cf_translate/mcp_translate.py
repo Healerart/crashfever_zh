@@ -94,6 +94,15 @@ TOOL_SPECS: list[dict[str, Any]] = [
                     "default": "",
                     "description": "精确查单个任务，命中即只返回该条。优先级高于 keyword。",
                 },
+                "after": {
+                    "type": "string",
+                    "default": "",
+                    "description": (
+                        "分页游标：原样回传上一次返回的 next_cursor 即可取下一页。"
+                        "留空表示从头开始；排序按 updated_at 倒序，游标定位不受"
+                        "中间任务增删影响。"
+                    ),
+                },
             },
             "additionalProperties": False,
         },
@@ -396,6 +405,7 @@ def list_translate_tasks(
     status: str = "",
     keyword: str = "",
     task_id: str = "",
+    after: str = "",
 ) -> dict[str, Any]:
     """列出翻译任务：最多返回 ``limit`` 条，并给出完成 / 未完成总数。
 
@@ -425,19 +435,44 @@ def list_translate_tasks(
             )
         ]
 
+    cursor = _parse_cursor(after)
+    if cursor is not None:
+        picked = [row for row in picked if _row_key(row) < cursor]
     try:
         capped = max(1, min(int(limit), _LIST_LIMIT_MAX))
     except (TypeError, ValueError):
         capped = _LIST_LIMIT_DEFAULT
     matched = len(picked)
-    shown = [_slim_list_row(row) for row in picked[:capped]]
+    page = picked[:capped]
+    shown = [_slim_list_row(row) for row in page]
     # 纯查询不做上游检查：模型拿到列表后不会因此停下来拉取。
     return {
         "tasks": shown,
         "total": len(rows),
         "matched": matched,
         "completed": completed,
+        "has_more": len(picked) > len(page),
+        "next_cursor": _cursor_of(page[-1]) if page else "",
     }
+
+
+def _row_key(row: dict[str, Any]) -> tuple[str, str]:
+    return (
+        str(row.get("updated_at") or ""),
+        str(row.get("task_id") or ""),
+    )
+
+
+def _cursor_of(row: dict[str, Any]) -> str:
+    return f"{row.get('updated_at') or ''}|{row.get('task_id') or ''}"
+
+
+def _parse_cursor(value: str) -> tuple[str, str] | None:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    updated, _, task_id = raw.partition("|")
+    return updated, task_id
 
 
 def init_translate_task(
