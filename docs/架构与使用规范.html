@@ -111,11 +111,12 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 │   │   ├── characters.json     # 角色 canonical + related（关联角色）
 │   │   ├── terms.json          # 机制 / 专名
 │   │   └── manifest.json       # 版本与规模统计
-│   ├── staging/
-│   │   └── batches/            # 自增草稿批次 batch_NNNN_YYYYMMDD_*.json（本地，不入库）
+│   ├── staging/                # 草稿层（本地，不入库）：新增词条 + 历史条目改动
+│   │   ├── batches/            # 自增草稿批次 batch_NNNN_YYYYMMDD_*.json
+│   │   └── release-draft.json  # 发布词库的草稿副本：全量导入，编辑都改这里，发布才回写
 │   ├── tasks/                  # 本地持久化任务状态机 ext-* / tr-*（Git 忽略，一个文件一个 tr-*）
 │   ├── profiles/               # 剧情档案缓存，按源文件内容 SHA256 命名（Git 忽略，可重建）
-│   └── runtime/                # revision.txt、mcp-write.lock、注入样本与翻译工作稿（Git 忽略）
+│   └── runtime/                # revision.txt、mcp-write.lock、任务列表索引、注入样本与翻译工作稿（Git 忽略）
 │       └── translations/       # 未确认的逐句译稿，确认后才导出到 output/
 ├── input/                      # 原稿：完全不跟踪，仅保留 .gitkeep
 │   ├── to_extract/             # 手动放入待提炼原稿/文件夹（Git 忽略）
@@ -137,7 +138,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
               <li><code>角色</code>：存放于 <code>characters.json</code>，字段为 <code>canonical</code> / <code>target</code> / <code>related</code>（关联角色的 canonical 数组）/ <code>translation_note</code> / <code>contexts</code>。简称、爱称、外号、组合一律作为<strong>独立条目</strong>，归属靠 <code>related</code> 表达，不再嵌套 <code>aliases</code>。</li>
               <li><code>related</code> 是双向可见的关系而非从属：条目自身看「关联角色」（<code>related_targets</code>），被别的条目指到时看「被角色关联」（<code>referenced_by</code>）；两边都只在展示层计算，不写回词库、不生成重复行。</li>
               <li><code>机制</code> 与 <code>专名</code>：存放于 <code>terms.json</code>，<code>domain</code> 严格限定二选一。</li>
-              <li><code>ambiguous</code> 与分类正交；非多义词强制保持 <code>ambiguous_reason == ""</code>。</li>
+              <li>多义与分类正交，<strong>不存布尔字段</strong>：<code>ambiguous_reason</code> 里同时出现「条件1」「条件2」即为多义，由 <code>schema.is_ambiguous()</code> 现场推导；单一译名写 <code>translation_note</code>。</li>
             </ul>
           </div>
           <div class="mini">
@@ -151,6 +152,16 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
         <h3>自增草稿批次（<code>data/staging/batches/</code>）</h3>
         <p>新提炼或手动导入到草稿区的词条会自动按编号递增写入 <code>data/staging/batches/batch_0001_YYYYMMDD_&lt;tag&gt;.json</code>，读取草稿时后端自动扫描合并全部批次，批准发布进 <code>data/release/</code> 后自动清理已清空的批次文件。</p>
         <p><strong>草稿批次不入 Git</strong>：<code>data/staging/</code> 整个目录都在忽略名单里，批次文件只在本机流转；需要跨机共享时，先审定并入 <code>data/release/</code> 再同步词库。</p>
+        <h3>历史词条也放在草稿层（<code>data/staging/release-draft.json</code>）</h3>
+        <p>首次进入审定页时，后端把 <code>data/release/</code> 全量导入 <code>data/staging/release-draft.json</code>；之后对历史条目的编辑、删除、改分类、改原文都直接改这份<strong>工作副本</strong>，不再维护「基线 + 增量」两套数据：</p>
+        <ul>
+          <li><strong>单一数据层</strong>：审定页与词库页都从副本读取，编辑结果立刻可见；副本行带 <code>_edit_action</code> / <code>_edit_category_from</code> / <code>_edit_deleted</code> 标记，用来显示「相对发布词库改了什么」。</li>
+          <li><strong>发布才落库</strong>：只有「写入词表 / 发布」时才把副本整体回写 <code>data/release/</code>，随后副本重置，下次按新词库重新导入。</li>
+          <li><strong>外部修改自动合并</strong>：<code>git pull</code> 或脚本改动 <code>data/release/</code> 后，下次读取副本会按行哈希做三方合并——本地没改过的行跟随外部；本地和外部都改过的行保留本地并标 <code>_conflict</code>；外部新增 / 删除同步进副本，本地改分类的条目不会被旧分类复活。</li>
+          <li><strong>翻译仍读发布词库</strong>：<code>Matcher</code> 只加载 <code>data/release/</code>，副本里的改动在发布前不影响翻译。</li>
+          <li><strong>旧 <code>edits.json</code> 自动迁移</strong>：首次导入时把历史改动合并进副本，旧文件归档为 <code>edits.migrated-*.json</code>。</li>
+          <li><strong>不要直接改 <code>data/release/</code></strong>：会绕过审定、无法回滚，也会让副本与词库脱节。</li>
+        </ul>
         <h3>并入词库：可选的「含待审定草稿」</h3>
         <p>「并入词库」默认只搬 <code>status=approved</code> 的草稿。勾选 <strong>含待审定草稿</strong> 后，<code>status=pending</code> 的草稿也会一并写入 <code>data/release/</code>，但在词库里标记为 <code>status="pending"</code>：</p>
         <ul>
@@ -193,8 +204,8 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
             <tr>
               <td>关联角色有待处理的问题</td>
               <td>提炼审定 / 翻译词库</td>
-              <td>🔗 关联角色 / 🔙 被角色关联 / ❓ 无角色档案</td>
-              <td>三个独立开关，可与分类、状态叠加。无角色档案 = <code>related</code> 里的名字在角色库中找不到条目，计数为 0 时整条按钮隐藏</td>
+              <td>🔗 关联角色 / 🔙 被角色关联 / ❓ 无角色档案 / ⚖️ 多义</td>
+              <td>四个独立开关，可与分类、状态叠加。无角色档案 = <code>related</code> 里的名字在角色库中找不到条目，计数为 0 时整条按钮隐藏；多义 = <code>ambiguous_reason</code> 同时含「条件1」「条件2」、需要按语境消歧的条目</td>
             </tr>
           </tbody>
         </table>
@@ -205,7 +216,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
       <section class="card" id="queues">
         <h2>4. 双队列手动初始化与命中报告</h2>
         <p>把原稿文件或整个子目录放入 <code>input/to_extract/</code> 或 <code>input/to_translate/</code> 后，无需等待外部命令行，可直接在「进度管理」页的收件箱目录树中按单文件、多文件或整目录一键初始化进度档案：</p>
-        <p>也可以由支持 MCP 的 AI 客户端直接调用任务工具（两个服务各 4 个、合计 8 个纯状态机工具）：提炼线 <code>list_extract_tasks / init_extract_task → next_extract_step → submit_extract_step</code>；翻译线 <code>list_translate_tasks / init_translate_task → next_translate_step → submit_translate_step</code>，其中 <code>submit_translate_step</code> 按任务当前阶段自动路由整体分析与分组译文；<code>init_translate_task</code> 传入多个文件时为每个文件各建一个独立任务，档案互不共享。管理台初始化与 MCP 初始化共用同一套 <code>task_id</code> 状态机。多个 MCP 子代理各自启动独立进程时，任务 JSON、staging 批次和 revision 的写操作通过 <code>data/runtime/mcp-write.lock</code> 串行化；提炼线 <code>next_extract_step</code> 按 <code>claim_token</code> 抢占式领取（默认 900 秒 TTL，<code>agent_id</code> 仅作可选调试标识），提交时必须回传该 token；翻译线 <code>next_translate_step</code> 同样按 <code>agent_id</code> 做组级领取，<code>profiling</code> 阶段全局串行，无空闲组时返回 <code>waiting</code>，避免多个子代理拿到同一块或错位提交。草稿审定、翻译词库发布、手动导入与 Git 同步只在 Web 管理台完成，不通过 MCP 暴露。</p>
+        <p>也可以由支持 MCP 的 AI 客户端直接调用任务工具（两个服务各 4 个、合计 8 个纯状态机工具）：提炼线 <code>list_extract_tasks / init_extract_task → next_extract_step → submit_extract_step</code>；翻译线 <code>list_translate_tasks / init_translate_task → next_translate_step → submit_translate_step</code>，其中 <code>submit_translate_step</code> 按任务当前阶段自动路由整体分析与分组译文；<code>init_translate_task</code> 传入多个文件时为每个文件各建一个独立任务，档案互不共享。管理台初始化与 MCP 初始化共用同一套 <code>task_id</code> 状态机。多个 MCP 子代理各自启动独立进程时，任务 JSON、staging 批次和 revision 的写操作通过 <code>data/runtime/mcp-write.lock</code> 串行化；提炼线 <code>next_extract_step</code> 自动发放未被领取的切块并返回 <code>claim_token</code>（默认 900 秒 TTL），提交时必须回传；翻译线 <code>next_translate_step</code> 同样自动发放分组，<code>profiling</code> 阶段由同一 token 持有整段，无空闲单位时返回 <code>waiting</code>。草稿审定、翻译词库发布、手动导入与 Git 同步只在 Web 管理台完成，不通过 MCP 暴露。两个列表工具默认只返回未完成且当前可领取的任务（被占任务隐藏，<code>include_claimed=true</code> 可看全量；<code>status="all"</code> 才含已完成），<code>limit</code> 默认 10、上限 100，翻页时把上一页的 <code>next_cursor</code> 原样传给 <code>after</code>，排序按 <code>updated_at</code> 倒序并以 <code>task_id</code> 兜底。</p>
         <p>提炼任务完成时会自动把原稿按原相对目录复制到 <code>input/to_translate/</code>（保留子目录结构；目标已存在则跳过），无需手动搬运即可进入翻译队列。</p>
         <table>
           <thead><tr><th>队列</th><th>入口目录</th><th>命中词库范围</th><th>初始化产物</th></tr></thead>
@@ -238,7 +249,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
               <td><code>term_extraction.md</code></td>
               <td>术语与角色提炼</td>
               <td>必需 <code>{ref_glossary}</code>、<code>{text}</code></td>
-              <td>词条数组：<code>src</code> / <code>tgt</code> / <code>category</code>，可选 <code>related_characters</code>、<code>ambiguous</code> + <code>ambiguous_reason</code>、<code>translation_note</code></td>
+              <td>词条数组：<code>src</code> / <code>tgt</code> / <code>category</code>，可选 <code>related_characters</code>、<code>ambiguous_reason</code>（多译名，须含条件1与条件2）、<code>translation_note</code></td>
             </tr>
             <tr>
               <td><code>document_profile.md</code></td>
@@ -268,10 +279,13 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
       <section class="card" id="ui">
         <h2>6. 六页统一管理台（<code>cf-ui</code>）</h2>
         <p>本地服务默认监听 <code>127.0.0.1:8765</code>（冲突自动递增），前端每 2.5 秒轮询 <code>/api/revision</code> 自动静默刷新。所有多行输入栏默认<strong>自动展开换行、不加内部滑动条</strong>。</p>
+        <p><strong>性能边界</strong>：<code>/api/revision</code> 只对词库、草稿、译文做指纹，任务进度不计入内容哈希（任务写入本身会递增 revision）；任务列表走 <code>data/runtime/tasks-index-*.json</code> 索引，只重新解析新增或改过的任务文件；收件箱统计缓存 20 秒；超过 200 KB 的 JSON 响应自动 gzip。</p>
+        <p><strong>后台任务</strong>：git 拉取/推送、词库导入、任务初始化都只登记任务并立即返回 <code>job_id</code>，前端轮询 <code>/api/jobs/&lt;id&gt;</code> 取结果，写操作在任务线程里取跨进程写锁。进度页任务卡分批渲染（首屏 60 张，滚到底部追加），不截断数据。</p>
+        <p>语境匹配在<strong>后台线程</strong>执行：<code>POST /api/review/match-contexts</code> 只登记任务并立即返回，前端轮询 <code>/api/review/match-contexts/progress</code> 显示「已扫 x / y 文件 · 百分比」；扫描阶段不持跨进程写锁，只在写回语境时短暂加锁，因此匹配期间筛选、保存、导入照常可用。</p>
         <ol>
           <li><strong>进度管理</strong>：全局 KPI、收件箱目录树浏览（适配万级文件）、提炼/翻译双队列手动初始化、命中报告弹窗与「打开文件夹」、任务逐块矩阵。</li>
-          <li><strong>提炼审定</strong>：三栏卡片审校、自动抓语境展开、单条刷新语境、批量批准/忽略、关联角色归并与被关联筛选、手动导入词库、一键发布版本。</li>
-          <li><strong>翻译词库</strong>：全部/角色/机制/专名筛选、关联角色与被角色关联筛选、只看未审定、分页检索、多义消歧、翻译备注编辑与导出。</li>
+          <li><strong>提炼审定</strong>：三栏卡片审校、自动抓语境展开、单条刷新语境、批量批准/忽略、关联角色与被关联/多义筛选、手动导入词库、一键发布版本。</li>
+          <li><strong>翻译词库</strong>：全部/角色/机制/专名筛选、关联角色与被角色关联/多义筛选、只看未审定、分页检索、翻译备注编辑与导出。</li>
           <li><strong>翻译对照</strong>：原文与译文逐句并排、修改即直存与 QA 重算、初始化命中体检单与剧情档案切换、TXT/MD/JSON/HTML 导出。</li>
           <li><strong>流程与提示词</strong>：交互式双线 SVG 泳道图、输出契约、实机注入样本与 <code>rules/</code> 模板校验写回。</li>
           <li><strong>同步与状态</strong>：Git 云端拉取/白名单提交上传/冲突中止恢复，以及本地服务健康状态与核心只读 API 诊断。</li>
@@ -294,8 +308,9 @@ uv sync --extra dev
 # 启动本地 6 页管理台（或直接双击 启动管理台.bat）
 uv run cf-ui
 
-# 运行全量自动化测试（Windows 建议指定项目内临时目录）
-uv run pytest -q --basetemp .pytest_tmp</code></pre>
+# 冒烟验证：两个 MCP 均能导入
+uv run python -c "import mcp, sudachipy; print('deps ok')"</code></pre>
+        <p><strong>测试策略：按需编写，不维护全量测试集。</strong><code>tests/</code> 目前只保留 <code>conftest.py</code>（临时项目根、词库夹具、<code>Matcher</code> 夹具）。改动高风险模块（词库写入与发布、QA 硬伤判定、切词边界、状态机迁移）时，再补单点用例并以 <code>uv run pytest -q tests/test_xxx.py</code> 运行；不要求跑全库回归。</p>
       </section>
     </article>
   </main>
