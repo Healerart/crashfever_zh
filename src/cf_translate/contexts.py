@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import re
+import time
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
@@ -82,6 +83,18 @@ def _source_text(path: Path) -> str:
         _SOURCE_TEXT_CACHE.clear()
     _SOURCE_TEXT_CACHE[key] = (fingerprint, text)
     return text
+
+
+def _raw_source(path: Path) -> str:
+    """原稿原始文本，仅用于跳过前的廉价预筛（不做 JSON 解析）。
+
+    解析上万份 JSON 是扫描的主要成本；先在原文上做字符/整词预筛，
+    确定不命中的文件连 ``parse_document`` 都不必调用。
+    """
+    try:
+        return path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return ""
 
 
 def _source_label(path: Path, root: Path) -> str:
@@ -161,6 +174,16 @@ def _span_of(spans: list[tuple[int, int]], index: int) -> tuple[int, int]:
     return index, index
 
 
+def _combo_members(term: str) -> set[str]:
+    """组合名的成员集合（``A＆B`` / ``A&B`` / ``A×B``）。"""
+    if not any(sep in term for sep in ("＆", "&", "×")):
+        return set()
+    parts = {term}
+    for sep in ("＆", "&", "×"):
+        parts = {piece for part in parts for piece in part.split(sep)}
+    return {part for part in parts if part and part != term}
+
+
 def _scan_terms(
     index: dict[str, list[str]],
     text: str,
@@ -205,6 +228,9 @@ def _scan_terms(
         covered = any(
             other != term and other_begin <= begin and other_stop >= stop
             and (other_stop - other_begin) > length
+            # 组合名里的成员不算被覆盖：阿良々木火憐＆月火 命中时，
+            # 阿良々木火憐 本身仍是独立条目，需要自己的语境。
+            and term not in _combo_members(other)
             for other, other_begin, other_stop in spans_by_len
         )
         if not covered:
@@ -303,45 +329,68 @@ def match_contexts_for_terms(
     )
     sources_list = list(_iter_sources(base))
     total_files = len(sources_list)
-    for path in sources_list:
+    # 进度按「已遍历文件」计数并按时间节流：命中预筛的文件只有几十个，
+    # 若按命中数每 50 个回报一次，单条刷新会长时间停在 0%。
+    last_report = 0.0
+
+    def _tick(visited: int, force: bool = False) -> None:
+        nonlocal last_report
+        if progress is None:
+            return
+        now = time.monotonic()
+        if force or now - last_report >= 0.4:
+            last_report = now
+            progress(visited, total_files, len(buckets))
+
+    _tick(0, force=True)
+    for visited, path in enumerate(sources_list, 1):
         if all(len(bucket) >= limit for bucket in buckets.values()):
             break
-        text = _source_text(path)
-        if not text:
-            continue
-        if filter_chars and not any(char in text for char in filter_chars):
-            # 不含任何候选字符：一定不会命中，跳过切句与逐字符扫描。
-            continue
-        if filter_re is not None and not filter_re.search(text):
-            # 字符有、但整词一个都不在：同样不会命中。
-            continue
-        scanned_files += 1
-        # 每 50 个文件回报一次，避免回调本身成为开销。
-        if progress is not None and scanned_files % 50 == 0:
-            progress(scanned_files, total_files, len(buckets))
-        label = _source_label(path, base)
-        if not scan_index:
-            # 没有可用词条（全为空），无需扫描。
-            for src, bucket in buckets.items():
+        try:
+            raw = _raw_source(path)
+            # JSON 里若出现 \uXXXX 转义，原文看不到假名，预筛会误跳过：
+            # 这类文件退回解析后的文本再判断。
+            if raw and "\\u" not in raw:
+                if filter_chars and not any(char in raw for char in filter_chars):
+                    # 不含任何候选字符：一定不会命中，跳过解析。
+                    continue
+                if filter_re is not None and not filter_re.search(raw):
+                    # 字符有、但整词一个都不在：同样不会命中。
+                    continue
+            text = _source_text(path)
+            if not text:
+                continue
+            if filter_chars and not any(char in text for char in filter_chars):
+                continue
+            if filter_re is not None and not filter_re.search(text):
+                continue
+            scanned_files += 1
+            label = _source_label(path, base)
+            if not scan_index:
+                # 没有可用词条（全为空），无需扫描。
+                for src, bucket in buckets.items():
+                    if len(bucket) >= limit:
+                        continue
+                    found = extract_contexts_for_source(src, text, max_items=limit, exact=True)
+                    if found:
+                        merged = merge_contexts(bucket, found, limit=limit)
+                        for sentence in merged:
+                            if sentence not in bucket and sentence not in sources[src]:
+                                sources[src][sentence] = label
+                        bucket[:] = merged
+                continue
+            for src, sentence in _scan_terms(scan_index, text, buckets, limit):
+                bucket = buckets[src]
                 if len(bucket) >= limit:
                     continue
-                found = extract_contexts_for_source(src, text, max_items=limit, exact=True)
-                if found:
-                    merged = merge_contexts(bucket, found, limit=limit)
-                    for sentence in merged:
-                        if sentence not in bucket and sentence not in sources[src]:
-                            sources[src][sentence] = label
-                    bucket[:] = merged
-            continue
-        for src, sentence in _scan_terms(scan_index, text, buckets, limit):
-            bucket = buckets[src]
-            if len(bucket) >= limit:
-                continue
-            merged = merge_contexts(bucket, [sentence], limit=limit)
-            for kept in merged:
-                if kept not in bucket and kept not in sources[src]:
-                    sources[src][kept] = label
-            bucket[:] = merged
+                merged = merge_contexts(bucket, [sentence], limit=limit)
+                for kept in merged:
+                    if kept not in bucket and kept not in sources[src]:
+                        sources[src][kept] = label
+                bucket[:] = merged
+        finally:
+            _tick(visited)
+    _tick(len(sources_list), force=True)
 
     items: list[dict[str, Any]] = []
     total_contexts = 0

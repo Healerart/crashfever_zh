@@ -105,6 +105,15 @@ TOOL_SPECS: list[dict[str, Any]] = [
                         "中间任务增删影响。"
                     ),
                 },
+                "include_claimed": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": (
+                        "默认隐藏**当前阶段已无空闲分块/分组**的任务：档案阶段只要被"
+                        "领取就隐藏，翻译阶段要等剩余分组全部被领取才隐藏。传 true "
+                        "可看全量；用 task_id 精确查询时不受此开关影响。"
+                    ),
+                },
             },
             "additionalProperties": False,
         },
@@ -172,27 +181,19 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "description": (
             "取当前阶段的待办：先返回该文件的整体分析任务（profiling），"
             "全部分析完成后才返回各组待译单元（translating）。"
-            "多代理并发时传不同的 agent_id 避免抢同一组。"
+            "服务端自动调度，无需调用方身份；返回的 claim_token 是提交凭证。"
+            "档案阶段由同一 token 持有整段，续领时原样回传。"
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "task_id": {"type": "string", "description": "目标翻译任务 ID。"},
-                "agent_id": {
+                "claim_token": {
                     "type": "string",
                     "default": "",
                     "description": (
-                        "多代理并发时的身份标识，同一组只有同一 agent 能续领。"
-                        "留空视为 default。"
-                    ),
-                },
-                "claim_ttl_seconds": {
-                    "type": "integer",
-                    "default": 900,
-                    "minimum": 60,
-                    "maximum": 86400,
-                    "description": (
-                        "领取有效期（秒）。超时后其他代理可重新领取。默认 15 分钟。"
+                        "续领凭证。首次领取留空；档案阶段继续领取下一块、或翻译阶段"
+                        "继续处理已领到的那一组时，回传上次返回的 claim_token。"
                     ),
                 },
             },
@@ -233,13 +234,19 @@ TOOL_SPECS: list[dict[str, Any]] = [
                         "跳过 QA 硬伤校验强制接收。仅在确认译文正确、但被规则误判时使用。"
                     ),
                 },
+                "claim_token": {
+                    "type": "string",
+                    "description": (
+                        "next_translate_step 返回的领取凭证，必填；用于定位并核对本次提交的分块/分组。"
+                    ),
+                },
                 "raw_response": {
                     "type": "string",
                     "default": "",
                     "description": "模型原始输出，仅用于存档排查，不参与解析。",
                 },
             },
-            "required": ["task_id"],
+            "required": ["task_id", "claim_token"],
             "additionalProperties": False,
         },
     },
@@ -270,7 +277,7 @@ _INIT_DROP = {
 
 # next_*_step 只回 task_id + phase + prompt（+ group 标识）：原文、术语、
 # 档案、输出契约、unit_id 全在 prompt 里。group 只留标识，供多代理核对分工。
-_STEP_KEEP = {"task_id", "phase", "prompt"}
+_STEP_KEEP = {"task_id", "phase", "prompt", "claim_token", "claim_expires_at"}
 # 没有可领取的活时不会有 prompt，此时状态本身才是唯一信息。
 _STEP_STATUS_KEEP = {"task_id", "status", "phase", "retry_after", "message"}
 
@@ -401,6 +408,22 @@ def _slim_list_row(row: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _translate_task_occupied(row: dict[str, Any]) -> bool:
+    """任务当前阶段是否已无可发放单位。
+
+    档案阶段严格串行：只要有一个分析块被领取，整条任务就不再发放；
+    翻译阶段按组并行：剩余分组全部被领取才算占满。
+    """
+    progress = row.get("progress") or {}
+    remaining = int(progress.get("remaining_steps") or 0)
+    claimed = int(progress.get("claimed_steps") or 0)
+    if remaining <= 0:
+        return False
+    if str(row.get("status") or "") == "profiling":
+        return claimed >= 1
+    return claimed >= remaining
+
+
 def list_translate_tasks(
     root: str | None = None,
     limit: int = _LIST_LIMIT_DEFAULT,
@@ -408,6 +431,7 @@ def list_translate_tasks(
     keyword: str = "",
     task_id: str = "",
     after: str = "",
+    include_claimed: bool = False,
 ) -> dict[str, Any]:
     """列出翻译任务：最多返回 ``limit`` 条，并给出完成 / 未完成总数。
 
@@ -443,6 +467,13 @@ def list_translate_tasks(
             )
         ]
 
+    exact_query = bool(str(task_id or "").strip())
+    occupied_count = sum(1 for row in picked if _translate_task_occupied(row))
+    matched_total = len(picked)
+    if not include_claimed and not exact_query:
+        picked = [row for row in picked if not _translate_task_occupied(row)]
+    available = matched_total - occupied_count
+
     cursor = _parse_cursor(after)
     if cursor is not None:
         picked = [row for row in picked if _row_key(row) < cursor]
@@ -450,7 +481,7 @@ def list_translate_tasks(
         capped = max(1, min(int(limit), _LIST_LIMIT_MAX))
     except (TypeError, ValueError):
         capped = _LIST_LIMIT_DEFAULT
-    matched = len(picked)
+    matched = matched_total
     page = picked[:capped]
     shown = [_slim_list_row(row) for row in page]
     # 纯查询不做上游检查：模型拿到列表后不会因此停下来拉取。
@@ -458,6 +489,8 @@ def list_translate_tasks(
         "tasks": shown,
         "total": len(rows),
         "matched": matched,
+        "available": available,
+        "occupied": occupied_count,
         "completed": completed,
         "has_more": len(picked) > len(page),
         "next_cursor": _cursor_of(page[-1]) if page else "",
@@ -509,17 +542,11 @@ def init_translate_task(
 def next_translate_step(
     task_id: str,
     root: str | None = None,
-    agent_id: str = "",
-    claim_ttl_seconds: int = 900,
+    claim_token: str = "",
 ) -> dict[str, Any]:
     return _with_upstream_note(
         _slim_step(
-            tasks.next_translate_step(
-                task_id,
-                root,
-                agent_id=agent_id,
-                claim_ttl_seconds=claim_ttl_seconds,
-            )
+            tasks.next_translate_step(task_id, root, claim_token=claim_token)
         ),
         root,
     )
@@ -533,6 +560,7 @@ def submit_translate_step(
     force: bool = False,
     raw_response: str = "",
     root: str | None = None,
+    claim_token: str = "",
 ) -> dict[str, Any]:
     """两阶段统一提交：按任务当前 status 严格路由到 profile / translate。
 
@@ -560,7 +588,11 @@ def submit_translate_step(
                 "（story_theme / narrative_focus / characters / relations）"
             )
         result = tasks.submit_profile_step(
-            task_id, profile, raw_response=raw_response, root=root
+            task_id,
+            profile,
+            raw_response=raw_response,
+            root=root,
+            claim_token=claim_token,
         )
         # 结果已提交，此时才告知词库过期已经来不及。
         return _slim_submit({**result, "phase": "profile"})
@@ -581,7 +613,12 @@ def submit_translate_step(
                 "请改传 units（每项含 unit_id 与 translation）"
             )
         result = tasks.submit_translate_step(
-            task_id, units, force=force, raw_response=raw_response, root=root
+            task_id,
+            units,
+            force=force,
+            raw_response=raw_response,
+            root=root,
+            claim_token=claim_token,
         )
         return _slim_submit({**result, "phase": "translate"})
 
@@ -691,7 +728,7 @@ CrashFever 正文翻译状态机，四个工具串成一条主线：
 注意：
 - profiling 阶段必须传 profile（story_theme / narrative_focus / characters / relations）；
   translating 阶段必须传 units（每项含 unit_id 与 translation）。传错字段会直接报错。
-- 多代理并发时传不同的 agent_id，避免抢同一组。
+- 归属只认 claim_token：next 返回它，submit 必须原样回传；不要依赖调用方身份。
 - QA 硬伤只有确认规则误判时才用 force 跳过。
 """
 

@@ -16,6 +16,7 @@ from .parser import protect_text
 
 _PLACEHOLDER_RE = re.compile(
     r"\{\{[^{}\n]+\}\}|\{[^{}\n]+\}|%\([^)]+\)[sdifr]|%\d+\$[sdifr]|%[sdifr]"
+    r"|\[player_[a-z_]+\]"
 )
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?%?")
 _SIZE_RE = re.compile(r"[（(](特大|超大|大|中|小)[）)]")

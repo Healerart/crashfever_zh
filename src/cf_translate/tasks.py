@@ -38,6 +38,7 @@ from .paths import (
     input_translate_dir,
     staging_batches_dir,
     tasks_dir,
+    runtime_dir,
     translations_dir,
     working_translations_dir,
 )
@@ -58,6 +59,140 @@ from .style import get_style_guide
 
 _TASK_LOCK = threading.RLock()
 TASK_KINDS = ("extract", "translate")
+
+# 任务列表索引：data/tasks 下上万份 JSON，每次列表调用全量解析要 20 秒。
+# 按 (mtime_ns, size) 缓存行数据，只重新解析新增/改过的任务文件。
+_TASK_INDEX_VERSION = 2
+_TASK_INDEX_LOCK = threading.Lock()
+
+
+def _task_index_path(base: Path, key: str) -> Path:
+    folder = runtime_dir(base)
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / f"tasks-index-{key.strip('-')}.json"
+
+
+def _load_task_index(base: Path, key: str) -> dict[str, dict[str, Any]]:
+    try:
+        payload = json.loads(_task_index_path(base, key).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(payload, dict) or payload.get("version") != _TASK_INDEX_VERSION:
+        return {}
+    entries = payload.get("entries")
+    return entries if isinstance(entries, dict) else {}
+
+
+def _save_task_index(
+    base: Path, key: str, entries: dict[str, dict[str, Any]]
+) -> None:
+    path = _task_index_path(base, key)
+    tmp = path.with_name(f".tasks-index-{key.strip('-')}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(
+            json.dumps(
+                {"version": _TASK_INDEX_VERSION, "entries": entries},
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        os.replace(tmp, path)
+    except OSError:
+        # 索引只是缓存；写失败不影响列表正确性，下次调用会重建。
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+
+
+def _cached_task_rows(
+    base: Path,
+    directory: Path,
+    prefix: str,
+    build_row: Any,
+) -> list[dict[str, Any]]:
+    """按文件指纹缓存任务列表行，只解析新增或内容变化的任务 JSON。"""
+    if not directory.is_dir():
+        return []
+    with _TASK_INDEX_LOCK:
+        old = _load_task_index(base, prefix)
+        entries: dict[str, dict[str, Any]] = {}
+        changed = False
+        with os.scandir(directory) as scan:
+            for item in scan:
+                name = item.name
+                if not name.startswith(prefix) or not name.endswith(".json"):
+                    continue
+                try:
+                    stat = item.stat()
+                except OSError:
+                    continue
+                stamp = [stat.st_mtime_ns, stat.st_size]
+                hit = old.get(name)
+                if (
+                    isinstance(hit, dict)
+                    and hit.get("stamp") == stamp
+                    and isinstance(hit.get("row"), dict)
+                ):
+                    entries[name] = hit
+                    continue
+                try:
+                    task = json.loads(
+                        Path(item.path).read_text(encoding="utf-8")
+                    )
+                except (OSError, json.JSONDecodeError):
+                    continue
+                if not isinstance(task, dict):
+                    continue
+                entries[name] = {"stamp": stamp, "row": build_row(task)}
+                changed = True
+        if set(old) != set(entries):
+            changed = True
+        if changed:
+            _save_task_index(base, prefix, entries)
+        return [entry["row"] for entry in entries.values()]
+
+
+def _extract_task_row(task: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "task_id": task.get("task_id"),
+        "kind": "extract",
+        "status": task.get("status"),
+        "created_at": task.get("created_at"),
+        "updated_at": task.get("updated_at"),
+        "task_name": task.get("task_name")
+        or task.get("document_name")
+        or "",
+        "source_files": task.get("source_files") or [],
+        "report_files": _json_report_files(task),
+        "match_summary": task.get("match_summary") or {},
+        "total_chunks": len(task.get("chunks") or []),
+        "candidate_total": task.get("candidate_total", 0),
+        "translate_copy": task.get("translate_copy") or {},
+        "progress": _extract_progress(task),
+    }
+
+
+def _translate_task_row(task: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "task_id": task.get("task_id"),
+        "kind": "translate",
+        "status": task.get("status"),
+        "created_at": task.get("created_at"),
+        "updated_at": task.get("updated_at"),
+        "source_files": task.get("source_files") or [],
+        "document_name": task.get("document_name"),
+        "report_files": _json_report_files(task),
+        "approved_unique": int(
+            (task.get("match_summary") or {}).get("approved_unique", 0)
+        ),
+        "approved_hits": int(
+            (task.get("match_summary") or {}).get("approved_hits", 0)
+        ),
+        "group_count": len(task.get("groups") or []),
+        "unit_count": len(task.get("units") or []),
+        "progress": _translate_progress(task),
+    }
 TRANSLATE_PHASES = ("profiling", "translating", "completed")
 
 
@@ -624,6 +759,7 @@ def _extract_progress(task: dict[str, Any]) -> dict[str, Any]:
 
 _CLAIM_MIN_TTL = 30
 _CLAIM_MAX_TTL = 24 * 3600
+_CLAIM_DEFAULT_TTL = 900
 
 
 def _claim_expiry(value: str) -> datetime | None:
@@ -646,9 +782,9 @@ def _claim_is_active(chunk: dict[str, Any], at: datetime | None = None) -> bool:
 
 
 def _claim_public(chunk: dict[str, Any]) -> dict[str, Any]:
+    # 凭证只走 MCP 的 next→submit 链路，不在管理台/任务详情里回显。
     return {
-        "claim_token": chunk.get("claim_token") or "",
-        "claimed_by": chunk.get("claimed_by") or "",
+        "claimed": _claim_is_active(chunk),
         "claimed_at": chunk.get("claimed_at") or "",
         "claim_expires_at": chunk.get("claim_expires_at") or "",
     }
@@ -708,6 +844,37 @@ def init_extract_task(
     return payload
 
 
+def _extraction_matcher(base: Path) -> Matcher:
+    """提炼参考词：已发布 approved + 草稿层全部待确认条目。
+
+    翻译用的 ``Matcher.load`` 仍只读 approved 发布库；这里单独构建，
+    避免草稿词污染正文翻译约束。
+    """
+    release = store.load_release(base)
+    characters = [
+        dict(item)
+        for item in release["characters"]
+        if clean_text(item.get("status") or "approved") == "approved"
+    ]
+    terms = [
+        dict(item)
+        for item in release["terms"]
+        if clean_text(item.get("status") or "approved") == "approved"
+    ]
+    for item in store.load_staging(base)["candidates"]:
+        entry = dict(item)
+        entry["status"] = "approved"
+        category = clean_text(entry.get("category"))
+        if category == "角色":
+            entry["canonical"] = clean_text(entry.get("src"))
+            characters.append(entry)
+        else:
+            entry["src"] = clean_text(entry.get("src"))
+            entry["domain"] = category or "专名"
+            terms.append(entry)
+    return Matcher(characters=characters, terms=terms)
+
+
 def _init_single_extract_task(
     path: Path,
     *,
@@ -720,7 +887,7 @@ def _init_single_extract_task(
     """单个源文件建一个提炼任务；任务名默认取文件相对路径去扩展名。"""
     relative = _rel_name(path, folder)
     derived_name = clean_text(task_name) or relative.rsplit(".", 1)[0]
-    matcher = Matcher.load(base)
+    matcher = _extraction_matcher(base)
     chunks: list[dict[str, Any]] = []
     for chunk in extract_clean_chunks(path, max_chunk_chars=max_chunk_chars):
         chunk["source_doc"] = relative
@@ -836,35 +1003,9 @@ def get_extract_task(task_id: str, root: str | Path | None = None) -> dict[str, 
 
 def list_extract_tasks(root: str | Path | None = None) -> dict[str, Any]:
     base = get_project_root(root)
-    directory = tasks_dir(base)
-    tasks: list[dict[str, Any]] = []
-    if directory.is_dir():
-        for path in sorted(directory.glob("ext-*.json")):
-            try:
-                task = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                continue
-            if not isinstance(task, dict):
-                continue
-            tasks.append(
-                {
-                    "task_id": task.get("task_id"),
-                    "kind": "extract",
-                    "status": task.get("status"),
-                    "created_at": task.get("created_at"),
-                    "updated_at": task.get("updated_at"),
-                    "task_name": task.get("task_name")
-                    or task.get("document_name")
-                    or "",
-                    "source_files": task.get("source_files") or [],
-                    "report_files": _json_report_files(task),
-                    "match_summary": task.get("match_summary") or {},
-                    "total_chunks": len(task.get("chunks") or []),
-                    "candidate_total": task.get("candidate_total", 0),
-                    "translate_copy": task.get("translate_copy") or {},
-                    "progress": _extract_progress(task),
-                }
-            )
+    tasks = _cached_task_rows(
+        base, tasks_dir(base), "ext-", _extract_task_row
+    )
     # updated_at 相同的任务（同一批提交）用 task_id 兜底，保证列表顺序稳定，
     # 游标分页不会因为同秒任务而错位。
     tasks.sort(
@@ -877,22 +1018,15 @@ def list_extract_tasks(root: str | Path | None = None) -> dict[str, Any]:
 def next_extract_step(
     task_id: str,
     root: str | Path | None = None,
-    agent_id: str = "",
-    claim_ttl_seconds: int = 900,
-    claim_token: str = "",
 ) -> dict[str, Any]:
     """领取下一个待提炼切块。
 
-    多代理并发时每个代理必须传不同的 ``agent_id``；返回的 ``claim_token``
-    要原样传回 ``submit_extract_step``。领取有 TTL，过期后其他代理可重新领取。
+    服务端自动挑一个未被有效领取的切块，返回 ``claim_token`` 作为唯一归属凭证；
+    提交时原样回传即可，不需要任何调用方身份参数。领取有 TTL，过期后该切块
+    重新进入可领取队列。
     """
     base = get_project_root(root)
-    agent = clean_text(agent_id) or "default"
-    try:
-        ttl = int(claim_ttl_seconds)
-    except (TypeError, ValueError):
-        ttl = 900
-    ttl = max(_CLAIM_MIN_TTL, min(_CLAIM_MAX_TTL, ttl))
+    ttl = _CLAIM_DEFAULT_TTL
     with _TASK_LOCK:
         task = _read_task(task_id, base)
         if task.get("kind") != "extract":
@@ -923,59 +1057,32 @@ def next_extract_step(
                 "message": "全部切块已提炼完成。",
             }
         now = datetime.now(timezone.utc)
-        token_text = clean_text(claim_token)
+        start = int(task.get("step_index") or 0)
+        start = min(max(start, 0), len(chunks))
+        order = list(range(start, len(chunks))) + list(range(0, start))
         selected: int | None = None
-        if token_text:
-            for position, chunk in enumerate(chunks):
-                if (
-                    chunk.get("claim_token") == token_text
-                    and chunk.get("status") != "submitted"
-                ):
-                    selected = position
-                    break
-            if selected is None:
-                raise ValueError("领取凭证无效或已过期")
-            claimed_by = clean_text(chunks[selected].get("claimed_by"))
-            if (
-                not _claim_is_active(chunks[selected], now)
-                and claimed_by not in {"", agent}
-            ):
-                raise ValueError("领取凭证已过期")
-        else:
-            start = int(task.get("step_index") or 0)
-            start = min(max(start, 0), len(chunks))
-            order = list(range(start, len(chunks))) + list(range(0, start))
-            for position in order:
-                chunk = chunks[position]
-                if chunk.get("status") == "submitted":
-                    continue
-                if (
-                    _claim_is_active(chunk, now)
-                    and clean_text(chunk.get("claimed_by")) not in {"", agent}
-                ):
-                    continue
-                selected = position
-                break
-            if selected is None:
-                return {
-                    "ok": True,
-                    "task_id": task_id,
-                    "status": "waiting",
-                    "progress": _extract_progress(task),
-                    "message": "当前所有待提炼切块均已被其他代理领取，请稍后重试。",
-                    "retry_after": 5,
-                }
+        for position in order:
+            chunk = chunks[position]
+            if chunk.get("status") == "submitted":
+                continue
+            # 只认「有没有被有效领取」，不关心是谁领的。
+            if _claim_is_active(chunk, now):
+                continue
+            selected = position
+            break
+        if selected is None:
+            return {
+                "ok": True,
+                "task_id": task_id,
+                "status": "waiting",
+                "progress": _extract_progress(task),
+                "message": "当前所有待提炼切块均已被领取，请稍后重试。",
+                "retry_after": 5,
+            }
         chunk = chunks[selected]
-        if (
-            _claim_is_active(chunk, now)
-            and clean_text(chunk.get("claimed_by")) == agent
-        ):
-            token = clean_text(chunk.get("claim_token")) or secrets.token_hex(8)
-        else:
-            token = secrets.token_hex(8)
-            chunk["claimed_at"] = now_iso()
+        token = secrets.token_hex(8)
         chunk["claim_token"] = token
-        chunk["claimed_by"] = agent
+        chunk["claimed_at"] = now_iso()
         chunk["claim_expires_at"] = (
             now + timedelta(seconds=ttl)
         ).isoformat(timespec="seconds")
@@ -1001,8 +1108,6 @@ def next_extract_step(
             "chunk_id": chunk.get("chunk_id"),
             "step_index": selected,
             "source_doc": chunk.get("source_doc"),
-            "agent_id": agent,
-            "claim_token": token,
         },
     )
     return {
@@ -1020,11 +1125,9 @@ def next_extract_step(
         },
         "claim": {
             "token": token,
-            "agent_id": agent,
             "expires_at": chunk.get("claim_expires_at"),
         },
         "claim_token": token,
-        "claimed_by": agent,
         "claim_expires_at": chunk.get("claim_expires_at"),
         "progress": progress,
         "revision": revision,
@@ -1066,24 +1169,21 @@ def submit_extract_step(
             }
         chunks = task.get("chunks") or []
         token_text = clean_text(claim_token)
-        if token_text:
-            index = next(
-                (
-                    position
-                    for position, candidate in enumerate(chunks)
-                    if candidate.get("claim_token") == token_text
-                    and candidate.get("status") != "submitted"
-                ),
-                None,
+        if not token_text:
+            raise ValueError(
+                "缺少 claim_token：请先调用 next_extract_step 领取切块，再回传它返回的凭证"
             )
-            if index is None:
-                raise ValueError("领取凭证无效或已过期")
-        else:
-            index = int(task.get("step_index") or 0)
-            if index >= len(chunks):
-                raise ValueError("任务切块索引越界")
-            if _claim_is_active(chunks[index]):
-                raise ValueError("当前切块已被代理领取，请传入 next_extract_step 返回的 claim_token")
+        index = next(
+            (
+                position
+                for position, candidate in enumerate(chunks)
+                if candidate.get("claim_token") == token_text
+                and candidate.get("status") != "submitted"
+            ),
+            None,
+        )
+        if index is None:
+            raise ValueError("领取凭证无效：切块已提交或已被重新领取，请重新调用 next_extract_step")
         chunk = chunks[index]
         normalized = normalize_extracted_items(
             rows,
@@ -1357,11 +1457,25 @@ def _translate_progress(task: dict[str, Any]) -> dict[str, Any]:
         done += sum(1 for chunk in analysis if chunk.get("profile_done"))
     done += sum(1 for group in groups if group.get("translate_done"))
     units = task.get("units") or []
+    status = task.get("status")
+    remaining = max(total - done, 0)
+    if status == "profiling":
+        # 档案阶段是串行的：只要有一个分析块被领取，整条任务就不再对外发放。
+        claimed = 1 if _task_claim_active(task, "profiling") else 0
+    elif status == "translating":
+        claimed = sum(
+            1 for group in groups if not group.get("translate_done") and _claim_is_active(group)
+        )
+    else:
+        claimed = 0
+    claimed = min(claimed, remaining)
     return {
         "total_steps": total,
         "done_steps": done,
+        "remaining_steps": remaining,
+        "claimed_steps": claimed,
         "percent": _progress_percent(done, total),
-        "phase": task.get("status"),
+        "phase": status,
         "unit_count": len(units),
         "translated_count": sum(1 for unit in units if clean_text(unit.get("translation"))),
         "confirmed_count": sum(1 for unit in units if unit.get("status") == "confirmed"),
@@ -1400,7 +1514,7 @@ def _groups_meta(task: dict[str, Any]) -> list[dict[str, Any]]:
             "status": group.get("status", "pending"),
             "profile_done": bool(group.get("profile_done")),
             "translate_done": bool(group.get("translate_done")),
-            "claimed_by": group.get("claimed_by") or "",
+            "claimed": _claim_is_active(group),
             "claim_expires_at": group.get("claim_expires_at") or "",
         }
         for group in task.get("groups") or []
@@ -1669,37 +1783,9 @@ def get_translate_task(task_id: str, root: str | Path | None = None) -> dict[str
 
 def list_translate_tasks(root: str | Path | None = None) -> dict[str, Any]:
     base = get_project_root(root)
-    directory = tasks_dir(base)
-    tasks: list[dict[str, Any]] = []
-    if directory.is_dir():
-        for path in sorted(directory.glob("tr-*.json")):
-            try:
-                task = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                continue
-            if not isinstance(task, dict):
-                continue
-            tasks.append(
-                {
-                    "task_id": task.get("task_id"),
-                    "kind": "translate",
-                    "status": task.get("status"),
-                    "created_at": task.get("created_at"),
-                    "updated_at": task.get("updated_at"),
-                    "source_files": task.get("source_files") or [],
-                    "document_name": task.get("document_name"),
-                    "report_files": _json_report_files(task),
-                    "approved_unique": int(
-                        (task.get("match_summary") or {}).get("approved_unique", 0)
-                    ),
-                    "approved_hits": int(
-                        (task.get("match_summary") or {}).get("approved_hits", 0)
-                    ),
-                                "group_count": len(task.get("groups") or []),
-                    "unit_count": len(task.get("units") or []),
-                    "progress": _translate_progress(task),
-                }
-            )
+    tasks = _cached_task_rows(
+        base, tasks_dir(base), "tr-", _translate_task_row
+    )
     # updated_at 相同的任务（同一批提交）用 task_id 兜底，保证列表顺序稳定，
     # 游标分页不会因为同秒任务而错位。
     tasks.sort(
@@ -1719,23 +1805,31 @@ def _task_claim_active(
     return _claim_is_active({"claim_expires_at": claim.get("expires_at")}, at)
 
 
-def _claim_task_phase(task: dict[str, Any], phase: str, agent: str, ttl: int) -> None:
+def _claim_task_phase(
+    task: dict[str, Any], phase: str, ttl: int, token: str = ""
+) -> str:
+    """占用整个档案阶段；``token`` 为空时新发一个凭证。"""
     now = datetime.now(timezone.utc)
+    token = clean_text(token) or secrets.token_hex(8)
     task["claim"] = {
         "phase": phase,
-        "agent_id": agent,
+        "token": token,
         "claimed_at": now.isoformat(timespec="seconds"),
         "expires_at": (now + timedelta(seconds=ttl)).isoformat(timespec="seconds"),
     }
+    return token
 
 
-def _claim_group(group: dict[str, Any], agent: str, ttl: int) -> None:
+def _claim_group(group: dict[str, Any], ttl: int, token: str = "") -> str:
+    """占用一个翻译分组；``token`` 为空时新发一个凭证。"""
     now = datetime.now(timezone.utc)
-    group["claimed_by"] = agent
+    token = clean_text(token) or secrets.token_hex(8)
+    group["claim_token"] = token
     group["claimed_at"] = now.isoformat(timespec="seconds")
     group["claim_expires_at"] = (now + timedelta(seconds=ttl)).isoformat(
         timespec="seconds"
     )
+    return token
 
 
 def _translate_waiting(
@@ -1749,17 +1843,17 @@ def _translate_waiting(
         "phase": phase,
         "retry_after": 5,
         "progress": progress,
-        "message": "当前阶段已被其他代理领取，请稍后重试。",
+        "message": "当前阶段已被领取，请稍后重试。",
     }
 
 
 def _claim_translate_step(
-    task_id: str, base: Path, agent: str, ttl: int
+    task_id: str, base: Path, ttl: int, claim_token: str = ""
 ) -> dict[str, Any]:
-    """按任务当前阶段领取：profiling 全局串行，translating 按组分配。
+    """按任务当前阶段领取：档案阶段单持有，翻译阶段按组分配。
 
-    返回 ``{"task": 最新任务, "payload": 直接返回给调用方的结果或 None}``；
-    payload 非空表示无需继续渲染提示词（已完成或需等待）。
+    归属只认 ``claim_token``——续领同一档案阶段或同一组时回传它，
+    不传视为新领取者。返回 ``{"task": 最新任务, "payload": 结果或 None}``。
     """
     with _TASK_LOCK:
         task = _read_task(task_id, base)
@@ -1779,40 +1873,56 @@ def _claim_translate_step(
                 },
             }
         now = datetime.now(timezone.utc)
+        token_text = clean_text(claim_token)
         if status == "profiling":
             claim = task.get("claim") or {}
-            if _task_claim_active(task, status, now) and clean_text(
-                claim.get("agent_id")
-            ) not in {"", agent}:
-                return {
-                    "task": task,
-                    "payload": _translate_waiting(task_id, status, progress),
-                }
-            _claim_task_phase(task, status, agent, ttl)
+            if _task_claim_active(task, status, now):
+                # 档案阶段由同一凭证持有整段；没有凭证或凭证不符一律等待。
+                if not token_text or token_text != clean_text(claim.get("token")):
+                    return {
+                        "task": task,
+                        "payload": _translate_waiting(task_id, status, progress),
+                    }
+                claim["expires_at"] = (
+                    now + timedelta(seconds=ttl)
+                ).isoformat(timespec="seconds")
+                task["claim"] = claim
+                _write_task(task, base)
+                return {"task": task, "payload": None}
+            _claim_task_phase(task, status, ttl)
             _write_task(task, base)
             return {"task": task, "payload": None}
         if status == "translating":
             groups = task.get("groups") or []
-            start = int(task.get("translate_index") or 0)
-            start = min(max(start, 0), len(groups))
-            order = list(range(start, len(groups))) + list(range(0, start))
             selected: int | None = None
-            for position in order:
-                group = groups[position]
-                if group.get("translate_done"):
-                    continue
-                if _claim_is_active(group, now) and clean_text(
-                    group.get("claimed_by")
-                ) not in {"", agent}:
-                    continue
-                selected = position
-                break
-            if selected is None:
-                return {
-                    "task": task,
-                    "payload": _translate_waiting(task_id, status, progress),
-                }
-            _claim_group(groups[selected], agent, ttl)
+            if token_text:
+                for position, group in enumerate(groups):
+                    if (
+                        group.get("claim_token") == token_text
+                        and not group.get("translate_done")
+                    ):
+                        selected = position
+                        break
+                if selected is None:
+                    raise ValueError("领取凭证无效：分组已提交或已被重新领取")
+            else:
+                start = int(task.get("translate_index") or 0)
+                start = min(max(start, 0), len(groups))
+                order = list(range(start, len(groups))) + list(range(0, start))
+                for position in order:
+                    group = groups[position]
+                    if group.get("translate_done"):
+                        continue
+                    if _claim_is_active(group, now):
+                        continue
+                    selected = position
+                    break
+                if selected is None:
+                    return {
+                        "task": task,
+                        "payload": _translate_waiting(task_id, status, progress),
+                    }
+            _claim_group(groups[selected], ttl, token_text)
             task["translate_index"] = selected
             _write_task(task, base)
             return {"task": task, "payload": None}
@@ -1822,25 +1932,20 @@ def _claim_translate_step(
 def next_translate_step(
     task_id: str,
     root: str | Path | None = None,
-    agent_id: str = "",
-    claim_ttl_seconds: int = 900,
+    claim_token: str = "",
 ) -> dict[str, Any]:
-    """取当前阶段任务。
+    """按任务当前阶段领取下一块工作。
 
-    - ``profiling``：全局串行，被其他代理占用时返回 ``waiting``；
-    - ``translating``：按组领取，不同 ``agent_id`` 会拿到不同组；无空闲组时返回 ``waiting``；
-    - 单代理省略 ``agent_id`` 即可，行为与历史版本一致。
+    - ``profiling``：整段档案由同一 ``claim_token`` 持有；被占时返回 ``waiting``，
+      持有人在每次调用时回传该 token 续领并续期；
+    - ``translating``：按组领取，组被有效领取时跳过；回传组 token 可续领同一组；
+    - 服务端自动调度，不需要任何调用方身份参数。
     """
     base = get_project_root(root)
-    agent = clean_text(agent_id) or "default"
-    try:
-        ttl = int(claim_ttl_seconds)
-    except (TypeError, ValueError):
-        ttl = 900
-    ttl = max(_CLAIM_MIN_TTL, min(_CLAIM_MAX_TTL, ttl))
+    ttl = _CLAIM_DEFAULT_TTL
     task: dict[str, Any] = {}
     for _ in range(3):
-        outcome = _claim_translate_step(task_id, base, agent, ttl)
+        outcome = _claim_translate_step(task_id, base, ttl, claim_token)
         task = outcome["task"]
         if outcome["payload"] is not None:
             return outcome["payload"]
@@ -1895,6 +2000,8 @@ def next_translate_step(
             },
             "profile_index": index,
             "document_profile": task.get("document_profile") or _profile_defaults(),
+            "claim_token": (task.get("claim") or {}).get("token", ""),
+            "claim_expires_at": (task.get("claim") or {}).get("expires_at", ""),
             "progress": progress,
             "prompt_key": "document_profile",
             "rules_path": "rules/document_profile.md",
@@ -1974,6 +2081,8 @@ def next_translate_step(
                 "unit_count": group.get("unit_count"),
             },
             "translate_index": index,
+            "claim_token": group.get("claim_token", ""),
+            "claim_expires_at": group.get("claim_expires_at", ""),
             "units": [
                 {
                     "unit_id": unit.get("unit_id"),
@@ -2016,6 +2125,7 @@ def submit_profile_step(
     profile: Any,
     raw_response: str = "",
     root: str | Path | None = None,
+    claim_token: str = "",
 ) -> dict[str, Any]:
     """增量合并单个剧情组的 document_profile，并推进到下一组/翻译阶段。"""
     base = get_project_root(root)
@@ -2030,6 +2140,13 @@ def submit_profile_step(
             raise ValueError(f"不是翻译任务：{task_id}")
         if task.get("status") != "profiling":
             raise ValueError(f"当前状态 {task.get('status')} 不接受 profile 提交")
+        claim = task.get("claim") or {}
+        if not clean_text(claim_token) or clean_text(claim_token) != clean_text(
+            claim.get("token")
+        ):
+            raise ValueError(
+                "领取凭证无效：请先调用 next_translate_step 领取档案块，再回传它返回的 claim_token"
+            )
         chunks = task.get("analysis_chunks") or task.get("groups") or []
         index = int(task.get("profile_index") or 0)
         if index < 0 or index >= len(chunks):
@@ -2056,7 +2173,8 @@ def submit_profile_step(
         group["status"] = "profile_submitted"
         group["profile_raw_chars"] = len(str(raw_response or ""))
         _clear_claim(group)
-        task["claim"] = {}
+        # 档案阶段串行：任务级占用保留到阶段结束或 TTL 到期，
+        # 不随单块提交释放，避免同一篇档案被多个代理交替接管。
         next_index = next(
             (
                 position
@@ -2078,6 +2196,8 @@ def submit_profile_step(
             task["status"] = "translating"
             task["profile_index"] = len(chunks)
             task["translate_index"] = 0
+            # 档案阶段结束：释放任务级占用，翻译阶段改用分组领取。
+            task["claim"] = {}
         else:
             task["profile_index"] = next_index
         # 每完成一块就落一次缓存，中断后重跑能接着已有档案。
@@ -2153,6 +2273,7 @@ def submit_translate_step(
     force: bool = False,
     raw_response: str = "",
     root: str | Path | None = None,
+    claim_token: str = "",
 ) -> dict[str, Any]:
     """提交当前组译文：即时确定性 QA，硬伤默认退回不推进。"""
     base = get_project_root(root)
@@ -2190,10 +2311,23 @@ def submit_translate_step(
         unknown = sorted(set(translation_by_id) - known_ids)
         if unknown:
             raise ValueError(f"提交了不存在的 unit_id：{'、'.join(unknown[:5])}")
-        # 多代理并发时，按提交的 unit_id 定位自己的组；找不到才回落到游标。
-        index = _group_for_units(task, set(translation_by_id))
+        token_text = clean_text(claim_token)
+        if not token_text:
+            raise ValueError(
+                "缺少 claim_token：请先调用 next_translate_step 领取翻译分组，再回传它返回的凭证"
+            )
+        # 归属只认 token：它直接指向被领取的那一组，不再依赖 unit_id 反查。
+        index = next(
+            (
+                position
+                for position, candidate in enumerate(groups)
+                if candidate.get("claim_token") == token_text
+                and not candidate.get("translate_done")
+            ),
+            None,
+        )
         if index is None:
-            index = int(task.get("translate_index") or 0)
+            raise ValueError("领取凭证无效：分组已提交或已被重新领取，请重新调用 next_translate_step")
         if index < 0 or index >= len(groups):
             raise ValueError("翻译分组索引越界")
         group = groups[index]

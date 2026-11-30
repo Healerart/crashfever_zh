@@ -9,18 +9,20 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import tempfile
 import threading
+import time
 import unicodedata
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from .matcher import Matcher
+from .matcher import Matcher, normalize_term_key
 from .parser import parse_document, rebuild_json, rebuild_text, restore_protected
 from .paths import (
     get_project_root,
@@ -45,12 +47,14 @@ from .schema import (
     clean_text,
     empty_manifest,
     empty_staging,
+    is_ambiguous,
     merge_contexts,
     now_iso,
     normalize_candidate,
     normalize_character,
     normalize_context_sources,
     normalize_contexts,
+    normalize_target_dots,
     normalize_term,
     normalize_unit,
     summarize_units,
@@ -215,10 +219,8 @@ def release_summary(root: str | Path | None = None) -> dict[str, Any]:
         "term_count": len(terms),
         "mechanism_count": sum(1 for item in terms if item.get("domain") == "机制"),
         "proper_noun_count": sum(1 for item in terms if item.get("domain") == "专名"),
-        "ambiguous_character_count": sum(
-            1 for item in characters if item.get("ambiguous")
-        ),
-        "ambiguous_term_count": sum(1 for item in terms if item.get("ambiguous")),
+        "ambiguous_character_count": sum(1 for item in characters if is_ambiguous(item)),
+        "ambiguous_term_count": sum(1 for item in terms if is_ambiguous(item)),
         "revision": current_revision(root),
     }
 
@@ -231,7 +233,6 @@ def _character_row(item: dict[str, Any]) -> dict[str, Any]:
         "target": clean_text(item.get("target")),
         "related": item.get("related") or [],
         "related_count": len(item.get("related") or []),
-        "ambiguous": bool(item.get("ambiguous")),
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
         # 翻译备注：前端词库卡片需要回显，且只注入翻译流程。
         "translation_note": translation_note_of(item),
@@ -253,7 +254,6 @@ def _term_row(item: dict[str, Any]) -> dict[str, Any]:
         "src": clean_text(item.get("src")),
         "target": clean_text(item.get("target")),
         "domain": domain,
-        "ambiguous": bool(item.get("ambiguous")),
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
         # 翻译备注：前端词库卡片需要回显，且只注入翻译流程。
         "translation_note": translation_note_of(item),
@@ -385,6 +385,7 @@ def list_release_items(
     has_related: bool = False,
     has_referenced: bool = False,
     has_missing: bool = False,
+    ambiguous: bool = False,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
     """翻译词库列表。
@@ -399,7 +400,10 @@ def list_release_items(
     """
     if sort not in {"literal", "target", "status", "category"}:
         raise ValueError(f"不支持的排序方式：{sort}")
-    base_rows = _release_review_rows(root)
+    # 词库页只展示有效条目；草稿副本里标了删除的行等发布后再消失。
+    base_rows = [
+        row for row in _release_review_rows(root) if not row.get("_edit_deleted")
+    ]
     referenced = _related_sources(base_rows)
     all_rows = _decorate_release_rows(base_rows)
     # 分类计数必须在筛选之前统计，否则切到「机制」页时「角色」会显示 0。
@@ -438,6 +442,9 @@ def list_release_items(
                 for name in row.get("related") or []
             )
         ]
+    if ambiguous:
+        # 只看标记了多义、需要按语境消歧的条目。
+        rows = [row for row in rows if is_ambiguous(row)]
     needle = clean_text(keyword).casefold()
     if needle:
         rows = [row for row in rows if _row_matches(row, needle)]
@@ -479,6 +486,7 @@ def list_release_items(
         "pending_total": sum(
             1 for row in all_rows if str(row.get("status") or "approved") != "approved"
         ),
+        "ambiguous_total": sum(1 for row in all_rows if is_ambiguous(row)),
         "version": str(manifest.get("version") or ""),
         "updated_at": str(manifest.get("updated_at") or ""),
         "notes": str(manifest.get("notes") or ""),
@@ -595,7 +603,6 @@ def save_release_character(
                 "canonical": canonical,
                 "target": target,
                 "related": item.get("related", source_item.get("related")),
-                "ambiguous": item.get("ambiguous", source_item.get("ambiguous")),
                 "ambiguous_reason": item.get(
                     "ambiguous_reason", source_item.get("ambiguous_reason")
                 ),
@@ -696,7 +703,6 @@ def save_release_term(
                 "src": src,
                 "target": resolved_target,
                 "domain": resolved_domain,
-                "ambiguous": item.get("ambiguous", merged_source.get("ambiguous")),
                 "ambiguous_reason": item.get(
                     "ambiguous_reason", merged_source.get("ambiguous_reason")
                 ),
@@ -753,6 +759,110 @@ def delete_release_term(
     }
 
 
+def _find_draft_row(
+    draft: dict[str, Any], category: str, src: str
+) -> tuple[list[dict[str, Any]], dict[str, Any]] | tuple[None, None]:
+    """在草稿副本里按分类 + 原文找行；找不到再跨分类按原文找。"""
+    characters = draft["characters"]
+    terms = draft["terms"]
+    primary = characters if category == "角色" else terms
+    for row in primary:
+        if clean_text(row.get("canonical") or row.get("src")) == src:
+            return primary, row
+    for bucket in (characters, terms):
+        for row in bucket:
+            if clean_text(row.get("canonical") or row.get("src")) == src:
+                return bucket, row
+    return None, None
+
+
+def _save_history_item(
+    item: dict[str, Any],
+    category: str,
+    src: str,
+    old_src: str,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """把历史条目的编辑写进草稿副本（不碰 data/release/）。"""
+    with _LOCK:
+        draft = load_release_draft(root)
+        old_category = clean_text(item.get("old_category")) or category
+        bucket, row = _find_draft_row(draft, old_category, old_src)
+        if row is None:
+            bucket, row = _find_draft_row(draft, category, src)
+        base = dict(row or {})
+        base.pop("_deleted", None)
+        target = clean_text(item.get("target")) or clean_text(base.get("target"))
+        note = translation_note_of(item) or clean_text(base.get("translation_note"))
+        status = clean_text(item.get("status")) or clean_text(base.get("status")) or "approved"
+        if category == "角色":
+            normalized = normalize_character(
+                {
+                    "canonical": src,
+                    "target": target,
+                    "related": item.get("related") if "related" in item else base.get("related"),
+                    "ambiguous_reason": item.get(
+                        "ambiguous_reason", base.get("ambiguous_reason")
+                    ),
+                    "translation_note": note,
+                    "status": status,
+                    "contexts": base.get("contexts") or [],
+                    "context_sources": base.get("context_sources") or {},
+                }
+            )
+        else:
+            normalized = normalize_term(
+                {
+                    "src": src,
+                    "target": target,
+                    "domain": category,
+                    "ambiguous_reason": item.get(
+                        "ambiguous_reason", base.get("ambiguous_reason")
+                    ),
+                    "translation_note": note,
+                    "status": status,
+                    "contexts": base.get("contexts") or [],
+                    "context_sources": base.get("context_sources") or {},
+                }
+            )
+        if bucket is not None and row is not None and old_category == category:
+            bucket[bucket.index(row)] = normalized
+        else:
+            if bucket is not None and row is not None:
+                bucket.remove(row)
+            (draft["characters"] if category == "角色" else draft["terms"]).append(
+                normalized
+            )
+        save_release_draft(draft, root)
+        bump_revision(get_project_root(root))
+    return {
+        "ok": True,
+        "item": normalized,
+        "revision": current_revision(root),
+        "draft": True,
+    }
+
+
+def _delete_history_item(
+    category: str, src: str, root: str | Path | None = None
+) -> dict[str, Any]:
+    """在草稿副本里标记删除；发布时才真正从词库移除。"""
+    with _LOCK:
+        draft = load_release_draft(root)
+        bucket, row = _find_draft_row(draft, category, src)
+        if row is None:
+            raise FileNotFoundError(f"条目不存在：{src}")
+        row["_deleted"] = True
+        save_release_draft(draft, root)
+        bump_revision(get_project_root(root))
+    return {
+        "ok": True,
+        "deleted": src,
+        "revision": current_revision(root),
+        "draft": True,
+    }
+
+
 def save_review_item(
     item: dict[str, Any],
     root: str | Path | None = None,
@@ -774,7 +884,7 @@ def save_review_item(
     if not src:
         raise ValueError("原文不能为空")
     if origin == "history":
-        return _record_history_edit(
+        return _save_history_item(
             item, category=category, src=src, old_src=old_src, root=root
         )
     candidate_id = clean_text(item.get("id"))
@@ -786,8 +896,7 @@ def save_review_item(
             "category": category,
             "src": src,
             "target": clean_text(item.get("target")),
-            "ambiguous": bool(item.get("ambiguous")),
-            "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
+                "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
             "translation_note": translation_note_of(item),
             "related": item.get("related") or [],
         }
@@ -810,44 +919,50 @@ def delete_review_item(
         category = clean_text(item.get("category"))
         src = clean_text(item.get("canonical") or item.get("src"))
         if not category or not src:
-            raise ValueError("缺少分类或原文，无法记录删除")
-        return record_edit(
-            category=category,
-            src=src,
-            action="delete",
-            before=_release_snapshot(category, src, root),
-            after=None,
-            root=root,
-        )
+            raise ValueError("缺少分类或原文，无法删除")
+        return _delete_history_item(category, src, root=root)
     return delete_candidate(clean_text(item.get("id")), root=root)
 
 
 def discard_edit(
     category: str, src: str, root: str | Path | None = None
 ) -> dict[str, Any]:
-    """撤销某条历史条目的本地改动（含删除），回到词库原样。"""
+    """撤销某条历史条目的草稿改动（含删除），恢复成发布词库的值。"""
     with _LOCK:
-        edits = load_edits(root)
-        category = clean_text(category)
-        src = clean_text(src)
-        removed = None
-        key = _edit_key(category, src)
-        if key in edits:
-            removed = edits.pop(key)
-        else:
-            # 改分类的条目记在新分类下，按 source_* 兜底找。
-            for k, v in list(edits.items()):
-                if (
-                    clean_text(v.get("source_category")) == category
-                    and clean_text(v.get("source_src")) == src
-                ):
-                    removed = edits.pop(k)
-                    break
-        if removed is None:
+        draft = load_release_draft(root)
+        bucket, row = _find_draft_row(draft, category, src)
+        if row is None:
             return {"ok": False, "message": "没有找到可撤销的改动"}
-        save_edits(edits, root)
+        release = load_release(root)
+        base_category = ""
+        base_row: dict[str, Any] | None = None
+        for item in release["characters"]:
+            if clean_text(item.get("canonical")) == src:
+                base_category, base_row = "角色", item
+                break
+        if base_row is None:
+            for item in release["terms"]:
+                if clean_text(item.get("src")) == src:
+                    base_category = clean_text(item.get("domain")) or "机制"
+                    base_row = item
+                    break
+        if base_row is None:
+            bucket.remove(row)
+        elif base_category == category:
+            bucket[bucket.index(row)] = dict(base_row)
+        else:
+            bucket.remove(row)
+            target = (
+                draft["characters"] if base_category == "角色" else draft["terms"]
+            )
+            target.append(dict(base_row))
+        save_release_draft(draft, root)
         bump_revision(get_project_root(root))
-        return {"ok": True, "discarded": removed, "count": len(edits)}
+    return {
+        "ok": True,
+        "discarded": {"category": category, "src": src},
+        "revision": current_revision(root),
+    }
 
 
 def _release_snapshot(
@@ -884,7 +999,6 @@ def _record_history_edit(
     after: dict[str, Any] = {
         "target": clean_text(item.get("target")),
         "translation_note": translation_note_of(item),
-        "ambiguous": as_bool(item.get("ambiguous")),
         "ambiguous_reason": clean_text(item.get("ambiguous_reason")),
     }
     if item.get("status"):
@@ -964,13 +1078,17 @@ def save_release_item(
     item: dict[str, Any],
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    category = clean_text(item.get("category"))
-    kind = clean_text(item.get("kind")).lower()
-    if category == "角色" or kind in {"character", "char"} or item.get("canonical"):
-        return save_release_character(item, root=root)
-    if category in TERM_DOMAINS or kind in {"term", "机制", "专名"} or item.get("domain"):
-        return save_release_term(item, root=root)
-    raise ValueError("无法判断是角色还是术语")
+    """词库页的新增/编辑：写入草稿副本，发布时才回写 data/release/。"""
+    category = clean_text(item.get("category") or item.get("kind"))
+    canonical = clean_text(item.get("canonical") or item.get("src"))
+    if not canonical:
+        raise ValueError("原文不能为空")
+    if category not in CATEGORIES:
+        raise ValueError("分类必须为 角色 / 机制 / 专名")
+    old_src = clean_text(item.get("old_canonical") or item.get("old_src")) or canonical
+    return _save_history_item(
+        item, category=category, src=canonical, old_src=old_src, root=root
+    )
 
 
 def delete_release_item(
@@ -979,12 +1097,14 @@ def delete_release_item(
     canonical: str = "",
     root: str | Path | None = None,
 ) -> dict[str, Any]:
+    """词库页删除：在草稿副本里标删除，发布时才真正移除。"""
     category = clean_text(kind)
-    if category == "角色" or canonical:
-        return delete_release_character(canonical or src, root=root)
-    if category in TERM_DOMAINS or src:
-        return delete_release_term(src, root=root)
-    raise ValueError("缺少 kind / src / canonical")
+    name = clean_text(canonical or src)
+    if not name:
+        raise ValueError("缺少 kind / src / canonical")
+    if category not in CATEGORIES:
+        category = "角色" if canonical else "专名"
+    return _delete_history_item(category, name, root=root)
 
 
 # ---------------------------------------------------------------------------
@@ -1121,6 +1241,237 @@ def save_edits(edits: dict[str, dict[str, Any]], root: str | Path | None = None)
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     _write_json(path, {"edits": rows})
+
+
+# ---------------------------------------------------------------------------
+# 发布词库的草稿副本（release-draft.json）
+# ---------------------------------------------------------------------------
+#
+# 历史词库不再用「基线 + edits.json 增量」的双源模型：首次进入审定页时把
+# data/release/ 全量导入草稿层，之后的编辑、删除、改分类、改原文都直接改
+# 这份工作副本；「写入词表」时才整体回写 data/release/。
+# Matcher 仍只读 data/release/，所以发布前改动不会影响翻译。
+
+_DRAFT_VERSION = 2
+
+
+def release_draft_path(root: str | Path | None = None) -> Path:
+    return staging_edits_path(root).parent / "release-draft.json"
+
+
+def _row_hash(row: dict[str, Any]) -> str:
+    """行内容指纹：忽略以下划线开头的内部标记。"""
+    payload = {
+        key: value for key, value in row.items() if not str(key).startswith("_")
+    }
+    text = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
+
+
+def _release_base_fingerprint(root: str | Path | None = None) -> list:
+    base = release_dir(root)
+    return [
+        list(part)
+        for part in _fingerprint(
+            [base / "characters.json", base / "terms.json", base / "manifest.json"]
+        )
+    ]
+
+
+def _draft_base_hashes(release: dict[str, Any]) -> dict[str, dict[str, str]]:
+    return {
+        "characters": {
+            clean_text(item.get("canonical")): _row_hash(item)
+            for item in release["characters"]
+            if clean_text(item.get("canonical"))
+        },
+        "terms": {
+            clean_text(item.get("src")): _row_hash(item)
+            for item in release["terms"]
+            if clean_text(item.get("src"))
+        },
+    }
+
+
+def _draft_from_release(root: str | Path | None = None) -> dict[str, Any]:
+    release = load_release(root)
+    return {
+        "version": _DRAFT_VERSION,
+        "imported_at": now_iso(),
+        "base_revision": current_revision(root),
+        "base_fingerprint": _release_base_fingerprint(root),
+        "base_hashes": _draft_base_hashes(release),
+        "characters": [dict(item) for item in release["characters"]],
+        "terms": [dict(item) for item in release["terms"]],
+    }
+
+
+def save_release_draft(
+    draft: dict[str, Any], root: str | Path | None = None
+) -> None:
+    path = release_draft_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_json(path, draft)
+
+
+def reset_release_draft(root: str | Path | None = None) -> None:
+    path = release_draft_path(root)
+    if path.is_file():
+        path.unlink()
+
+
+def load_release_draft(root: str | Path | None = None) -> dict[str, Any]:
+    """读取草稿副本；首次自动导入，并在发布词库被外部修改时自动同步。"""
+    path = release_draft_path(root)
+    if path.is_file():
+        payload = _read_json(path, None)
+        if isinstance(payload, dict):
+            version = payload.get("version")
+            if version == _DRAFT_VERSION:
+                return _refresh_draft(payload, root)
+            if version == 1:
+                # 旧副本没有基线指纹：以当前发布词库为基线升级。
+                release = load_release(root)
+                payload["version"] = _DRAFT_VERSION
+                payload["base_fingerprint"] = _release_base_fingerprint(root)
+                payload["base_hashes"] = _draft_base_hashes(release)
+                save_release_draft(payload, root)
+                return payload
+    draft = _draft_from_release(root)
+    _migrate_edits_to_draft(draft, root)
+    save_release_draft(draft, root)
+    return draft
+
+
+def _refresh_draft(
+    draft: dict[str, Any], root: str | Path | None = None
+) -> dict[str, Any]:
+    """发布词库在外部（git pull / 脚本）变化后，自动把差异合并进副本。"""
+    current = _release_base_fingerprint(root)
+    if draft.get("base_fingerprint") == current:
+        return draft
+    release = load_release(root)
+    with _LOCK:
+        _sync_draft_with_release(draft, release)
+        draft["base_fingerprint"] = current
+        save_release_draft(draft, root)
+    return draft
+
+
+def _sync_draft_with_release(
+    draft: dict[str, Any], release: dict[str, Any]
+) -> bool:
+    """三方合并：基线哈希 + 本地副本 + 最新发布词库。
+
+    本地没改过的行跟随外部；本地改过且外部也改了的行保留本地并标
+    ``_conflict``，避免自动同步静默覆盖任何一方的改动。
+    """
+    current = _draft_base_hashes(release)
+    base = draft.get("base_hashes") or {}
+    changed = False
+    for kind, key_field in (("characters", "canonical"), ("terms", "src")):
+        rel_rows = {
+            clean_text(item.get(key_field)): item
+            for item in release[kind]
+            if clean_text(item.get(key_field))
+        }
+        rows = draft[kind]
+        index = {
+            clean_text(item.get(key_field)): item
+            for item in rows
+            if clean_text(item.get(key_field))
+        }
+        other_rows = draft["terms"] if kind == "characters" else draft["characters"]
+        other_key = "src" if kind == "characters" else "canonical"
+        other_index = {
+            clean_text(item.get(other_key)): item
+            for item in other_rows
+            if clean_text(item.get(other_key))
+        }
+        base_map = base.get(kind) or {}
+        for key, rel_row in rel_rows.items():
+            row = index.get(key)
+            if row is None:
+                if other_index.get(key) is not None:
+                    # 本地已把它改到另一个分类，不要按外部旧分类复活。
+                    continue
+                rows.append(dict(rel_row))
+                changed = True
+                continue
+            if row.get("_deleted"):
+                # 本地删除优先，外部更新不复活它。
+                continue
+            base_hash = base_map.get(key)
+            rel_hash = _row_hash(rel_row)
+            if _row_hash(row) == base_hash:
+                if rel_hash != base_hash:
+                    rows[rows.index(row)] = dict(rel_row)
+                    changed = True
+            elif rel_hash != base_hash:
+                row["_conflict"] = True
+                changed = True
+        for key in list(base_map):
+            if key in rel_rows:
+                continue
+            row = index.get(key)
+            if row is None:
+                continue
+            if row.get("_deleted") or _row_hash(row) == base_map.get(key):
+                rows.remove(row)
+                changed = True
+            else:
+                row["_conflict"] = True
+                changed = True
+    draft["base_hashes"] = current
+    return changed
+
+
+def _migrate_edits_to_draft(
+    draft: dict[str, Any], root: str | Path | None = None
+) -> None:
+    """把旧 edits.json 合并进草稿副本，然后归档旧文件。"""
+    edits = load_edits(root)
+    if not edits:
+        return
+    characters = [dict(item) for item in draft["characters"]]
+    terms = [dict(item) for item in draft["terms"]]
+    _apply_pending_edits(characters, terms, root)
+    # 删除的条目保留成灰行（tombstone），审定页才能显示并撤销。
+    for edit in edits.values():
+        if clean_text(edit.get("action")) != "delete":
+            continue
+        before = edit.get("before") or {}
+        category = clean_text(edit.get("source_category")) or clean_text(
+            edit.get("category")
+        )
+        if not before or category not in CATEGORIES:
+            continue
+        tomb = dict(before)
+        tomb["_deleted"] = True
+        (characters if category == "角色" else terms).append(tomb)
+    draft["characters"] = characters
+    draft["terms"] = terms
+    path = staging_edits_path(root)
+    if path.is_file():
+        archive = path.with_name(
+            f"edits.migrated-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
+        )
+        try:
+            path.replace(archive)
+        except OSError:
+            try:
+                path.unlink()
+            except OSError:
+                pass
+
+
+def _draft_fingerprint(root: str | Path | None = None) -> tuple:
+    path = release_draft_path(root)
+    try:
+        stat = path.stat()
+        return (str(path), stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        return (str(path), 0, 0)
 
 
 def record_edit(
@@ -1373,13 +1724,16 @@ def append_candidates(
             for item in candidates
             if clean_text(item.get("_batch_file"))
         }
-        index = {(item.get("category"), item.get("src")): item for item in candidates}
+        index = {
+            (item.get("category"), normalize_term_key(clean_text(item.get("src")))): item
+            for item in candidates
+        }
         for candidate in normalized:
             src = clean_text(candidate.get("src"))
             if not src:
                 skipped_empty += 1
                 continue
-            key = (candidate.get("category"), src)
+            key = (candidate.get("category"), normalize_term_key(src))
             existing = index.get(key)
             if existing is None:
                 candidates.append(candidate)
@@ -1406,14 +1760,6 @@ def append_candidates(
             for field in ("target", "ambiguous_reason", "translation_note"):
                 if not existing.get(field) and candidate.get(field):
                     existing[field] = candidate[field]
-            if candidate.get("ambiguous"):
-                existing["ambiguous"] = True
-            if existing.get("ambiguous"):
-                existing["ambiguous_reason"] = (
-                    existing.get("ambiguous_reason") or candidate.get("ambiguous_reason") or ""
-                )
-            else:
-                existing["ambiguous_reason"] = ""
             existing["updated_at"] = now_iso()
             merged += 1
         changed = bool(normalized)
@@ -1468,11 +1814,11 @@ _ALLOWED_UPDATE_FIELDS = {
     "src",
     "target",
     "related",
-    "ambiguous",
     "ambiguous_reason",
     "translation_note",
     "status",
     "contexts",
+    "context_sources",
     "source_doc",
     "task_id",
 }
@@ -1513,12 +1859,20 @@ def update_candidates(
             for field in _ALLOWED_UPDATE_FIELDS:
                 if field not in update:
                     continue
-                if field == "ambiguous":
-                    merged[field] = as_bool(update[field])
-                elif field in {"contexts", "related"}:
+                if field == "related":
                     merged[field] = as_string_list(update[field])
+                elif field == "context_sources":
+                    merged[field] = normalize_context_sources(
+                        update[field], merged.get("contexts")
+                    )
+                elif field == "target":
+                    merged[field] = normalize_target_dots(update[field])
                 else:
                     merged[field] = clean_text(update[field])
+            if "contexts" in update and "context_sources" not in update:
+                merged["context_sources"] = normalize_context_sources(
+                    merged.get("context_sources"), merged.get("contexts")
+                )
             category = clean_text(merged.get("category"))
             src = clean_text(merged.get("src"))
             if not src:
@@ -1533,13 +1887,7 @@ def update_candidates(
                 value for value in merged.get("related") or [] if value and value != src
             ]
             merged["related"] = related
-            if merged.get("ambiguous"):
-                merged["ambiguous"] = True
-                if not clean_text(merged.get("ambiguous_reason")):
-                    errors.append(f"多义词条缺少消歧说明：{src}")
-                    continue
-            else:
-                merged["ambiguous"] = False
+            if not is_ambiguous(merged):
                 merged["ambiguous_reason"] = ""
             duplicate = next(
                 (
@@ -1670,7 +2018,7 @@ def _release_fingerprint(root: str | Path | None = None) -> tuple:
         _fingerprint(
             [base / "characters.json", base / "terms.json", base / "manifest.json"]
         ),
-        _fingerprint([staging_edits_path(root)]),
+        _draft_fingerprint(root),
     )
 
 
@@ -1715,13 +2063,26 @@ def _release_review_rows(root: str | Path | None = None) -> list[dict[str, Any]]
 
 
 def _build_release_review_rows(root: str | Path | None = None) -> list[dict[str, Any]]:
-    """实际构建历史词库的审定行（缓存未命中时才调用）。"""
+    """把发布词库的草稿副本转成审定视图行（origin=history）。
+
+    行内容来自 ``release-draft.json``；与 ``data/release/`` 基线不同的行
+    带 ``_edit_action="update"``，删除的行带 ``_edit_deleted``。
+    """
+    draft = load_release_draft(root)
     release = load_release(root)
-    edits = load_edits(root)
-    rows: list[dict[str, Any]] = []
+    baseline: dict[str, tuple[str, dict[str, Any]]] = {}
     for item in release["characters"]:
+        key = clean_text(item.get("canonical"))
+        if key:
+            baseline[key] = ("角色", item)
+    for item in release["terms"]:
+        key = clean_text(item.get("src"))
+        if key:
+            baseline[key] = (clean_text(item.get("domain")) or "机制", item)
+
+    rows: list[dict[str, Any]] = []
+    for item in draft["characters"]:
         row = _character_row(item)
-        # contexts / related 由 _character_row 带出，不能覆盖成空数组。
         row.update(
             {
                 "id": f"rel::{row['row_id']}",
@@ -1730,8 +2091,9 @@ def _build_release_review_rows(root: str | Path | None = None) -> list[dict[str,
                 "task_id": "",
             }
         )
-        rows.append(apply_edits_to_row(row, edits))
-    for item in release["terms"]:
+        _mark_history_row(row, item, baseline)
+        rows.append(row)
+    for item in draft["terms"]:
         row = _term_row(item)
         row.update(
             {
@@ -1742,8 +2104,47 @@ def _build_release_review_rows(root: str | Path | None = None) -> list[dict[str,
                 "task_id": "",
             }
         )
-        rows.append(apply_edits_to_row(row, edits))
+        _mark_history_row(row, item, baseline)
+        rows.append(row)
     return rows
+
+
+def _mark_history_row(
+    row: dict[str, Any],
+    item: dict[str, Any],
+    baseline: dict[str, tuple[str, dict[str, Any]]],
+) -> None:
+    """给草稿副本行打上「相对发布词库改了什么」的标记。"""
+    if item.get("_conflict"):
+        row["_conflict"] = True
+    if item.get("_deleted"):
+        row["_edit_action"] = "delete"
+        row["_edit_deleted"] = True
+        return
+    key = clean_text(item.get("canonical") or item.get("src"))
+    hit = baseline.get(key)
+    if hit is None:
+        # 改分类或从词库外新增的历史行。
+        row["_edit_action"] = "update"
+        row["_is_new"] = True
+        return
+    base_category, base = hit
+    changed = False
+    if base_category != clean_text(row.get("category")):
+        row["_edit_category_from"] = base_category
+        changed = True
+    for field in ("target", "translation_note", "status", "ambiguous", "ambiguous_reason"):
+        if clean_text(str(row.get(field) or "")) != clean_text(
+            str(base.get(field) or "")
+        ):
+            changed = True
+            break
+    if row.get("category") == "角色" and list(row.get("related") or []) != list(
+        base.get("related") or []
+    ):
+        changed = True
+    if changed:
+        row["_edit_action"] = "update"
 
 
 def _sort_key_literal(text: str) -> tuple[str, str]:
@@ -1812,6 +2213,8 @@ def list_review_items(
     has_related: bool = False,
     has_referenced: bool = False,
     has_missing: bool = False,
+    ambiguous: bool = False,
+    conflict_only: bool = False,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
     """提炼审定统一视图：历史词库（release）+ 新提炼（staging）。
@@ -1842,6 +2245,8 @@ def list_review_items(
     related_count = 0
     referenced_count = 0
     missing_related_count = 0
+    ambiguous_count = 0
+    conflict_count = 0
     referenced = _related_sources(rows)
     character_names = {
         clean_text(row.get("src") or row.get("canonical"))
@@ -1868,6 +2273,11 @@ def list_review_items(
         # 无角色档案：related 里有找不到角色条目的名字。
         if _missing_related(row):
             missing_related_count += 1
+        # 多义：标记了需要按语境消歧的条目。
+        if is_ambiguous(row):
+            ambiguous_count += 1
+        if row.get("_conflict"):
+            conflict_count += 1
         if row.get("_edit_deleted"):
             diff_counts["deleted"] += 1
         elif row.get("_is_new"):
@@ -1889,6 +2299,8 @@ def list_review_items(
             or clean_text(row.get("src")) in referenced
         )
         and (not has_missing or _missing_related(row))
+        and (not ambiguous or is_ambiguous(row))
+        and (not conflict_only or bool(row.get("_conflict")))
         and (not needle or _row_matches(row, needle))
     ]
 
@@ -1911,7 +2323,7 @@ def list_review_items(
         "sort": sort,
         "desc": bool(desc),
         "items": page_rows,
-        "total": len(rows),
+        "total": total,
         "filtered": total,
         "page": page,
         "page_size": page_size,
@@ -1925,6 +2337,8 @@ def list_review_items(
             "has_related": related_count,
             "has_referenced": referenced_count,
             "has_missing": missing_related_count,
+            "ambiguous": ambiguous_count,
+            "conflict": conflict_count,
         },
         "staging_counts": {
             "pending": staging_status.get("pending", 0),
@@ -2030,7 +2444,6 @@ def _apply_pending_edits(
                         "canonical": src,
                         "target": clean_text(after.get("target")),
                         "related": after.get("related") or [],
-                        "ambiguous": after.get("ambiguous"),
                         "ambiguous_reason": after.get("ambiguous_reason"),
                         "translation_note": clean_text(after.get("translation_note")),
                         "status": clean_text(after.get("status")) or "approved",
@@ -2044,7 +2457,6 @@ def _apply_pending_edits(
                         "src": src,
                         "target": clean_text(after.get("target")),
                         "domain": clean_text(after.get("domain")) or category,
-                        "ambiguous": after.get("ambiguous"),
                         "ambiguous_reason": after.get("ambiguous_reason"),
                         "translation_note": clean_text(after.get("translation_note")),
                         "status": clean_text(after.get("status")) or "approved",
@@ -2075,7 +2487,6 @@ def _apply_pending_edits(
                         "canonical": src,
                         "target": clean_text(after.get("target")),
                         "related": after.get("related") or [],
-                        "ambiguous": after.get("ambiguous"),
                         "ambiguous_reason": after.get("ambiguous_reason"),
                         "translation_note": clean_text(after.get("translation_note")),
                         "status": clean_text(after.get("status")) or "approved",
@@ -2087,7 +2498,6 @@ def _apply_pending_edits(
                         "src": src,
                         "target": clean_text(after.get("target")),
                         "domain": clean_text(after.get("domain")) or category,
-                        "ambiguous": after.get("ambiguous"),
                         "ambiguous_reason": after.get("ambiguous_reason"),
                         "translation_note": clean_text(after.get("translation_note")),
                         "status": clean_text(after.get("status")) or "approved",
@@ -2102,19 +2512,17 @@ def _apply_pending_edits(
         old_snapshot = {
             key: existing.get(key)
             for key in (
-                "target", "translation_note", "ambiguous", "ambiguous_reason",
+                "target", "translation_note", "ambiguous_reason",
                 "status", "related",
             )
             if key in existing
         }
         changed_fields: list[dict[str, Any]] = []
-        for field in ("target", "translation_note", "ambiguous", "ambiguous_reason", "status"):
+        for field in ("target", "translation_note", "ambiguous_reason", "status"):
             if field not in after:
                 continue
             old_value = existing.get(field)
             new_value = after[field]
-            if field == "ambiguous":
-                old_value, new_value = bool(old_value), bool(new_value)
             if clean_text(old_value) != clean_text(new_value):
                 existing[field] = new_value
                 changed_fields.append(
@@ -2173,11 +2581,8 @@ def _merge_approved_into_release(
         raise ValueError("bump 必须为 major、minor 或 patch")
     with _LOCK:
         release = load_release(root)
-        characters = release["characters"]
-        terms = release["terms"]
-        # 先应用历史条目的本地改动（edits.json），再处理新提炼草稿。
-        # 这样草稿里对同一原文的修改能看到「已被人工改过」的基线。
-        edit_diff = _apply_pending_edits(characters, terms, root)
+        # 以草稿副本为基线：历史条目的编辑/删除已经在副本里生效。
+        characters, terms, edit_diff = _draft_base(root)
         manifest = release["manifest"] or empty_manifest()
         staging = load_staging(root)
         wanted = {"approved", "pending"} if include_pending else {"approved"}
@@ -2226,7 +2631,6 @@ def _merge_approved_into_release(
                         "canonical": src,
                         "target": target,
                         "related": item.get("related"),
-                        "ambiguous": item.get("ambiguous"),
                         "ambiguous_reason": item.get("ambiguous_reason"),
                         "translation_note": translation_note_of(item),
                         "contexts": normalize_contexts(item.get("contexts")),
@@ -2316,7 +2720,6 @@ def _merge_approved_into_release(
                         "src": src,
                         "target": target,
                         "domain": category,
-                        "ambiguous": item.get("ambiguous"),
                         "ambiguous_reason": item.get("ambiguous_reason"),
                         "translation_note": translation_note_of(item),
                         "contexts": normalize_contexts(item.get("contexts")),
@@ -2434,6 +2837,8 @@ def _merge_approved_into_release(
         manifest.update(_release_manifest(manifest, characters, terms, notes))
         manifest["version"] = version
         save_release(characters, terms, manifest, root, bump=True)
+        # 发布后副本已消费完，重置；下次进入审定页按新词库重新导入。
+        reset_release_draft(root)
 
         # 已合并的草稿移出 staging；「词库里已存在」这类跳过项同样移出，
         # 否则每次并入都会重复跳过同一条，永远清不掉。
@@ -3356,51 +3761,60 @@ def export_translation(
 # ---------------------------------------------------------------------------
 
 
+_INBOX_SCAN_TTL_SECONDS = 20.0
+_INBOX_SCAN_CACHE: dict[str, tuple[float, tuple[int, int]]] = {}
+_INBOX_SUFFIXES = {".json", ".md", ".txt"}
+
+
 def _inbox_scan(folder: Path) -> tuple[int, int]:
-    """递归统计收件箱：返回（受支持文件数, 顶层子目录数）。"""
+    """递归统计收件箱：返回（受支持文件数, 顶层子目录数）。
+
+    两万多个原稿逐个 ``is_file()`` / ``relative_to()`` 在 Windows 上要 20 秒以上，
+    而这里的数字只用于页面统计，因此用 ``os.walk`` 一次遍历并缓存 20 秒。
+    """
+    key = str(folder)
+    now = time.monotonic()
+    hit = _INBOX_SCAN_CACHE.get(key)
+    if hit is not None and now - hit[0] < _INBOX_SCAN_TTL_SECONDS:
+        return hit[1]
     if not folder.is_dir():
-        return 0, 0
+        result = (0, 0)
+        _INBOX_SCAN_CACHE[key] = (now, result)
+        return result
     count = 0
-    for path in folder.rglob("*"):
-        if not path.is_file():
-            continue
-        try:
-            parts = path.relative_to(folder).parts
-        except ValueError:
-            parts = (path.name,)
-        if any(part.startswith(".") for part in parts):
-            continue
-        if path.suffix.lower() not in {".json", ".md", ".txt"}:
-            continue
-        count += 1
-    dirs = sum(
-        1 for child in folder.iterdir() if child.is_dir() and not child.name.startswith(".")
+    for _root, dirs, files in os.walk(folder):
+        dirs[:] = [name for name in dirs if not name.startswith(".")]
+        for name in files:
+            if name.startswith("."):
+                continue
+            if os.path.splitext(name)[1].lower() in _INBOX_SUFFIXES:
+                count += 1
+    dirs_count = sum(
+        1
+        for child in folder.iterdir()
+        if child.is_dir() and not child.name.startswith(".")
     )
-    return count, dirs
+    result = (count, dirs_count)
+    _INBOX_SCAN_CACHE[key] = (now, result)
+    return result
 
 
 def apply_contexts(
     updates: list[dict[str, Any]],
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """批量补语境：只改 ``contexts``，不动译名与状态。
+    """批量补语境：只改草稿副本里的 ``contexts``，不动译名与状态。
 
-    ``updates`` 每项形如 ``{"src": ..., "contexts": [...],
-    "context_sources": {原句: 原稿路径}}``；``category`` 可选，用于区分同名
-    角色与术语（缺省按角色 → 术语顺序匹配）。
-
-    写进**草稿层**（``data/staging/edits.json``），不碰 ``data/release/``：
-    词库是上游基线，本地所有增删改都要经审定页复核后「并入词库」才落盘。
-    此前这里直接 ``save_release``，等于绕过审定，与导入被禁用是同一个问题。
+    写进 ``data/staging/release-draft.json``；发布时才回写 ``data/release/``。
     """
     if not updates:
         return {"ok": True, "updated": 0, "revision": current_revision(root)}
     with _LOCK:
-        release = load_release(root)
-        char_index = {clean_text(row.get("canonical")): row for row in release["characters"]}
-        term_index = {clean_text(row.get("src")): row for row in release["terms"]}
-
-        edits = load_edits(root)
+        draft = load_release_draft(root)
+        char_index = {
+            clean_text(row.get("canonical")): row for row in draft["characters"]
+        }
+        term_index = {clean_text(row.get("src")): row for row in draft["terms"]}
         updated = 0
         for entry in updates:
             src = clean_text(entry.get("src"))
@@ -3416,46 +3830,34 @@ def apply_contexts(
                 target = term_index.get(src)
             else:
                 target = char_index.get(src) or term_index.get(src)
-                category = ""
             if target is None:
                 continue
-            if not category:
-                # 落到哪个表决定分类名：同名词条在角色与术语里各有一条时，
-                # 以实际命中的那份为准。
-                category = "角色" if char_index.get(src) is target else clean_text(
-                    target.get("domain") or "专名"
-                )
-            sources = normalize_context_sources(
-                entry.get("context_sources"), contexts
-            )
-            # 正式词库不存 context_sources，比对只看 contexts，
-            # 否则每次刷新都会因为溯源差异生成一条空改动。
-            if normalize_contexts(target.get("contexts")) == contexts:
-                continue
-
-            # before 取词库当前值；已有改动时沿用最初基线（record_edit 内部处理）。
-            before = dict(target)
-            after = dict(target)
-            after["contexts"] = contexts
+            merged = merge_contexts(target.get("contexts"), contexts)
+            touched = normalize_contexts(merged) != normalize_contexts(target.get("contexts"))
+            if touched:
+                target["contexts"] = merged
+            # 语境没变也要补来源：发布词库不保存 context_sources，
+            # 历史行首次刷新时句子往往与基线一致，旧逻辑会直接跳过，
+            # 前端就永远显示不出「来源」。
+            sources = normalize_context_sources(entry.get("context_sources"), merged)
             if sources:
-                after["context_sources"] = sources
-            # 上面两条判断用归一化形态，可能与落盘形态不同（顺序、来源映射）；
-            # 归一化后相等但原文不同的情况会产生 before == after 的空改动，
-            # 这类改动永远进不了词库，只会让「待写入」越积越多。
-            if before == after:
+                kept = normalize_context_sources(
+                    target.get("context_sources"), merged or target.get("contexts")
+                )
+                before = dict(kept)
+                kept.update(sources)
+                if kept != before:
+                    target["context_sources"] = kept
+                    touched = True
+            if not touched:
                 continue
-            edits = _merge_context_edit(edits, category, src, before, after)
             updated += 1
-
-        if not updated:
-            return {"ok": True, "updated": 0, "revision": current_revision(root)}
-
-        save_edits(edits, root)
-        bump_revision(get_project_root(root))
+        if updated:
+            save_release_draft(draft, root)
+            bump_revision(get_project_root(root))
         return {
             "ok": True,
             "updated": updated,
-            "pending": len(edits),
             "revision": current_revision(root),
         }
 
@@ -3613,6 +4015,115 @@ def _compute_pending_change_summary(root: str | Path | None = None) -> dict[str,
     }
 
 
+def _row_changed(base: dict[str, Any], row: dict[str, Any]) -> bool:
+    for field in ("target", "translation_note", "status", "ambiguous", "ambiguous_reason"):
+        if clean_text(str(base.get(field) or "")) != clean_text(
+            str(row.get(field) or "")
+        ):
+            return True
+    if list(base.get("related") or []) != list(row.get("related") or []):
+        return True
+    return False
+
+
+def _diff_draft_vs_release(
+    release: dict[str, Any], draft: dict[str, Any]
+) -> dict[str, list[dict[str, Any]]]:
+    """草稿副本相对发布词库的差异，结构同 ``_apply_pending_edits``。"""
+    diff: dict[str, list[dict[str, Any]]] = {
+        "added": [],
+        "updated": [],
+        "deleted": [],
+    }
+
+    def walk(
+        base_items: list[dict[str, Any]],
+        draft_items: list[dict[str, Any]],
+        key_field: str,
+        category_of: Any,
+    ) -> None:
+        base = {
+            clean_text(item.get(key_field)): item
+            for item in base_items
+            if clean_text(item.get(key_field))
+        }
+        draft_map = {
+            clean_text(item.get(key_field)): item
+            for item in draft_items
+            if clean_text(item.get(key_field))
+        }
+        for key, row in draft_map.items():
+            if row.get("_deleted"):
+                continue
+            old = base.get(key)
+            if old is None:
+                diff["added"].append(
+                    {"category": category_of(row), "src": key, "new": row}
+                )
+            elif _row_changed(old, row):
+                diff["updated"].append(
+                    {
+                        "category": category_of(row),
+                        "src": key,
+                        "old": old,
+                        "new": row,
+                    }
+                )
+        for key, old in base.items():
+            row = draft_map.get(key)
+            if row is None or row.get("_deleted"):
+                diff["deleted"].append(
+                    {"category": category_of(old), "src": key, "old": old}
+                )
+
+    walk(release["characters"], draft["characters"], "canonical", lambda row: "角色")
+    walk(
+        release["terms"],
+        draft["terms"],
+        "src",
+        lambda row: clean_text(row.get("domain")) or "机制",
+    )
+    # 跨大类改分类在两边列表里各出现一次（旧表删、新表增），
+    # 合成一条「修改」，避免预览显示成「新增 1 / 删除 1」。
+    added: list[dict[str, Any]] = []
+    for item in diff["added"]:
+        moved = next(
+            (
+                row
+                for row in diff["deleted"]
+                if row["src"] == item["src"] and row["category"] != item["category"]
+            ),
+            None,
+        )
+        if moved is None:
+            added.append(item)
+            continue
+        diff["deleted"].remove(moved)
+        diff["updated"].append(
+            {
+                "category": item["category"],
+                "src": item["src"],
+                "old": moved["old"],
+                "new": item["new"],
+            }
+        )
+    diff["added"] = added
+    return diff
+
+
+def _draft_base(
+    root: str | Path | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    """取草稿副本作为发布基线（跳过已删除行），并算出相对词库的差异。"""
+    draft = load_release_draft(root)
+    release = load_release(root)
+    characters = [
+        dict(item) for item in draft["characters"] if not item.get("_deleted")
+    ]
+    terms = [dict(item) for item in draft["terms"] if not item.get("_deleted")]
+    return characters, terms, _diff_draft_vs_release(release, draft)
+
+
 def preview_merge(
     root: str | Path | None = None,
     include_pending: bool = False,
@@ -3622,10 +4133,7 @@ def preview_merge(
     实现方式是「深拷贝词库 → 走一遍并入流程 → 只返回 diff」，所以预览
     结果与实际并入完全一致，不会出现「预览说改 A、实际改了 B」。
     """
-    release = load_release(root)
-    characters = [dict(item) for item in release["characters"]]
-    terms = [dict(item) for item in release["terms"]]
-    diff = _apply_pending_edits(characters, terms, root)
+    characters, terms, diff = _draft_base(root)
     staging_diff = _preview_staging_changes(
         characters, terms, root=root, include_pending=include_pending
     )

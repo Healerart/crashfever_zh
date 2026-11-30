@@ -5,8 +5,8 @@
 * ``角色`` —— ``data/release/characters.json`` 的 canonical + related；
 * ``机制`` / ``专名`` —— ``data/release/terms.json``，``domain`` 只允许这两值。
 
-``ambiguous`` / ``ambiguous_reason`` 与分类正交：非多义词一律清空
-``ambiguous_reason``，多义词必须保留消歧说明。
+``ambiguous_reason`` 是唯一的说明槽位，多义与否**不单独存字段**：
+有「条件2」即为多义，否则是单一译名规范（说明归 ``translation_note``）。
 """
 
 from __future__ import annotations
@@ -201,19 +201,27 @@ def normalize_target_dots(value: Any) -> str:
     return text
 
 
-def normalize_ambiguous(item: dict[str, Any]) -> tuple[bool, str]:
-    """多义标记只认显式标记，不因为填了说明就把词条判成多义。
+_CONDITION_1_RE = re.compile(r"条件\s*1")
+_CONDITION_2_RE = re.compile(r"条件\s*2")
 
-    原先 ``or bool(reason)`` 会把任何写进消歧列的文字都晋升为多义：
-    AI 提交时若把句式规范、译名说明这类备注写进 ``ambiguous_reason``
-    （提示词里它是唯一的说明槽位），词条就被标成多义，备注反而空了。
 
-    现在只按 ``ambiguous`` 字段判定；说明的归属交给 ``_split_note``，
-    不属于多义的说明会落到 ``translation_note``，不会丢。
+def is_ambiguous(item: dict[str, Any] | None) -> bool:
+    """多义判定：消歧说明里**同时**出现「条件1」和「条件2」才算多义。
+
+    多义与否不存字段，每次由 ``ambiguous_reason`` 推导——存布尔值会与说明
+    脱节（提交方标了 true 却只写一条规范，下游强制校验就被静默关掉）。
+    必须成对出现：只写一条说明的是单一规范，不是多义。
     """
+    if not isinstance(item, dict):
+        return False
     reason = clean_text(item.get("ambiguous_reason") or item.get("disambiguation"))
-    ambiguous = as_bool(item.get("ambiguous"))
-    return ambiguous, reason
+    return bool(_CONDITION_1_RE.search(reason) and _CONDITION_2_RE.search(reason))
+
+
+def normalize_ambiguous(item: dict[str, Any]) -> tuple[bool, str]:
+    """返回 ``(是否多义, 消歧说明)``；多义与否只按说明内容判定。"""
+    reason = clean_text(item.get("ambiguous_reason") or item.get("disambiguation"))
+    return is_ambiguous({"ambiguous_reason": reason}), reason
 
 
 def _split_note(
@@ -267,7 +275,6 @@ def normalize_character(item: dict[str, Any]) -> dict[str, Any]:
         "canonical": canonical,
         "target": normalize_target_dots(target) or canonical,
         "related": related,
-        "ambiguous": ambiguous,
         "ambiguous_reason": reason,
         "translation_note": note,
         "contexts": normalize_contexts(item.get("contexts")),
@@ -295,7 +302,6 @@ def normalize_term(item: dict[str, Any]) -> dict[str, Any]:
             item.get("target") or item.get("tgt") or item.get("translation")
         ),
         "domain": domain,
-        "ambiguous": ambiguous,
         "ambiguous_reason": reason,
         "translation_note": note,
         "contexts": normalize_contexts(item.get("contexts")),
@@ -350,16 +356,19 @@ def normalize_candidate(
     created_at = clean_text(item.get("created_at")) or now_iso()
     ambiguous, reason = normalize_ambiguous(item)
     reason, note = _split_note(item, ambiguous, reason)
+    contexts = as_string_list(item.get("contexts") or item.get("context"))
     return {
         "id": clean_text(item.get("id")) or stable_id("cand", category, src),
         "category": category,
         "src": src,
-        "target": target,
+        "target": normalize_target_dots(target),
         "related": related,
-        "ambiguous": ambiguous,
         "ambiguous_reason": reason,
         "translation_note": note,
-        "contexts": as_string_list(item.get("contexts") or item.get("context")),
+        "contexts": contexts,
+        "context_sources": normalize_context_sources(
+            item.get("context_sources"), contexts
+        ),
         "source_doc": clean_text(item.get("source_doc")) or clean_text(doc_name),
         "task_id": clean_text(item.get("task_id")) or clean_text(task_id),
         "status": status,

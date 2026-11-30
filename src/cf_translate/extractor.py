@@ -16,7 +16,7 @@ from typing import Any, Iterable
 
 from .matcher import Matcher
 from .paths import input_extract_dir, rules_dir
-from .schema import is_standalone_span, related_of
+from .schema import is_ambiguous, is_standalone_span, related_of
 
 
 SUPPORTED_INPUT_SUFFIXES = {".json", ".md", ".markdown", ".txt"}
@@ -253,7 +253,7 @@ def reference_for_text(text: str, matcher: Matcher | None = None) -> list[dict[s
             "target": match.get("target"),
             "category": match.get("category") or match.get("domain"),
             "kind": match.get("kind"),
-            "ambiguous": bool(match.get("ambiguous")),
+            "ambiguous": is_ambiguous(match),
             "ambiguous_reason": match.get("ambiguous_reason", ""),
             # 参考词库用契约同名字段，模型照着这个键名回填 related_characters。
             "related_characters": match.get("related") or [],
@@ -297,7 +297,7 @@ def _staging_reference_rows(
             "target": target,
             "category": item.get("category") or "",
             "kind": "staging",
-            "ambiguous": bool(item.get("ambiguous")),
+            "ambiguous": is_ambiguous(item),
             "ambiguous_reason": item.get("ambiguous_reason", ""),
             "related_characters": item.get("related") or [],
         }
@@ -357,6 +357,9 @@ def normalize_extracted_items(
 
     ``src`` 会被还原成原文里**实际出现的形态**：模型常把半角片假名写成
     规范全角，若直接入库，翻译阶段按原文匹配就会漏词。
+
+    只有**角色名**需要核对「原文独立出现」——防止把 ``ジェリー`` 里的
+    ``リー`` 当成角色。机制 / 专名不做该拒收校验，模型提交的写法可直接入库。
     """
     result: list[dict[str, Any]] = []
     for raw in items or []:
@@ -364,20 +367,6 @@ def normalize_extracted_items(
             continue
         cleaned = _drop_model_meta(raw)
         src = str(cleaned.get("src") or cleaned.get("source") or "").strip()
-        if src and chunk_text:
-            # 用原文真实形态覆盖模型提交的规范形；原文里找不到独立出现就标记，
-            # 由调用方按「原文无此写法」拒收，避免幽灵词条落库。
-            surface = surface_in_text(src, chunk_text)
-            if not surface:
-                cleaned["_not_in_source"] = True
-            else:
-                cleaned["src"] = surface
-                src = surface
-        ctx = (
-            []
-            if cleaned.get("_not_in_source")
-            else extract_contexts_for_source(src, chunk_text) if src else []
-        )
         # 兼容旧键名：target/tgt、kind/domain/category、related_*。
         cleaned.setdefault("target", cleaned.get("tgt") or "")
         if "category" not in cleaned:
@@ -386,6 +375,20 @@ def normalize_extracted_items(
                 cleaned["category"] = domain
             elif str(cleaned.get("kind") or "").lower() in {"character", "char", "alias"}:
                 cleaned["category"] = "角色"
+        category = str(cleaned.get("category") or "").strip()
+        if src and chunk_text:
+            # 能对上原文真实形态就覆盖；对不上时只有角色名算「原文无此写法」。
+            surface = surface_in_text(src, chunk_text)
+            if surface:
+                cleaned["src"] = surface
+                src = surface
+            elif category == "角色":
+                cleaned["_not_in_source"] = True
+        ctx = (
+            []
+            if cleaned.get("_not_in_source")
+            else extract_contexts_for_source(src, chunk_text) if src else []
+        )
         # 关联角色统一成 related：提示词契约写 related_characters，
         # 下游（任务门禁、草稿合并、词库）只认 related 一个键。
         related = related_of(cleaned)

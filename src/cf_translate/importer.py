@@ -19,6 +19,7 @@ import json
 import os
 import re
 import tempfile
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -76,7 +77,6 @@ _HEADERS = {
         "翻译指引",
     ),
     "related": ("related", "related_characters", "关联角色"),
-    "ambiguous": ("ambiguous", "多义", "是否多义"),
     "ambiguous_reason": ("ambiguous_reason", "消歧", "消歧指引", "多义说明", "歧义说明"),
     "contexts": ("contexts", "context", "语境", "例句", "原文语境", "真实语境"),
     "status": ("status", "状态"),
@@ -200,7 +200,6 @@ _POSITIONAL_FIELDS = (
     "target",
     "category",
     "translation_note",
-    "ambiguous",
     "ambiguous_reason",
     "related",
     "contexts",
@@ -314,21 +313,15 @@ def _record(row: dict[str, Any], hint: str, default_category: str) -> dict[str, 
     ]
     if category != "角色":
         related = []
-    ambiguous, ambiguous_reason = normalize_ambiguous(
-        {
-            "ambiguous": row.get("ambiguous"),
-            "ambiguous_reason": _cell(row, "ambiguous_reason"),
-        }
-    )
-    if not ambiguous:
-        # 非多义词条不得携带消歧说明。
+    ambiguous_reason = _cell(row, "ambiguous_reason")
+    if not is_ambiguous({"ambiguous_reason": ambiguous_reason}):
+        # 单一规范不是多义，说明改落到 translation_note。
         ambiguous_reason = ""
     return {
         "category": category,
         "src": src,
         "target": target,
         "related": related,
-        "ambiguous": ambiguous,
         "ambiguous_reason": ambiguous_reason,
         "translation_note": _cell(row, "translation_note"),
         "contexts": _context_entries(
@@ -392,7 +385,6 @@ def _merge_release_term(existing: dict[str, Any], record: dict[str, Any]) -> dic
         "target": clean_text(existing.get("target")),
         "domain": clean_text(existing.get("domain")) or record["category"],
         "translation_note": clean_text(existing.get("translation_note")),
-        "ambiguous": bool(existing.get("ambiguous")),
         "ambiguous_reason": clean_text(existing.get("ambiguous_reason")),
     }
     changed = False
@@ -402,8 +394,7 @@ def _merge_release_term(existing: dict[str, Any], record: dict[str, Any]) -> dic
     if _empty(existing.get("translation_note")) and record.get("translation_note"):
         patch["translation_note"] = record["translation_note"]
         changed = True
-    if record["ambiguous"] and not existing.get("ambiguous"):
-        patch["ambiguous"] = True
+    if record["ambiguous_reason"] and not clean_text(existing.get("ambiguous_reason")):
         patch["ambiguous_reason"] = record["ambiguous_reason"]
         changed = True
     elif existing.get("ambiguous") and _empty(existing.get("ambiguous_reason")) and record["ambiguous_reason"]:
@@ -420,7 +411,6 @@ def _merge_release_character(
         "old_canonical": clean_text(existing.get("canonical")),
         "target": clean_text(existing.get("target")),
         "translation_note": clean_text(existing.get("translation_note")),
-        "ambiguous": bool(existing.get("ambiguous")),
         "ambiguous_reason": clean_text(existing.get("ambiguous_reason")),
     }
     changed = False
@@ -430,8 +420,7 @@ def _merge_release_character(
     if _empty(existing.get("translation_note")) and record.get("translation_note"):
         patch["translation_note"] = record["translation_note"]
         changed = True
-    if record["ambiguous"] and not existing.get("ambiguous"):
-        patch["ambiguous"] = True
+    if record["ambiguous_reason"] and not clean_text(existing.get("ambiguous_reason")):
         patch["ambiguous_reason"] = record["ambiguous_reason"]
         changed = True
     return patch if changed else None
@@ -445,7 +434,6 @@ def _overwrite_character(existing: dict[str, Any], record: dict[str, Any]) -> di
         "target": record["target"] or clean_text(existing.get("target")) or canonical,
         "translation_note": record.get("translation_note")
         or clean_text(existing.get("translation_note")),
-        "ambiguous": record["ambiguous"] or bool(existing.get("ambiguous")),
         "ambiguous_reason": record["ambiguous_reason"]
         or clean_text(existing.get("ambiguous_reason")),
     }
@@ -480,7 +468,6 @@ def _apply_staging(
                 "src": record["src"],
                 "target": record["target"],
                 "related": record["related"],
-                "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
                 "translation_note": record.get("translation_note", ""),
                 "contexts": record.get("contexts") or [],
@@ -508,7 +495,6 @@ def _apply_staging(
                     {
                         "target": item["target"] or clean_text(current.get("target")),
                         "related": item["related"] or current.get("related") or [],
-                        "ambiguous": item["ambiguous"],
                         "ambiguous_reason": item["ambiguous_reason"],
                         "translation_note": item.get("translation_note")
                         or clean_text(current.get("translation_note")),
@@ -533,8 +519,8 @@ def _apply_staging(
                         merged_contexts.append(context)
                 if merged_contexts != list(current.get("contexts") or []):
                     patch["contexts"] = merged_contexts
-                if item["ambiguous"] and not current.get("ambiguous"):
-                    patch["ambiguous"] = True
+                if item.get("ambiguous_reason") and not clean_text(current.get("ambiguous_reason")):
+                    patch["ambiguous_reason"] = item["ambiguous_reason"]
                     patch["ambiguous_reason"] = item["ambiguous_reason"] or clean_text(
                         current.get("ambiguous_reason")
                     )
@@ -630,8 +616,7 @@ def _apply_release(
                     "target": record["target"],
                     "related": record["related"],
                     "translation_note": record.get("translation_note", ""),
-                    "ambiguous": record["ambiguous"],
-                    "ambiguous_reason": record["ambiguous_reason"],
+                        "ambiguous_reason": record["ambiguous_reason"],
                 }
                 if not dry_run:
                     try:
@@ -692,7 +677,6 @@ def _apply_release(
                 "src": src,
                 "target": record["target"],
                 "domain": category,
-                "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
                 "translation_note": record.get("translation_note", ""),
             }
@@ -714,7 +698,6 @@ def _apply_release(
                 "old_src": clean_text(existing_term.get("src")),
                 "target": record["target"] or clean_text(existing_term.get("target")),
                 "domain": category,
-                "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
                 "translation_note": record.get("translation_note")
                 or clean_text(existing_term.get("translation_note")),
@@ -796,7 +779,6 @@ def import_terms(
                 "src": record["src"],
                 "target": record["target"],
                 "translation_note": record.get("translation_note", ""),
-                "ambiguous": record["ambiguous"],
                 "ambiguous_reason": record["ambiguous_reason"],
                 "related": record["related"],
                 "context_count": len(record.get("contexts") or []),
@@ -1049,7 +1031,38 @@ def _inbox_file_rows(
     return matched[: max(1, int(limit or 80))], len(matched)
 
 
+_INBOX_TREE_TTL_SECONDS = 15.0
+_INBOX_TREE_CACHE: dict[tuple, tuple[float, dict[str, Any]]] = {}
+
+
 def list_inbox_tree(
+    target: str = "",
+    subdir: str = "",
+    keyword: str = "",
+    limit: int = 80,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """收件箱目录树（带 15 秒缓存）。
+
+    目录汇总要遍历上万个原稿，切换页面时反复重算没有意义；
+    缓存只在用户主动刷新/初始化时过期，够用且不会读到太旧的数据。
+    """
+    base = get_project_root(root)
+    key = (str(base), target, subdir, keyword, limit)
+    now = time.monotonic()
+    hit = _INBOX_TREE_CACHE.get(key)
+    if hit is not None and now - hit[0] < _INBOX_TREE_TTL_SECONDS:
+        return hit[1]
+    payload = _list_inbox_tree_uncached(
+        target=target, subdir=subdir, keyword=keyword, limit=limit, root=root
+    )
+    _INBOX_TREE_CACHE[key] = (now, payload)
+    if len(_INBOX_TREE_CACHE) > 64:
+        _INBOX_TREE_CACHE.clear()
+    return payload
+
+
+def _list_inbox_tree_uncached(
     target: str = "",
     subdir: str = "",
     keyword: str = "",

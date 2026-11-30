@@ -6,7 +6,9 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
+import os
 import threading
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -28,7 +30,7 @@ from .prompt_registry import (
     validate_prompt,
 )
 from .revision import current_revision
-from .state_view import build_workspace_data, compute_data_revision
+from .state_view import compute_data_revision
 
 DEFAULT_PORT = 8765
 DEFAULT_HOST = "127.0.0.1"
@@ -76,6 +78,148 @@ _MATCH_PROGRESS: dict[str, Any] = {
 }
 _MATCH_LOCK = threading.Lock()
 
+# 通用后台任务：git、词库导入、任务初始化都可能耗时数秒到数分钟。
+# POST 只登记任务并立即返回 job_id，前端轮询 /api/jobs/<id> 取结果。
+_JOBS: dict[str, dict[str, Any]] = {}
+_JOBS_LOCK = threading.Lock()
+_JOBS_KEEP = 50
+_BACKGROUND_POST_PATHS = {
+    "/api/review/match-contexts",
+    "/api/git/pull",
+    "/api/git/push",
+    "/api/import/terms",
+    "/api/tasks/extract/init",
+    "/api/tasks/translate/init",
+}
+
+
+def _start_job(kind: str, root: Path, func: Any) -> dict[str, Any]:
+    job_id = "job-" + os.urandom(6).hex()
+    state: dict[str, Any] = {
+        "ok": True,
+        "id": job_id,
+        "kind": kind,
+        "running": True,
+        "started_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "finished_at": "",
+        "result": None,
+        "error": "",
+    }
+    with _JOBS_LOCK:
+        _JOBS[job_id] = state
+        finished = [key for key, value in _JOBS.items() if not value.get("running")]
+        for key in finished[: max(0, len(_JOBS) - _JOBS_KEEP)]:
+            _JOBS.pop(key, None)
+
+    def _run() -> None:
+        try:
+            with mcp_write_lock(root):
+                payload = func()
+        except Exception as error:  # noqa: BLE001
+            payload = {"ok": False, "error": str(error)}
+        with _JOBS_LOCK:
+            state.update(
+                {
+                    "running": False,
+                    "finished_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                    "result": payload,
+                    "error": "" if payload.get("ok", True) else str(payload.get("error") or ""),
+                }
+            )
+
+    threading.Thread(target=_run, name=f"cf-job-{kind}", daemon=True).start()
+    return {"ok": True, "running": True, "job_id": job_id, "kind": kind}
+
+
+def _run_match_job(root: Path, rows: list[dict[str, Any]], refresh: bool) -> None:
+    """后台执行语境匹配：扫描读原稿，仅在写回阶段持跨进程写锁。"""
+    def _report(scanned: int, total: int, terms_count: int) -> None:
+        with _MATCH_LOCK:
+            _MATCH_PROGRESS.update(
+                {"scanned": scanned, "total": total, "terms": terms_count}
+            )
+
+    payload: dict[str, Any] = {"ok": False, "error": "语境匹配异常终止"}
+    try:
+        matched = contexts.match_contexts_for_terms(
+            rows,
+            root=root,
+            refresh=refresh,
+            progress=_report,
+            vocabulary=store.glossary_names(root),
+        )
+        staging_updates: list[dict[str, Any]] = []
+        release_updates: list[dict[str, Any]] = []
+        # 草稿按 id 定位（id 是草稿唯一身份），历史行按 row_id 定位。
+        by_id = {
+            str(row.get("id") or ""): row
+            for row in rows
+            if row.get("id")
+        }
+        by_row_id = {
+            str(row.get("row_id") or ""): row
+            for row in rows
+            if row.get("row_id")
+        }
+        for entry in matched.get("items") or []:
+            row = by_id.get(str(entry.get("id") or "")) or by_row_id.get(
+                str(entry.get("row_id") or "")
+            ) or {}
+            origin = str(row.get("origin") or "")
+            if origin == "staging":
+                staging_updates.append(
+                    {
+                        "id": str(row.get("id") or ""),
+                        "contexts": entry["contexts"],
+                        "context_sources": entry.get("context_sources") or {},
+                    }
+                )
+            elif origin == "history":
+                release_updates.append(
+                    {
+                        "src": entry["src"],
+                        "category": entry.get("category") or "",
+                        "contexts": entry["contexts"],
+                        "context_sources": entry.get("context_sources") or {},
+                    }
+                )
+
+        updated = 0
+        applied: dict[str, Any] = {}
+        if staging_updates or release_updates:
+            with mcp_write_lock(root):
+                if staging_updates:
+                    result = store.update_candidates(staging_updates, root=root)
+                    # update_candidates 的计数键是 updated，不是 changed。
+                    updated += int(result.get("updated") or 0)
+                if release_updates:
+                    applied = store.apply_contexts(release_updates, root=root)
+                    updated += int(applied.get("updated") or 0)
+
+        payload = {
+            "ok": True,
+            "scanned_terms": len(rows),
+            "matched_terms": matched.get("matched_terms", 0),
+            "total_contexts": matched.get("total_contexts", 0),
+            "scanned_files": matched.get("scanned_files", 0),
+            "skipped_full": matched.get("skipped_full", 0),
+            "pending": applied.get("pending", 0),
+            "updated": updated,
+            "refresh": refresh,
+            "revision": current_revision(root),
+        }
+    except Exception as error:  # noqa: BLE001
+        payload = {"ok": False, "error": str(error)}
+    finally:
+        with _MATCH_LOCK:
+            _MATCH_PROGRESS.update(
+                {
+                    "running": False,
+                    "finished_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                    "result": payload,
+                }
+            )
+
 
 class ApiHandler(BaseHTTPRequestHandler):
     server_version = "CFTranslateUI/1.0"
@@ -93,11 +237,21 @@ class ApiHandler(BaseHTTPRequestHandler):
 
     def _json(self, payload: Any, status: int = 200) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        # 任务列表这类大响应（上万条、9MB+）在本地也值得压缩：
+        # 浏览器会自动解压，前端无需改动。
+        accept = self.headers.get("Accept-Encoding", "") if self.headers else ""
+        encoded = False
+        if len(body) > 200_000 and "gzip" in accept.lower():
+            body = gzip.compress(body, compresslevel=5)
+            encoded = True
         try:
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            if encoded:
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Vary", "Accept-Encoding")
             self.end_headers()
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
@@ -160,9 +314,14 @@ class ApiHandler(BaseHTTPRequestHandler):
             self._json({"ok": False, "error": str(error), "status": status}, status)
 
     def do_POST(self) -> None:  # noqa: N802
+        path = urlparse(self.path).path
         try:
-            with mcp_write_lock(self.root):
-                self._route_post(urlparse(self.path).path)
+            if path in _BACKGROUND_POST_PATHS:
+                # 这些接口只登记后台任务并立即返回；写操作在任务线程里取锁。
+                self._route_post(path)
+            else:
+                with mcp_write_lock(self.root):
+                    self._route_post(path)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             return
         except Exception as error:  # noqa: BLE001
@@ -195,6 +354,14 @@ class ApiHandler(BaseHTTPRequestHandler):
                 payload = dict(_MATCH_PROGRESS)
             self._json(payload)
             return
+        if path.startswith("/api/jobs/"):
+            job_id = unquote(path[len("/api/jobs/") :].strip("/"))
+            with _JOBS_LOCK:
+                state = dict(_JOBS.get(job_id) or {})
+            if not state:
+                raise ApiError(404, f"任务不存在或已过期：{job_id}")
+            self._json(state)
+            return
         if path == "/api/revision":
             self._json(
                 {
@@ -203,11 +370,6 @@ class ApiHandler(BaseHTTPRequestHandler):
                     "data_revision": compute_data_revision(self.root),
                 }
             )
-            return
-        if path == "/api/state":
-            state = build_workspace_data(self.root)
-            state["revision"] = current_revision(self.root)
-            self._json(state)
             return
         if path == "/api/counts":
             self._json(store.data_counts(self.root))
@@ -263,6 +425,8 @@ class ApiHandler(BaseHTTPRequestHandler):
                     has_related=str(query.get("has_related", "")).lower() in {"1", "true", "yes"},
                     has_referenced=str(query.get("has_referenced", "")).lower() in {"1", "true", "yes"},
                     has_missing=str(query.get("has_missing", "")).lower() in {"1", "true", "yes"},
+                    ambiguous=str(query.get("ambiguous", "")).lower() in {"1", "true", "yes"},
+                    conflict_only=str(query.get("conflict", "")).lower() in {"1", "true", "yes"},
                     root=self.root,
                 )
             )
@@ -295,6 +459,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     has_related=str(query.get("has_related", "")).lower() in {"1", "true", "yes"},
                     has_referenced=str(query.get("has_referenced", "")).lower() in {"1", "true", "yes"},
                     has_missing=str(query.get("has_missing", "")).lower() in {"1", "true", "yes"},
+                    ambiguous=str(query.get("ambiguous", "")).lower() in {"1", "true", "yes"},
                     root=self.root,
                 )
             )
@@ -415,7 +580,9 @@ class ApiHandler(BaseHTTPRequestHandler):
 
     def _route_post(self, path: str) -> None:
         if path == "/api/review/match-contexts":
-            # 语境匹配：全量扫描一遍，匹配前先排除语境已满的条目。
+            # 语境匹配放到后台线程：扫描上万原稿要几十秒到几分钟，
+            # 同步等待会让页面像卡死，也会长期占住跨进程写锁。
+            # 这里只做参数校验与任务登记，进度和结果由 /progress 轮询。
             body = self._body()
             refresh = _as_bool(body.get("refresh"), False)
             # 单条刷新：卡片上的「刷新语境」只重建这一条的语境。
@@ -454,13 +621,9 @@ class ApiHandler(BaseHTTPRequestHandler):
                     for row in rows
                     if len(row.get("contexts") or []) < contexts.MAX_CONTEXTS_PER_TERM
                 ]
-            def _report(scanned: int, total: int, terms_count: int) -> None:
-                with _MATCH_LOCK:
-                    _MATCH_PROGRESS.update(
-                        {"scanned": scanned, "total": total, "terms": terms_count}
-                    )
-
             with _MATCH_LOCK:
+                if _MATCH_PROGRESS["running"]:
+                    raise ApiError(409, "已有语境匹配在运行，请等它结束再试")
                 _MATCH_PROGRESS.update(
                     {
                         "running": True,
@@ -470,108 +633,21 @@ class ApiHandler(BaseHTTPRequestHandler):
                         "started_at": datetime.now().astimezone().isoformat(timespec="seconds"),
                         "finished_at": "",
                         "result": None,
+                        "error": "",
                     }
                 )
-            try:
-                matched = contexts.match_contexts_for_terms(
-                    rows,
-                    root=self.root,
-                    refresh=refresh,
-                    progress=_report,
-                    vocabulary=store.glossary_names(self.root),
-                )
-            finally:
-                with _MATCH_LOCK:
-                    _MATCH_PROGRESS["running"] = False
-                    _MATCH_PROGRESS["finished_at"] = (
-                        datetime.now().astimezone().isoformat(timespec="seconds")
-                    )
-
-            staging_updates: list[dict[str, Any]] = []
-            release_updates: list[dict[str, Any]] = []
-            # 草稿按 id 定位（id 是草稿唯一身份），历史行按 row_id 定位。
-            by_id = {
-                str(row.get("id") or ""): row
-                for row in rows
-                if row.get("id")
-            }
-            by_row_id = {
-                str(row.get("row_id") or ""): row
-                for row in rows
-                if row.get("row_id")
-            }
-            for entry in matched.get("items") or []:
-                row = by_id.get(str(entry.get("id") or "")) or by_row_id.get(
-                    str(entry.get("row_id") or "")
-                ) or {}
-                origin = str(row.get("origin") or "")
-                if origin == "staging":
-                    staging_updates.append(
-                        {"id": str(row.get("id") or ""), "contexts": entry["contexts"]}
-                    )
-                elif origin == "history":
-                    release_updates.append(
-                        {
-                            "src": entry["src"],
-                            "category": entry.get("category") or "",
-                            "contexts": entry["contexts"],
-                            "context_sources": entry.get("context_sources") or {},
-                        }
-                    )
-
-            updated = 0
-            # 只刷草稿条目时 release_updates 为空，applied 不能只在分支里赋值：
-            # 下面要读 applied["pending"]，未定义会直接 NameError。
-            applied: dict[str, Any] = {}
-            if staging_updates:
-                result = store.update_candidates(staging_updates, root=self.root)
-                # update_candidates 的计数键是 updated，不是 changed。
-                updated += int(result.get("updated") or 0)
-            if release_updates:
-                applied = store.apply_contexts(release_updates, root=self.root)
-                updated += int(applied.get("updated") or 0)
-
+            threading.Thread(
+                target=_run_match_job,
+                args=(self.root, rows, refresh),
+                name="cf-match-contexts",
+                daemon=True,
+            ).start()
             self._json(
                 {
                     "ok": True,
+                    "running": True,
                     "scanned_terms": len(rows),
-                    "matched_terms": matched.get("matched_terms", 0),
-                    "total_contexts": matched.get("total_contexts", 0),
-                    "scanned_files": matched.get("scanned_files", 0),
-                    "skipped_full": matched.get("skipped_full", 0),
-                    "pending": applied.get("pending", 0),
-                    "updated": updated,
                     "refresh": refresh,
-                    "revision": current_revision(self.root),
-                }
-            )
-            return
-        if path == "/api/release/match-contexts":
-            # 语境匹配：从本地原稿按 NFKC 归一化补抓真实原句，结果进草稿层
-            # （data/staging/edits.json），审定并入后才写回词库。
-            # refresh=true 时丢弃现有语境重抓；否则只补不满 10 条的条目。
-            body = self._body()
-            term_rows = body.get("terms")
-            refresh = _as_bool(body.get("refresh"), False)
-            if not term_rows:
-                data = store.list_release_items(
-                    page_size=contexts.MAX_TERMS_PER_RUN, root=self.root
-                )
-                term_rows = list(data.get("items") or [])
-            matched = contexts.match_contexts_for_terms(
-                term_rows, root=self.root, refresh=refresh
-            )
-            applied = store.apply_contexts(matched.get("items") or [], root=self.root)
-            self._json(
-                {
-                    "ok": True,
-                    "matched_terms": matched.get("matched_terms", 0),
-                    "total_contexts": matched.get("total_contexts", 0),
-                    "scanned_files": matched.get("scanned_files", 0),
-                    "skipped_full": matched.get("skipped_full", 0),
-                    "updated": applied.get("updated", 0),
-                    "refresh": refresh,
-                    "revision": applied.get("revision"),
                 }
             )
             return
@@ -580,14 +656,19 @@ class ApiHandler(BaseHTTPRequestHandler):
             source_files = body.get("source_files")
             if source_files is None:
                 source_files = body.get("source_file") or body.get("files")
+            root = self.root
+            args = {
+                "source_files": source_files,
+                "max_chunk_chars": int(body.get("max_chunk_chars") or 3000),
+                "recursive": _as_bool(body.get("recursive"), True),
+                "task_name": str(body.get("task_name") or ""),
+                "output_report": _as_bool(body.get("output_report"), True),
+            }
             self._json(
-                tasks.init_extract_task(
-                    source_files=source_files,
-                    max_chunk_chars=int(body.get("max_chunk_chars") or 3000),
-                    recursive=_as_bool(body.get("recursive"), True),
-                    task_name=str(body.get("task_name") or ""),
-                    output_report=_as_bool(body.get("output_report"), True),
-                    root=self.root,
+                _start_job(
+                    "extract-init",
+                    root,
+                    lambda: tasks.init_extract_task(**args, root=root),
                 )
             )
             return
@@ -596,30 +677,39 @@ class ApiHandler(BaseHTTPRequestHandler):
             source_files = body.get("source_files")
             if source_files is None:
                 source_files = body.get("source_file") or body.get("files")
+            root = self.root
+            args = {
+                "source_files": source_files,
+                "target_units": int(body.get("target_units") or 40),
+                "target_chars": int(body.get("target_chars") or 2500),
+                "max_chars": int(body.get("max_chars") or 3500),
+                "task_name": str(body.get("task_name") or ""),
+                "output_report": _as_bool(body.get("output_report"), True),
+            }
             self._json(
-                tasks.init_translate_task(
-                    source_files=source_files,
-                    target_units=int(body.get("target_units") or 40),
-                    target_chars=int(body.get("target_chars") or 2500),
-                    max_chars=int(body.get("max_chars") or 3500),
-                    task_name=str(body.get("task_name") or ""),
-                    output_report=_as_bool(body.get("output_report"), True),
-                    root=self.root,
+                _start_job(
+                    "translate-init",
+                    root,
+                    lambda: tasks.init_translate_task(**args, root=root),
                 )
             )
             return
         if path == "/api/git/pull":
             self._body()
-            self._json(git_sync.git_pull(self.root))
+            root = self.root
+            self._json(_start_job("git-pull", root, lambda: git_sync.git_pull(root)))
             return
         if path == "/api/git/push":
             body = self._body()
             paths = body.get("paths")
+            root = self.root
+            message = str(body.get("message") or "")
+            picked = paths if isinstance(paths, list) else None
             self._json(
-                git_sync.git_push(
-                    message=str(body.get("message") or ""),
-                    paths=paths if isinstance(paths, list) else None,
-                    root=self.root,
+                _start_job(
+                    "git-push",
+                    root,
+                    lambda: git_sync.git_push(message=message, paths=picked, root=root),
                 )
             )
             return
@@ -655,15 +745,19 @@ class ApiHandler(BaseHTTPRequestHandler):
                 payload = "\n".join(chunks)
             if payload is None:
                 raise ApiError(400, "缺少 payload")
+            root = self.root
+            args = {
+                "target_store": str(body.get("target_store") or "staging"),
+                "conflict_mode": str(body.get("conflict_mode") or "skip"),
+                "default_category": str(body.get("default_category") or "专名"),
+                "dry_run": _as_bool(body.get("dry_run")),
+                "doc_name": str(body.get("doc_name") or ""),
+            }
             self._json(
-                importer.import_terms(
-                    payload,
-                    target_store=str(body.get("target_store") or "staging"),
-                    conflict_mode=str(body.get("conflict_mode") or "skip"),
-                    default_category=str(body.get("default_category") or "专名"),
-                    dry_run=_as_bool(body.get("dry_run")),
-                    doc_name=str(body.get("doc_name") or ""),
-                    root=self.root,
+                _start_job(
+                    "import-terms",
+                    root,
+                    lambda: importer.import_terms(payload, root=root, **args),
                 )
             )
             return

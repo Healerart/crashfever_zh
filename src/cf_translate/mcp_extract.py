@@ -104,6 +104,15 @@ TOOL_SPECS: list[dict[str, Any]] = [
                         "中间条目增删影响。"
                     ),
                 },
+                "include_claimed": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": (
+                        "默认隐藏**待处理切块已全部被领取**的任务，避免代理反复领到"
+                        "暂时无法推进的任务。传 true 可看全量；用 task_id 精确查询时"
+                        "不受此开关影响。"
+                    ),
+                },
             },
             "additionalProperties": False,
         },
@@ -162,40 +171,13 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "name": "next_extract_step",
         "description": (
             "领取下一个待提炼切块。返回的 prompt 已包含提示词、切块原文与命中的参考词库，"
-            "直接按它提炼即可。**必须回传 claim_token 给 submit_extract_step**，"
-            "否则该切块会被视为未领取，可能被其他代理重复处理。"
-            "无待领切块时只返回 status。"
+            "直接按它提炼即可。**提交时必须回传它返回的 claim_token**，这是唯一的归属凭证。"
+            "服务端自动挑未被领取的切块，无需传调用方身份。无待领切块时只返回 status。"
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "task_id": {"type": "string", "description": "目标提炼任务 ID。"},
-                "agent_id": {
-                    "type": "string",
-                    "default": "",
-                    "description": (
-                        "多代理并发时的身份标识，同一切块只有同一 agent 能续领。"
-                        "留空视为 default。归属最终以 claim_token 为准。"
-                    ),
-                },
-                "claim_ttl_seconds": {
-                    "type": "integer",
-                    "default": 900,
-                    "minimum": 60,
-                    "maximum": 86400,
-                    "description": (
-                        "领取有效期（秒）。超时后其他代理可重新领取该切块。"
-                        "处理慢的大模型可调大，默认 15 分钟。"
-                    ),
-                },
-                "claim_token": {
-                    "type": "string",
-                    "default": "",
-                    "description": (
-                        "续领凭证。首次领取留空；想继续处理同一个已领取的切块时，"
-                        "把上次返回的 claim_token 传回来。"
-                    ),
-                },
             },
             "required": ["task_id"],
             "additionalProperties": False,
@@ -241,10 +223,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
                 "claim_token": {
                     "type": "string",
                     "default": "",
-                    "description": "next_extract_step 返回的领取凭证，用于核对切块归属。",
+                    "description": "next_extract_step 返回的领取凭证，必填；用于定位并核对切块归属。",
                 },
             },
-            "required": ["task_id", "items"],
+            "required": ["task_id", "items", "claim_token"],
             "additionalProperties": False,
         },
     },
@@ -292,22 +274,10 @@ def init_extract_task(
     return result
 
 
-def next_extract_step(
-    task_id: str,
-    root: str | None = None,
-    agent_id: str = "",
-    claim_ttl_seconds: int = 900,
-    claim_token: str = "",
-) -> dict[str, Any]:
+def next_extract_step(task_id: str, root: str | None = None) -> dict[str, Any]:
     # 上游检查放到 _on_call_tool 里、写锁之外做：fetch 最长 6 秒，
     # 留在锁内会把其他进程的写操作一起堵住。
-    return tasks.next_extract_step(
-        task_id,
-        root=root,
-        agent_id=agent_id,
-        claim_ttl_seconds=claim_ttl_seconds,
-        claim_token=claim_token,
-    )
+    return tasks.next_extract_step(task_id, root=root)
 
 
 def submit_extract_step(
@@ -365,6 +335,7 @@ def _compact_extract_step_result(result: dict[str, Any]) -> dict[str, Any]:
             "task_id": result.get("task_id", ""),
             "prompt": result["prompt"],
             "claim_token": result.get("claim_token", ""),
+            "claim_expires_at": result.get("claim_expires_at", ""),
         }
     # waiting / completed 也要带上 task_id：多任务并发时客户端靠它确认是谁。
     out = {
@@ -425,6 +396,14 @@ def _parse_list_cursor(value: str) -> tuple[str, str] | None:
     return updated, task_id
 
 
+def _extract_task_occupied(row: dict[str, Any]) -> bool:
+    """任务是否已被占满：剩余切块全部有有效领取。"""
+    progress = row.get("progress") or {}
+    remaining = int(progress.get("remaining") or 0)
+    claimed = int(progress.get("claimed") or 0)
+    return remaining > 0 and claimed >= remaining
+
+
 def _compact_list_extract_tasks(
     result: dict[str, Any],
     status: str = "",
@@ -432,6 +411,7 @@ def _compact_list_extract_tasks(
     keyword: str = "",
     task_id: str = "",
     after: str = "",
+    include_claimed: bool = False,
 ) -> dict[str, Any]:
     """MCP 对外列表：最多 ``limit`` 条，并给出完成 / 未完成总数。
 
@@ -470,6 +450,12 @@ def _compact_list_extract_tasks(
             )
         ]
 
+    occupied_count = sum(1 for row in picked if _extract_task_occupied(row))
+    matched_total = len(picked)
+    if not include_claimed and not exact:
+        picked = [row for row in picked if not _extract_task_occupied(row)]
+    available = matched_total - occupied_count
+
     try:
         capped = max(1, min(int(limit), 100))
     except (TypeError, ValueError):
@@ -477,7 +463,7 @@ def _compact_list_extract_tasks(
     cursor = _parse_list_cursor(after)
     if cursor is not None:
         picked = [row for row in picked if _row_sort_key(row) < cursor]
-    matched = len(picked)
+    matched = matched_total
     page = picked[:capped]
 
     tasks_out: list[dict[str, Any]] = []
@@ -497,6 +483,8 @@ def _compact_list_extract_tasks(
         "tasks": tasks_out,
         "total": len(rows),
         "matched": matched,
+        "available": available,
+        "occupied": occupied_count,
         "completed": completed,
         "has_more": has_more,
         "next_cursor": _list_cursor(page[-1]) if page else "",
@@ -624,6 +612,7 @@ async def _on_call_tool(_ctx: Any, params: Any) -> types.CallToolResult:
         keyword_filter = str(dispatch_args.pop("keyword", "") or "")
         task_id_filter = str(dispatch_args.pop("task_id", "") or "")
         cursor = str(dispatch_args.pop("after", "") or "")
+        include_claimed = bool(dispatch_args.pop("include_claimed", False))
         try:
             limit = int(dispatch_args.pop("limit", 10))
         except (TypeError, ValueError):
@@ -656,6 +645,7 @@ async def _on_call_tool(_ctx: Any, params: Any) -> types.CallToolResult:
             keyword=keyword_filter,
             task_id=task_id_filter,
             after=cursor,
+            include_claimed=include_claimed,
         )
     return types.CallToolResult(
         content=[types.TextContent(type="text", text=json.dumps(result, ensure_ascii=False))]

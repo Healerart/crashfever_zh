@@ -26,10 +26,14 @@ from typing import Any, Iterable
 from sudachipy import SplitMode, dictionary
 
 from .paths import release_dir
+from .schema import is_ambiguous
 
 
 _KATAKANA_RE = re.compile(r"^[\u30a0-\u30ff\u3099\u309a]+$")
-_VARIANT_DROP = {"・", "ー", "･", "−", "—"}
+_VARIANT_DROP = {
+    "・", "ー", "･", "−", "—",
+    "•", "·", "‧", "∙", "⋅",
+}
 _CATEGORY_LABELS = {"character": "角色", "term": "术语"}
 
 
@@ -76,6 +80,11 @@ def _normalize_variant(text: str) -> str:
     """
     folded = unicodedata.normalize("NFKC", text or "")
     return "".join(ch for ch in folded if ch not in _VARIANT_DROP)
+
+
+def normalize_term_key(text: str) -> str:
+    """公开的归一化键：与匹配索引使用同一套中点/长音折叠。"""
+    return _normalize_variant(text)
 
 
 def _is_katakana_token(surface: str) -> bool:
@@ -171,7 +180,7 @@ class Matcher:
             target = str(character.get("target") or canonical).strip()
             if not canonical:
                 continue
-            ambiguous = bool(character.get("ambiguous"))
+            ambiguous = is_ambiguous(character)
             reason = str(character.get("ambiguous_reason") or "").strip()
             # 关联角色随命中结果带出，命中报告按它统计「关联角色」。
             related = [
@@ -204,7 +213,7 @@ class Matcher:
             domain = str(term.get("domain") or "机制").strip()
             if domain not in {"机制", "专名"}:
                 domain = "机制"
-            ambiguous = bool(term.get("ambiguous"))
+            ambiguous = is_ambiguous(term)
             reason = str(term.get("ambiguous_reason") or "").strip()
             self._add_entry(
                 _Entry(
