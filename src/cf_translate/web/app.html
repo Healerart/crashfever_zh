@@ -1076,6 +1076,13 @@ code,.mono{font-family:var(--mono)}
           <button class="btn ghost" type="button" data-act="st-refresh">刷新</button>
         </div>
       </div>
+      <div id="stConflictBar" class="conflict-bar" hidden style="margin:0 0 10px">
+        <div class="cf-head"><span>⚠️ <b id="stConflictCount">0</b> 行与外部改动冲突</span>
+          <span class="grow"></span>
+          <button class="btn sm" type="button" data-act="st-conflict" id="stConflictBtn">只看冲突</button>
+        </div>
+        <div class="hint">这些行本地改过，同时上游（git pull）也改过；当前保留本地值，发布前请逐条核对。</div>
+      </div>
       <div class="review-filter">
         <div class="rf-row">
           <span class="rf-label">状态</span>
@@ -1093,11 +1100,16 @@ code,.mono{font-family:var(--mono)}
               title="只看被其他角色条目关联的条目">🔙 被角色关联 <b id="stN-referenced">0</b></button>
             <button class="seg-btn warn-toggle" type="button" data-act="st-missing" id="stMissingBtn" hidden
               title="只看关联角色里找不到角色档案的条目">❓ 无角色档案 <b id="stN-missing">0</b></button>
+            <button class="seg-btn" type="button" data-act="st-ambiguous"
+              title="只看标记了多义、需要按语境消歧的条目">⚖️ 多义 <b id="stN-ambiguous">0</b></button>
             <!-- 无语境是异常提示：为 0 时整条隐藏，免得常态占位 -->
             <button class="seg-btn warn-toggle" type="button" data-act="st-nocontext"
               title="只看没有抓到原文语境的条目，这类词条多半不是原文里真实出现的">🚫 无语境 <b id="stN-nocontext">0</b></button>
           </div>
-          <span class="rf-divider"></span>
+          <span class="grow"></span>
+          <span class="term-count" id="stCount">—</span>
+        </div>
+        <div class="rf-row">
           <span class="rf-label">来源</span>
           <div class="seg-switch" id="stOriginSeg" role="group" aria-label="来源筛选">
             <button class="seg-btn" type="button" data-act="st-origin" data-value="all">全部</button>
@@ -1113,8 +1125,6 @@ code,.mono{font-family:var(--mono)}
             <button class="seg-btn" type="button" data-act="st-diff" data-value="added">新增 <b id="stD-added">0</b></button>
             <button class="seg-btn" type="button" data-act="st-diff" data-value="deleted">删除 <b id="stD-deleted">0</b></button>
           </div>
-          <span class="grow"></span>
-          <span class="term-count" id="stCount">—</span>
         </div>
         <div class="rf-row">
           <span class="rf-label">分类</span>
@@ -1232,6 +1242,8 @@ code,.mono{font-family:var(--mono)}
             title="只看被其他角色条目关联的条目">🔙 被角色关联 <b id="relN-referenced">0</b></button>
           <button class="seg-btn warn-toggle" type="button" data-act="rel-missing" id="relMissingBtn" hidden
             title="只看关联角色里找不到角色档案的条目">❓ 无角色档案 <b id="relN-missing">0</b></button>
+          <button class="seg-btn" type="button" data-act="rel-ambiguous" id="relAmbiguousBtn"
+            title="只看标记了多义、需要按语境消歧的条目">⚖️ 多义 <b id="relN-ambiguous">0</b></button>
           <button class="seg-btn" type="button" data-act="rel-pending" id="relPendingBtn"
             title="只看待审定条目：已入词库但未批准，翻译不会采用">只看未审定 <b id="relN-pending">0</b></button>
         </div>
@@ -1576,8 +1588,7 @@ code,.mono{font-family:var(--mono)}
                 <tr><td>译名</td><td><code>target</code> <code>tgt</code> <code>译名</code> <code>译文</code> <code>中文</code> <code>中文译名</code> <code>translation</code></td><td>中文译名；留空则可用「缺失补空」策略后续补</td></tr>
                 <tr><td>分类</td><td><code>category</code> <code>kind</code> <code>domain</code> <code>分类</code> <code>类别</code> <code>类型</code></td><td>只认 <code>角色</code> / <code>机制</code> / <code>专名</code>；留空用下方「默认分类」</td></tr>
                 <tr><td>翻译备注</td><td><code>translation_note</code> <code>翻译备注</code> <code>译注</code> <code>翻译提示</code> <code>翻译指引</code></td><td>🎯 注入翻译流程的提示，不影响词库展示</td></tr>
-                <tr><td>多义</td><td><code>ambiguous</code> <code>多义</code> <code>是否多义</code></td><td>可填 <code>true/false</code>、<code>1/0</code>、<code>是/否</code></td></tr>
-                <tr><td>多义消歧</td><td><code>ambiguous_reason</code> <code>消歧</code> <code>消歧指引</code> <code>多义说明</code></td><td>填了此处会自动置为多义；非多义词条会被清空</td></tr>
+                <tr><td>多义消歧</td><td><code>ambiguous_reason</code> <code>消歧</code> <code>消歧指引</code> <code>多义说明</code></td><td>多译名时填写，按 <code>条件1（语境）⇒ 译名；条件2（语境）⇒ 译名</code> 格式</td></tr>
                 <tr><td>关联角色</td><td><code>related</code> <code>related_character</code> <code>related_characters</code> <code>关联角色</code></td><td>仅 <code>角色</code> 生效；填角色 canonical 名，逗号 / 顿号分隔</td></tr>
                 <tr><td>语境</td><td><code>contexts</code> <code>context</code> <code>语境</code> <code>例句</code> <code>真实语境</code></td><td>仅供人工核对，不参与匹配、不注入提示词。单格内用 <code>||</code> 或分号分隔多条</td></tr>
                 <tr><td>状态</td><td><code>status</code> <code>状态</code></td><td>可填 <code>pending</code> / <code>approved</code> / <code>ignored</code>；留空按目标库默认</td></tr>
@@ -1737,6 +1748,7 @@ const STATUS_UI = {
 };
 const S = {
   tab: 'progress',
+  qRender: {},
   tabLoaded: {},
   revision: null,
   dataRev: '',
@@ -1749,13 +1761,13 @@ const S = {
   qSel: { extract: new Set(), translate: new Set() },
   staging: null,
   releaseTargets: {},
-  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', desc: false, keyword: '', page: 1, pageSize: 100, diff: 'all', noContext: false, hasRelated: false, hasReferenced: false, hasMissing: false },
+  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', desc: false, keyword: '', page: 1, pageSize: 100, diff: 'all', noContext: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, conflict: false },
   stBusy: false,
   seeds: new Map(),
   cards: new Map(),
   dirty: new Set(),
   selected: new Set(),
-  release: { category: '角色', keyword: '', page: 1, pageSize: 100, sort: 'literal', desc: false, onlyPending: false, hasRelated: false, hasReferenced: false, hasMissing: false, data: null },
+  release: { category: '角色', keyword: '', page: 1, pageSize: 100, sort: 'literal', desc: false, onlyPending: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, data: null },
   trans: { docs: null, doc: null, docName: '', panel: 'audit', onlyWarn: false, loading: false, docFilter: 'all', tallyCollapsed: true, compareCollapsed: true },
   prompts: null,
   promptKey: '',
@@ -2395,7 +2407,45 @@ function renderQueue(kind, rows) {
         : '暂无任务。先在「导入原稿」把原文放进收件箱，再由 MCP 工具初始化提炼 / 翻译任务。') + '</div>';
     return;
   }
-  list.innerHTML = shown.map((row) => taskCardHtml(row, sel.has(String(row.task_id)))).join('');
+  S.qRender[kind] = { rows: shown, rendered: 0 };
+  list.innerHTML = '';
+  renderQueueChunk(kind);
+}
+
+/* 任务卡分批插入：首屏 60 张，滚到底部再追加 60 张。
+   不截断数据，也避免上万张卡一次性建 DOM 造成长时间卡顿。 */
+const QUEUE_PAGE = 60;
+
+function renderQueueChunk(kind) {
+  const list = kind === 'extract' ? $('#extractQueue') : $('#translateQueue');
+  const st = S.qRender && S.qRender[kind];
+  if (!list || !st) return;
+  const sel = (S.qSel && S.qSel[kind]) || new Set();
+  const sentinel = list.querySelector('.q-sentinel');
+  if (sentinel) sentinel.remove();
+  const next = st.rows.slice(st.rendered, st.rendered + QUEUE_PAGE);
+  if (next.length) {
+    list.insertAdjacentHTML('beforeend', next.map((row) => taskCardHtml(row, sel.has(String(row.task_id)))).join(''));
+    st.rendered += next.length;
+  }
+  if (st.rendered >= st.rows.length) {
+    if (st.rows.length > QUEUE_PAGE) {
+      list.insertAdjacentHTML('beforeend', '<div class="empty compact">已显示全部 ' + fmt(st.rows.length) + ' 个任务</div>');
+    }
+    return;
+  }
+  const tip = document.createElement('div');
+  tip.className = 'q-sentinel empty compact';
+  tip.textContent = '向下滚动加载更多（已显示 ' + fmt(st.rendered) + ' / ' + fmt(st.rows.length) + '）';
+  list.appendChild(tip);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { io.disconnect(); renderQueueChunk(kind); }
+    }, { rootMargin: '300px' });
+    io.observe(tip);
+  } else {
+    tip.addEventListener('click', () => renderQueueChunk(kind));
+  }
 }
 
 function taskCardHtml(row, picked) {
@@ -2539,17 +2589,24 @@ async function initTasks(target, files, opts) {
   if (!list.length) { toast('请先选择文件或目录', 'warn'); return; }
   if (st.busy) { toast('正在初始化，请稍候…', 'warn'); return; }
   const btn = o.btn || null;
+  const btnText = btn ? btn.textContent : '';
   if (btn) btn.disabled = true;
   st.busy = true;
+  const startedAt = Date.now();
   try {
     const nameEl = document.querySelector('[data-init-name="' + target + '"]');
     const taskName = String(o.taskName != null ? o.taskName : (nameEl ? nameEl.value : '') || '').trim();
     const body = { source_files: list, output_report: true };
     // 任务名只对单文件有意义：多文件各建任务时由后端按文件名取名。
     if (taskName && list.length === 1) body.task_name = taskName;
+    const tick = () => {
+      if (!btn) return;
+      btn.textContent = '初始化中… ' + Math.round((Date.now() - startedAt) / 1000) + 's';
+    };
     let res;
-    if (cfg.kind === 'extract') res = await post('/api/tasks/extract/init', body);
-    else { res = await post('/api/tasks/translate/init', body); }
+    if (cfg.kind === 'extract') res = await runJob('/api/tasks/extract/init', body, tick);
+    else { res = await runJob('/api/tasks/translate/init', body, tick); }
+    if (res && res.ok === false) throw new Error(res.error || res.message || '初始化失败');
 
     const count = Number(res.task_count || (res.task_ids || []).length || 1);
     // 多任务时顶层没有 match_summary，汇总各任务的命中数。
@@ -2565,7 +2622,7 @@ async function initTasks(target, files, opts) {
     toast('初始化失败：' + e.message, 'err');
   } finally {
     st.busy = false;
-    if (btn) btn.disabled = false;
+    if (btn) { btn.disabled = false; btn.textContent = btnText; }
   }
 }
 
@@ -3007,7 +3064,7 @@ async function gitAction(kind) {
   try {
     let res;
     if (kind === 'pull') {
-      res = await postRaw('/api/git/pull', {});
+      res = await runJob('/api/git/pull', {});
     } else if (kind === 'abort') {
       res = await postRaw('/api/git/abort', {});
     } else {
@@ -3016,7 +3073,7 @@ async function gitAction(kind) {
       const message = (msgEl && msgEl.value || '').trim() || S.gitSuggested || '';
       const paths = Array.from(S.gitSel);
       if (!paths.length) { toast('请至少勾选一个要上传的共享变更', 'warn'); if (btn) btn.disabled = false; return; }
-      res = await postRaw('/api/git/push', message ? { message: message, paths: paths } : { paths: paths });
+      res = await runJob('/api/git/push', message ? { message: message, paths: paths } : { paths: paths });
     }
     S.gitLog = '$ git ' + kind + '\n' + String(res.output || res.message || '').trim();
     if (res.ok === false && res.reason) {
@@ -3236,7 +3293,7 @@ function renderReadonlyCard(seed) {
   const contexts = Array.isArray(seed.contexts) ? seed.contexts : [];
   const related = Array.isArray(seed.related) ? seed.related : [];
   const mounted = Array.isArray(seed.referenced_by) ? seed.referenced_by : [];
-  const amb = !!seed.ambiguous;
+  const amb = !!(seed.ambiguous_reason || '').trim();
   const key = cardKey(seed);
   // 卡片动作分发要靠 S.seeds 找到条目；只读卡片同样要登记，
   // 否则「查看真实语境」这类纯前端展开点了没反应。
@@ -3311,7 +3368,7 @@ function renderTermCard(seed) {
   const cat = w.category || seed.category || '专名';
   const status = seed.status || w.status || 'pending';
   const isHistory = seed.origin === 'history';
-  const amb = !!w.ambiguous;
+  const amb = !!(w.ambiguous_reason || '').trim();
   const contexts = Array.isArray(w.contexts) ? w.contexts : [];
   const related = Array.isArray(w.related) ? w.related : [];
   const referencedBy = Array.isArray(w.referenced_by) ? w.referenced_by : [];
@@ -3449,19 +3506,19 @@ function renderTermCard(seed) {
   }
 
   let ambZone = '';
-  if (amb) {
+  if (amb || u.ambOpen) {
     ambZone = '<div class="amb-box' + (changedFields.ambiguous_reason ? ' chg' : '') + '">' +
       '<span class="f-label">⚖️ 多义消歧' +
       (changedFields.ambiguous_reason
         ? '<em class="chg-old">原 ' + esc(String(changedFields.ambiguous_reason.old || '空')) + '</em>'
         : '') + '</span>' +
-      '<textarea class="textarea amb-reason" data-field="ambiguous_reason" placeholder="说明不同语境下的含义与取舍，例：技能场景=嘲讽；UI 字段=洞察">' +
+      '<textarea class="textarea amb-reason" data-field="ambiguous_reason" placeholder="条件1（语境A）⇒ 译名X；条件2（语境B）⇒ 译名Y">' +
       esc(w.ambiguous_reason || '') + '</textarea></div>';
   }
 
   let foot = '<div class="term-foot">' + catSwitchHtml(cat) +
     '<button class="foot-btn amb" type="button" data-act="toggle-amb">' +
-    (amb ? '↩ 取消多义' : '⚖️ 设为多义') + '</button>';
+    (amb || u.ambOpen ? '↩ 收起多义' : '⚖️ 设为多义') + '</button>';
 
   foot += '<button class="foot-btn del" type="button" data-act="del-card">🗑️ 删除</button></div>';
 
@@ -3522,20 +3579,36 @@ async function loadStaging() {
   if (f.hasRelated) qs.set('has_related', '1');
   if (f.hasReferenced) qs.set('has_referenced', '1');
   if (f.hasMissing) qs.set('has_missing', '1');
+  if (f.ambiguous) qs.set('ambiguous', '1');
+  if (f.conflict) qs.set('conflict', '1');
   qs.set('sort', f.sort || 'extract');
   if (f.desc) qs.set('desc', '1');
   qs.set('page', String(f.page || 1));
   qs.set('page_size', String(f.pageSize || 100));
-  if (S.stBusy) return;
+  if (S.stBusy) { S.stQueued = true; return; }
   S.stBusy = true;
   try {
     const data = await api('/api/review?' + qs.toString());
     S.staging = data;
+    renderConflictBanner(data);
     await loadReleaseTargets(data);
     renderStaging();
   } finally {
     S.stBusy = false;
+    // 请求在飞时用户又改了筛选：补跑一次，否则那次点击会被静默丢弃。
+    if (S.stQueued) { S.stQueued = false; loadStaging(); }
   }
+}
+
+function renderConflictBanner(data) {
+  const bar = $('#stConflictBar');
+  if (!bar) return;
+  const n = Number((data && data.counts && data.counts.conflict) || 0);
+  bar.hidden = !n && !S.stFilter.conflict;
+  const count = $('#stConflictCount');
+  if (count) count.textContent = fmt(n);
+  const btn = $('#stConflictBtn');
+  if (btn) btn.classList.toggle('on', !!S.stFilter.conflict);
 }
 
 function stagingItems() {
@@ -3581,6 +3654,8 @@ function renderReviewFilterState(d) {
   setN('stN-referenced', counts.has_referenced);
   $$('#stStatusSeg .seg-btn[data-act="st-referenced"]').forEach((b) => b.classList.toggle('on', !!f.hasReferenced));
   setN('stN-missing', counts.has_missing);
+  setN('stN-ambiguous', counts.ambiguous);
+  $$('#stStatusSeg .seg-btn[data-act="st-ambiguous"]').forEach((b) => b.classList.toggle('on', !!f.ambiguous));
   const missingBtn = $('#stMissingBtn');
   if (missingBtn) {
     missingBtn.classList.toggle('on', !!f.hasMissing);
@@ -3616,6 +3691,9 @@ function renderReviewFilterState(d) {
   }
   if (f.hasMissing) {
     chips.push({ label: '只看无角色档案', key: 'hasMissing' });
+  }
+  if (f.ambiguous) {
+    chips.push({ label: '只看多义', key: 'ambiguous' });
   }
   if (f.diff && f.diff !== 'all') {
     const diffLabel = { any: '只看有变更', changed: '只看修改', added: '只看新增', deleted: '只看删除' };
@@ -3719,7 +3797,6 @@ function deletedGhostCards() {
       target: old.target || '',
       status: old.status || 'approved',
       contexts: old.contexts || [],
-      ambiguous: !!old.ambiguous,
       ambiguous_reason: old.ambiguous_reason || '',
       translation_note: old.translation_note || '',
       origin: 'history',
@@ -3836,8 +3913,7 @@ async function saveCard(key, opts) {
     old_src: seed.src,
     target: w.target,
     translation_note: w.translation_note || '',
-    ambiguous: !!w.ambiguous,
-    ambiguous_reason: w.ambiguous ? String(w.ambiguous_reason || '') : '',
+    ambiguous_reason: String(w.ambiguous_reason || ''),
     status: seed.status || w.status || 'pending',
     related: Array.isArray(w.related) ? w.related : []
   };
@@ -3904,7 +3980,6 @@ async function setCardStatus(key, status, el) {
         src: seed.src,
         old_src: seed.src,
         target: seed.target || '',
-        ambiguous: !!seed.ambiguous,
         ambiguous_reason: seed.ambiguous_reason || '',
         translation_note: seed.translation_note || '',
         related: Array.isArray(seed.related) ? seed.related : [],
@@ -4212,6 +4287,7 @@ async function loadRelease() {
   if (r.hasRelated) qs.set('has_related', '1');
   if (r.hasReferenced) qs.set('has_referenced', '1');
   if (r.hasMissing) qs.set('has_missing', '1');
+  if (r.ambiguous) qs.set('ambiguous', '1');
   const data = await api('/api/release/items?' + qs.toString());
   S.release.data = data;
   await loadReleaseTargets(data);
@@ -4234,6 +4310,9 @@ function renderRelease() {
   setRelN('relN-related', d.related_total);
   setRelN('relN-referenced', d.referenced_total);
   setRelN('relN-missing', d.missing_total);
+  setRelN('relN-ambiguous', d.ambiguous_total);
+  const ambiguousBtn = $('#relAmbiguousBtn');
+  if (ambiguousBtn) ambiguousBtn.classList.toggle('on', !!S.release.ambiguous);
   const missingBtn = $('#relMissingBtn');
   if (missingBtn) {
     missingBtn.classList.toggle('on', !!S.release.hasMissing);
@@ -4319,6 +4398,39 @@ async function submitRelAdd() {
 /* 语境匹配（提炼审定页）：从本地原稿为条目补抓真实原句。
    草稿与历史词库条目都支持；只写 contexts，不动译名与状态。
    refresh=true 时丢弃现有语境重抓替换，否则只补不满 10 条的条目。 */
+/* 通用后台任务：POST 只登记 job_id，轮询 /api/jobs/<id> 直到结束。 */
+async function runJob(path, body, onTick) {
+  const start = await post(path, body);
+  if (!start || !start.running) return start;   // 兼容同步响应
+  const id = start.job_id;
+  for (;;) {
+    await sleep(500);
+    let st = null;
+    try { st = await api('/api/jobs/' + encodeURIComponent(id)); } catch (e) { continue; }
+    if (onTick) onTick(st);
+    if (!st.running) {
+      if (st.result) return st.result;
+      throw new Error(st.error || '后台任务已结束但没有返回结果');
+    }
+  }
+}
+
+/* 语境匹配已改为后台任务：POST 只登记任务并立即返回，
+   这里轮询进度直到 running=false，再取 result 作为最终响应。 */
+async function waitMatchDone(onTick) {
+  for (;;) {
+    await sleep(600);
+    let p = null;
+    try { p = await api('/api/review/match-contexts/progress'); } catch (e) { continue; }
+    S.matchProgress = p;
+    if (onTick) onTick(p);
+    if (!p.running) {
+      if (p.result) return p.result;
+      return { ok: false, error: p.error || '语境匹配已结束但没有返回结果' };
+    }
+  }
+}
+
 async function matchStagingContexts(btn, refresh) {
   if (S.matchingContexts) return;
   if (refresh && !confirm('重新替换会丢弃现有语境并按精确形态重抓，确定继续？')) return;
@@ -4351,7 +4463,9 @@ async function matchStagingContexts(btn, refresh) {
   progressTimer = setInterval(pollProgress, 700);
   S.matchProgress = null;
   try {
-    const res = await post('/api/review/match-contexts', { refresh: !!refresh });
+    const started = await post('/api/review/match-contexts', { refresh: !!refresh });
+    const res = started.running ? await waitMatchDone() : started;
+    if (res && res.ok === false) throw new Error(res.error || '语境匹配失败');
     const n = res.matched_terms || 0;
     const skipped = res.skipped_full || 0;
     const updated = res.updated || 0;
@@ -4359,7 +4473,7 @@ async function matchStagingContexts(btn, refresh) {
     if (!n) {
       msg = skipped
         ? '所有条目语境均已满 10 条，如需重抓请用「重新替换语境」'
-        : '没有找到可补的语境：请确认 input/ 里有原稿，且原文形态与条目完全一致';
+        : '没有找到可补的语境：确认 input/ 有原稿、形态与条目完全一致；若该词总是嵌在更长词条里（如 A B 覆盖 A），会判为无独立语境';
     } else if (!updated) {
       // 只有「来源也完全相同」才说无需更新；否则可能是来源刚补上。
       msg = n + ' 条命中、共 ' + (res.total_contexts || 0) +
@@ -4955,12 +5069,11 @@ function collectAuditData() {
     const key = m.src;
     const row = tally.get(key) || {
       src: m.src, target: m.target || '', kind: m.kind || 'term',
-      category: m.category || '', count: 0, methods: new Set(), ambiguous: false,
+      category: m.category || '', count: 0, methods: new Set(),
       reason: '', note: ''
     };
     row.count += 1;
     row.methods.add(m.method_label || m.method || '命中');
-    if (m.ambiguous) row.ambiguous = true;
     if (!row.reason && m.ambiguous_reason) row.reason = m.ambiguous_reason;
     if (!row.note && m.translation_note) row.note = m.translation_note;
     if (!row.target && m.target) row.target = m.target;
@@ -5664,7 +5777,7 @@ async function runTermImport(dryRun) {
     const formats = [];
     for (let i = 0; i < payloads.length; i++) {
       const p = payloads[i];
-      const res = await post('/api/import/terms', {
+      const res = await runJob('/api/import/terms', {
         payload: p.payload,
         target_store: targetStore,
         conflict_mode: conflictMode,
@@ -5672,6 +5785,7 @@ async function runTermImport(dryRun) {
         dry_run: !!dryRun,
         doc_name: p.name
       });
+      if (res && res.ok === false) throw new Error(res.error || res.message || '导入失败');
       total += Number(res.total || 0);
       added += Number(res.added || 0);
       updated += Number(res.updated || 0);
@@ -5827,16 +5941,30 @@ async function refreshCardContexts(key, seed, btn) {
   const src = seed.src || seed.canonical || '';
   const rowId = seed.row_id || ((seed.category || '') + '::' + src);
   const original = btn ? btn.textContent : '';
+  const startedAt = Date.now();
   if (btn) { btn.disabled = true; btn.textContent = '🔄 扫描中…'; }
   try {
     // 草稿的身份是 id，历史行才有 row_id；两个都发，后端按身份各取所需。
-    const res = await post('/api/review/match-contexts', { id: seed.id || '', row_id: rowId, refresh: true });
+    const started = await post('/api/review/match-contexts', { id: seed.id || '', row_id: rowId, refresh: true });
+    const res = started.running
+      ? await waitMatchDone((p) => {
+          if (!btn) return;
+          const sec = Math.round((Date.now() - startedAt) / 1000);
+          if (p && p.total) {
+            const pct = Math.min(100, Math.round((p.scanned / p.total) * 100));
+            btn.textContent = '🔄 语境 ' + pct + '%（' + p.scanned + '/' + p.total + ' · ' + sec + 's）';
+          } else {
+            btn.textContent = '🔄 扫描中… ' + sec + 's';
+          }
+        })
+      : started;
+    if (res && res.ok === false) throw new Error(res.error || '刷新语境失败');
     const n = res.matched_terms || 0;
     if (n) {
       toast('已刷新「' + src + '」：' + (res.total_contexts || 0) + ' 条语境', 'ok');
       await loadStaging();
     } else {
-      toast('没找到「' + src + '」的原文语境：确认 input/ 下有原稿，且形态与条目完全一致', 'warn');
+      toast('没找到「' + src + '」的原文语境：形态可能不一致，或它总被更长词条覆盖（如 A B 覆盖 A）', 'warn');
     }
   } catch (err) {
     toast('刷新语境失败：' + (err && err.message ? err.message : err), 'err');
@@ -5882,11 +6010,14 @@ function handleCardAction(act, btn, card) {
     return;
   }
   if (act === 'toggle-amb') {
-    w.ambiguous = !w.ambiguous;
-    if (!w.ambiguous) w.ambiguous_reason = '';
-    markDirty(key, true);
+    // 按钮只控制输入栏展开：多义与否由 ambiguous_reason 有无内容决定。
+    u.ambOpen = !u.ambOpen;
+    if (!u.ambOpen) {
+      w.ambiguous_reason = '';
+      markDirty(key, true);
+      scheduleCardSave(key);
+    }
     rerenderCard(key);
-    scheduleCardSave(key);
     return;
   }
   if (act === 'open-trans-note') {
@@ -6031,6 +6162,13 @@ function bindEvents() {
       return;
     }
 
+    if (e.target.closest('[data-act="rel-ambiguous"]')) {
+      S.release.ambiguous = !S.release.ambiguous;
+      S.release.page = 1;
+      loadRelease();
+      return;
+    }
+
     const panelBtn = e.target.closest('.panel-btn[data-panel]');
     if (panelBtn) {
       const p = panelBtn.dataset.panel;
@@ -6154,6 +6292,11 @@ function bindEvents() {
         S.stFilter.page = Math.max(1, S.stFilter.page + Number(btn.dataset.dir || 0));
         loadStaging();
         break;
+      case 'st-conflict':
+        S.stFilter.conflict = !S.stFilter.conflict;
+        S.stFilter.page = 1;
+        loadStaging();
+        break;
       case 'st-nocontext':
         S.stFilter.noContext = !S.stFilter.noContext;
         S.stFilter.page = 1;
@@ -6171,6 +6314,11 @@ function bindEvents() {
         break;
       case 'st-missing':
         S.stFilter.hasMissing = !S.stFilter.hasMissing;
+        S.stFilter.page = 1;
+        loadStaging();
+        break;
+      case 'st-ambiguous':
+        S.stFilter.ambiguous = !S.stFilter.ambiguous;
         S.stFilter.page = 1;
         loadStaging();
         break;
@@ -6219,6 +6367,12 @@ function bindEvents() {
         else if (k === 'category') S.stFilter.category = 'all';
         else if (k === 'sort') { S.stFilter.sort = 'extract'; S.stFilter.desc = false; }
         else if (k === 'diff') { S.stFilter.diff = 'all'; }
+        else if (k === 'conflict') S.stFilter.conflict = false;
+        else if (k === 'noContext') S.stFilter.noContext = false;
+        else if (k === 'hasRelated') S.stFilter.hasRelated = false;
+        else if (k === 'hasReferenced') S.stFilter.hasReferenced = false;
+        else if (k === 'hasMissing') S.stFilter.hasMissing = false;
+        else if (k === 'ambiguous') S.stFilter.ambiguous = false;
         S.stFilter.page = 1;
         loadStaging();
         break;
@@ -6229,6 +6383,12 @@ function bindEvents() {
         S.stFilter.category = 'all';
         S.stFilter.diff = 'all';
         S.stFilter.keyword = '';
+        S.stFilter.conflict = false;
+        S.stFilter.noContext = false;
+        S.stFilter.hasRelated = false;
+        S.stFilter.hasReferenced = false;
+        S.stFilter.hasMissing = false;
+        S.stFilter.ambiguous = false;
         S.stFilter.page = 1;
         { const s = $('#stSearch'); if (s) s.value = ''; }
         loadStaging();
