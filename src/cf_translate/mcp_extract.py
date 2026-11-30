@@ -68,10 +68,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
                 "status": {
                     "type": "string",
                     "default": "",
-                    "enum": ["", "in_progress", "completed"],
+                    "enum": ["", "in_progress", "completed", "all"],
                     "description": (
-                        "只列出该状态的任务。留空列出全部；"
-                        "总数统计不受此参数影响。"
+                        "留空只看**未完成**任务（默认）；"
+                        "completed 只看已完成；all 列出全部状态。"
+                        "总数与 completed 计数始终按全库统计，不受此参数影响。"
                     ),
                 },
                 "limit": {
@@ -445,7 +446,14 @@ def _compact_list_extract_tasks(
     completed = sum(1 for row in rows if row.get("status") == "completed")
 
     wanted = str(status or "").strip()
-    picked = [row for row in rows if row.get("status") == wanted] if wanted else rows
+    if wanted == "all":
+        picked = rows
+    elif wanted:
+        picked = [row for row in rows if row.get("status") == wanted]
+    else:
+        # 默认只看未完成：全量跑过之后已完成任务占绝大多数，
+        # 默认把已完成也列出来只会淹没有效信息。
+        picked = [row for row in rows if row.get("status") != "completed"]
 
     exact = str(task_id or "").strip()
     if exact:

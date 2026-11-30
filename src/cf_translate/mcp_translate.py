@@ -77,9 +77,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
                 "status": {
                     "type": "string",
                     "default": "",
-                    "enum": ["", "profiling", "translating", "completed"],
+                    "enum": ["", "profiling", "translating", "completed", "all"],
                     "description": (
-                        "只列出该阶段的任务。留空列出全部；总数统计不受影响。"
+                        "留空只看**未完成**任务（默认）；"
+                        "completed 只看已完成；all 列出全部状态。"
+                        "总数与 completed 计数始终按全库统计，不受此参数影响。"
                     ),
                 },
                 "keyword": {
@@ -418,7 +420,13 @@ def list_translate_tasks(
     completed = sum(1 for row in rows if row.get("status") == "completed")
 
     wanted = str(status or "").strip()
-    picked = [row for row in rows if row.get("status") == wanted] if wanted else rows
+    if wanted == "all":
+        picked = rows
+    elif wanted:
+        picked = [row for row in rows if row.get("status") == wanted]
+    else:
+        # 默认只看未完成：已完成任务不占列表位。
+        picked = [row for row in rows if row.get("status") != "completed"]
 
     exact = str(task_id or "").strip()
     if exact:
