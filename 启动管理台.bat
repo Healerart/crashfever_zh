@@ -31,7 +31,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-uv sync
+uv sync --extra dev
 if errorlevel 1 (
     echo [ERROR] uv sync 失败，请检查网络或依赖。
     pause
