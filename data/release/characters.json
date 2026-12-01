@@ -28920,6 +28920,7 @@
     "aliases": []
   },
   {
+<<<<<<< HEAD
     "canonical": "暗",
     "target": "蓝采和",
     "ambiguous_reason": "",
@@ -28940,6 +28941,8 @@
     "aliases": []
   },
   {
+=======
+>>>>>>> 1222da97d3f9461ef4970eea12255f1c37051493
     "canonical": "曹操",
     "target": "曹操",
     "ambiguous_reason": "",
@@ -32397,9 +32400,13 @@
       "Z-O-M-Bの猛攻を抑えられない！",
       "Z-O-M-Bはその場に崩れ落ちた！"
     ],
+<<<<<<< HEAD
     "status": "approved",
     "_conflict": true,
     "aliases": []
+=======
+    "status": "approved"
+>>>>>>> 1222da97d3f9461ef4970eea12255f1c37051493
   },
   {
     "canonical": "にゃんこ扇風",
