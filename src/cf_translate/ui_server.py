@@ -427,6 +427,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     has_missing=str(query.get("has_missing", "")).lower() in {"1", "true", "yes"},
                     ambiguous=str(query.get("ambiguous", "")).lower() in {"1", "true", "yes"},
                     conflict_only=str(query.get("conflict", "")).lower() in {"1", "true", "yes"},
+                    has_note=str(query.get("has_note", "")).lower() in {"1", "true", "yes"},
                     root=self.root,
                 )
             )
@@ -460,6 +461,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     has_referenced=str(query.get("has_referenced", "")).lower() in {"1", "true", "yes"},
                     has_missing=str(query.get("has_missing", "")).lower() in {"1", "true", "yes"},
                     ambiguous=str(query.get("ambiguous", "")).lower() in {"1", "true", "yes"},
+                    has_note=str(query.get("has_note", "")).lower() in {"1", "true", "yes"},
                     root=self.root,
                 )
             )

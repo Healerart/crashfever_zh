@@ -1102,6 +1102,8 @@ code,.mono{font-family:var(--mono)}
               title="只看关联角色里找不到角色档案的条目">❓ 无角色档案 <b id="stN-missing">0</b></button>
             <button class="seg-btn" type="button" data-act="st-ambiguous"
               title="只看标记了多义、需要按语境消歧的条目">⚖️ 多义 <b id="stN-ambiguous">0</b></button>
+            <button class="seg-btn" type="button" data-act="st-note"
+              title="只看填了翻译备注的条目，备注会随命中注入翻译提示词">🎯 有备注 <b id="stN-note">0</b></button>
             <!-- 无语境是异常提示：为 0 时整条隐藏，免得常态占位 -->
             <button class="seg-btn warn-toggle" type="button" data-act="st-nocontext"
               title="只看没有抓到原文语境的条目，这类词条多半不是原文里真实出现的">🚫 无语境 <b id="stN-nocontext">0</b></button>
@@ -1244,6 +1246,8 @@ code,.mono{font-family:var(--mono)}
             title="只看关联角色里找不到角色档案的条目">❓ 无角色档案 <b id="relN-missing">0</b></button>
           <button class="seg-btn" type="button" data-act="rel-ambiguous" id="relAmbiguousBtn"
             title="只看标记了多义、需要按语境消歧的条目">⚖️ 多义 <b id="relN-ambiguous">0</b></button>
+          <button class="seg-btn" type="button" data-act="rel-note" id="relNoteBtn"
+            title="只看填了翻译备注的条目，备注会随命中注入翻译提示词">🎯 有备注 <b id="relN-note">0</b></button>
           <button class="seg-btn" type="button" data-act="rel-pending" id="relPendingBtn"
             title="只看待审定条目：已入词库但未批准，翻译不会采用">只看未审定 <b id="relN-pending">0</b></button>
         </div>
@@ -1258,14 +1262,6 @@ code,.mono{font-family:var(--mono)}
         <span class="grow"></span>
         <span class="term-count" id="relSummary">—</span>
         <button class="btn ghost" type="button" data-act="rel-export">导出本页 JSON</button>
-      </div>
-      <div class="add-panel card" id="relAddPanel" hidden>
-        <div class="add-title" id="relAddTitle">新增角色</div>
-        <div class="form-grid" id="relAddFields"></div>
-        <div class="form-actions">
-          <button class="btn ghost" type="button" data-act="close-add">取消</button>
-          <button class="btn primary" type="button" data-act="rel-add-submit">保存到翻译词库</button>
-        </div>
       </div>
       <div class="term-board" id="releaseBoard">
         <div class="term-empty">正在载入翻译词库…</div>
@@ -1761,13 +1757,13 @@ const S = {
   qSel: { extract: new Set(), translate: new Set() },
   staging: null,
   releaseTargets: {},
-  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', desc: false, keyword: '', page: 1, pageSize: 100, diff: 'all', noContext: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, conflict: false },
+  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', desc: false, keyword: '', page: 1, pageSize: 100, diff: 'all', noContext: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, hasNote: false, conflict: false },
   stBusy: false,
   seeds: new Map(),
   cards: new Map(),
   dirty: new Set(),
   selected: new Set(),
-  release: { category: '角色', keyword: '', page: 1, pageSize: 100, sort: 'literal', desc: false, onlyPending: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, data: null },
+  release: { category: '角色', keyword: '', page: 1, pageSize: 100, sort: 'literal', desc: false, onlyPending: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, hasNote: false, data: null },
   trans: { docs: null, doc: null, docName: '', panel: 'audit', onlyWarn: false, loading: false, docFilter: 'all', tallyCollapsed: true, compareCollapsed: true },
   prompts: null,
   promptKey: '',
@@ -3580,6 +3576,7 @@ async function loadStaging() {
   if (f.hasReferenced) qs.set('has_referenced', '1');
   if (f.hasMissing) qs.set('has_missing', '1');
   if (f.ambiguous) qs.set('ambiguous', '1');
+  if (f.hasNote) qs.set('has_note', '1');
   if (f.conflict) qs.set('conflict', '1');
   qs.set('sort', f.sort || 'extract');
   if (f.desc) qs.set('desc', '1');
@@ -3656,6 +3653,8 @@ function renderReviewFilterState(d) {
   setN('stN-missing', counts.has_missing);
   setN('stN-ambiguous', counts.ambiguous);
   $$('#stStatusSeg .seg-btn[data-act="st-ambiguous"]').forEach((b) => b.classList.toggle('on', !!f.ambiguous));
+  setN('stN-note', counts.has_note);
+  $$('#stStatusSeg .seg-btn[data-act="st-note"]').forEach((b) => b.classList.toggle('on', !!f.hasNote));
   const missingBtn = $('#stMissingBtn');
   if (missingBtn) {
     missingBtn.classList.toggle('on', !!f.hasMissing);
@@ -3694,6 +3693,9 @@ function renderReviewFilterState(d) {
   }
   if (f.ambiguous) {
     chips.push({ label: '只看多义', key: 'ambiguous' });
+  }
+  if (f.hasNote) {
+    chips.push({ label: '只看有翻译备注', key: 'hasNote' });
   }
   if (f.diff && f.diff !== 'all') {
     const diffLabel = { any: '只看有变更', changed: '只看修改', added: '只看新增', deleted: '只看删除' };
@@ -4288,6 +4290,7 @@ async function loadRelease() {
   if (r.hasReferenced) qs.set('has_referenced', '1');
   if (r.hasMissing) qs.set('has_missing', '1');
   if (r.ambiguous) qs.set('ambiguous', '1');
+  if (r.hasNote) qs.set('has_note', '1');
   const data = await api('/api/release/items?' + qs.toString());
   S.release.data = data;
   await loadReleaseTargets(data);
@@ -4300,7 +4303,7 @@ function renderRelease() {
   if (!d) return;
   const items = d.items || [];
   if (items.length) renderCardsInto(board, items);
-  else board.innerHTML = '<div class="term-empty">没有匹配的条目。可调整搜索词，或新增 / 导入词条。</div>';
+  else board.innerHTML = '<div class="term-empty">没有匹配的条目。可调整搜索词，或到「提炼审定」页新增 / 导入词条。</div>';
   const c = d.counts || {};
   const setRelN = (id, v) => { const el = $('#' + id); if (el) el.textContent = fmt(v || 0); };
   setRelN('relN-角色', c['角色']);
@@ -4313,6 +4316,9 @@ function renderRelease() {
   setRelN('relN-ambiguous', d.ambiguous_total);
   const ambiguousBtn = $('#relAmbiguousBtn');
   if (ambiguousBtn) ambiguousBtn.classList.toggle('on', !!S.release.ambiguous);
+  setRelN('relN-note', d.note_total);
+  const noteBtn = $('#relNoteBtn');
+  if (noteBtn) noteBtn.classList.toggle('on', !!S.release.hasNote);
   const missingBtn = $('#relMissingBtn');
   if (missingBtn) {
     missingBtn.classList.toggle('on', !!S.release.hasMissing);
@@ -4338,61 +4344,6 @@ function renderRelease() {
   const referencedBtn = $('#relReferencedBtn');
   if (referencedBtn) referencedBtn.classList.toggle('on', !!S.release.hasReferenced);
   autoSizeAll($('#view-release'));
-}
-
-function releaseAddPanelIsOpen() {
-  const p = $('#relAddPanel');
-  return p && !p.hidden;
-}
-
-function openRelAdd(kind) {
-  const panel = $('#relAddPanel');
-  const fields = $('#relAddFields');
-  panel.hidden = false;
-  if (kind === '角色') {
-    $('#relAddTitle').textContent = '新增角色';
-    fields.innerHTML =
-      '<label class="field"><span>角色本名（canonical）</span><input class="inp" id="relAddSrc" placeholder="例：ケーター"></label>' +
-      '<label class="field"><span>中文译名</span><input class="inp" id="relAddTarget" placeholder="例：凯特"></label>' +
-      '<label class="field wide"><span>🎯 翻译备注（注入翻译流程，可选）</span><input class="inp" id="relAddTransNote" placeholder="给模型看的提示，例：语气冷淡、不加敬称"></label>';
-  } else {
-    const cat = S.release.category === '机制' ? '机制' : '专名';
-    $('#relAddTitle').textContent = '新增机制 / 专名';
-    fields.innerHTML =
-      '<label class="field"><span>分类</span><select class="sel" id="relAddCat">' +
-        '<option' + (cat === '机制' ? ' selected' : '') + '>机制</option>' +
-        '<option' + (cat === '专名' ? ' selected' : '') + '>专名</option>' +
-      '</select></label>' +
-      '<label class="field"><span>日文原文</span><input class="inp" id="relAddSrc" placeholder="例：カラーゲイン"></label>' +
-      '<label class="field"><span>中文译名</span><input class="inp" id="relAddTarget" placeholder="例：色珠恢复"></label>' +
-      '<label class="field wide"><span>🎯 翻译备注（注入翻译流程，可选）</span><input class="inp" id="relAddTransNote" placeholder="例：数值场景译作「珠色增益」"></label>';
-  }
-  const first = fields.querySelector('input');
-  if (first) setTimeout(() => first.focus(), 40);
-}
-
-async function submitRelAdd() {
-  const kind = $('#relAddTitle').textContent.indexOf('角色') >= 0 ? '角色' : 'term';
-  const src = ($('#relAddSrc') && $('#relAddSrc').value || '').trim();
-  const target = ($('#relAddTarget') && $('#relAddTarget').value || '').trim();
-  const transNote = ($('#relAddTransNote') && $('#relAddTransNote').value || '').trim();
-  if (!src) { toast('请填写原文 / 本名', 'err'); return; }
-  try {
-    if (kind === '角色') {
-      await post('/api/release/save', { item: { category: '角色', canonical: src, target: target, translation_note: transNote } });
-      toast('已新增角色：' + src, 'ok');
-    } else {
-      const cat = $('#relAddCat') ? $('#relAddCat').value : '专名';
-      await post('/api/release/save', { item: { category: cat, src: src, target: target, translation_note: transNote } });
-      toast('已新增 ' + cat + '：' + src, 'ok');
-      if (S.release.category !== cat) { S.release.category = cat; S.release.page = 1; }
-    }
-    $('#relAddPanel').hidden = true;
-    await syncRevision();
-    await loadRelease();
-  } catch (e) {
-    toast('新增失败：' + e.message, 'err');
-  }
 }
 
 /* 语境匹配（提炼审定页）：从本地原稿为条目补抓真实原句。
@@ -6169,6 +6120,13 @@ function bindEvents() {
       return;
     }
 
+    if (e.target.closest('[data-act="rel-note"]')) {
+      S.release.hasNote = !S.release.hasNote;
+      S.release.page = 1;
+      loadRelease();
+      return;
+    }
+
     const panelBtn = e.target.closest('.panel-btn[data-panel]');
     if (panelBtn) {
       const p = panelBtn.dataset.panel;
@@ -6276,11 +6234,7 @@ function bindEvents() {
       case 'bump-version': bumpVersion(); break;
       case 'close-add':
         if ($('#stAddPanel')) $('#stAddPanel').hidden = true;
-        if ($('#relAddPanel')) $('#relAddPanel').hidden = true;
         break;
-      case 'rel-add-character': openRelAdd('character'); break;
-      case 'rel-add-term': openRelAdd('term'); break;
-      case 'rel-add-submit': submitRelAdd(); break;
       case 'rel-export': exportReleasePage(); break;
       case 'st-match-contexts': matchStagingContexts(btn, false); break;
       case 'st-refresh-contexts': matchStagingContexts(btn, true); break;
@@ -6319,6 +6273,11 @@ function bindEvents() {
         break;
       case 'st-ambiguous':
         S.stFilter.ambiguous = !S.stFilter.ambiguous;
+        S.stFilter.page = 1;
+        loadStaging();
+        break;
+      case 'st-note':
+        S.stFilter.hasNote = !S.stFilter.hasNote;
         S.stFilter.page = 1;
         loadStaging();
         break;
@@ -6373,6 +6332,7 @@ function bindEvents() {
         else if (k === 'hasReferenced') S.stFilter.hasReferenced = false;
         else if (k === 'hasMissing') S.stFilter.hasMissing = false;
         else if (k === 'ambiguous') S.stFilter.ambiguous = false;
+        else if (k === 'hasNote') S.stFilter.hasNote = false;
         S.stFilter.page = 1;
         loadStaging();
         break;
@@ -6389,6 +6349,7 @@ function bindEvents() {
         S.stFilter.hasReferenced = false;
         S.stFilter.hasMissing = false;
         S.stFilter.ambiguous = false;
+        S.stFilter.hasNote = false;
         S.stFilter.page = 1;
         { const s = $('#stSearch'); if (s) s.value = ''; }
         loadStaging();

@@ -386,6 +386,7 @@ def list_release_items(
     has_referenced: bool = False,
     has_missing: bool = False,
     ambiguous: bool = False,
+    has_note: bool = False,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
     """翻译词库列表。
@@ -445,6 +446,9 @@ def list_release_items(
     if ambiguous:
         # 只看标记了多义、需要按语境消歧的条目。
         rows = [row for row in rows if is_ambiguous(row)]
+    if has_note:
+        # 只看填了翻译备注的条目：备注会随命中注入翻译提示词。
+        rows = [row for row in rows if clean_text(row.get("translation_note"))]
     needle = clean_text(keyword).casefold()
     if needle:
         rows = [row for row in rows if _row_matches(row, needle)]
@@ -487,6 +491,9 @@ def list_release_items(
             1 for row in all_rows if str(row.get("status") or "approved") != "approved"
         ),
         "ambiguous_total": sum(1 for row in all_rows if is_ambiguous(row)),
+        "note_total": sum(
+            1 for row in all_rows if clean_text(row.get("translation_note"))
+        ),
         "version": str(manifest.get("version") or ""),
         "updated_at": str(manifest.get("updated_at") or ""),
         "notes": str(manifest.get("notes") or ""),
@@ -2215,6 +2222,7 @@ def list_review_items(
     has_missing: bool = False,
     ambiguous: bool = False,
     conflict_only: bool = False,
+    has_note: bool = False,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
     """提炼审定统一视图：历史词库（release）+ 新提炼（staging）。
@@ -2246,6 +2254,7 @@ def list_review_items(
     referenced_count = 0
     missing_related_count = 0
     ambiguous_count = 0
+    note_count = 0
     conflict_count = 0
     referenced = _related_sources(rows)
     character_names = {
@@ -2276,6 +2285,9 @@ def list_review_items(
         # 多义：标记了需要按语境消歧的条目。
         if is_ambiguous(row):
             ambiguous_count += 1
+        # 翻译备注：填了就计入，翻译命中时会注入提示词。
+        if clean_text(row.get("translation_note")):
+            note_count += 1
         if row.get("_conflict"):
             conflict_count += 1
         if row.get("_edit_deleted"):
@@ -2300,6 +2312,7 @@ def list_review_items(
         )
         and (not has_missing or _missing_related(row))
         and (not ambiguous or is_ambiguous(row))
+        and (not has_note or bool(clean_text(row.get("translation_note"))))
         and (not conflict_only or bool(row.get("_conflict")))
         and (not needle or _row_matches(row, needle))
     ]
@@ -2338,6 +2351,7 @@ def list_review_items(
             "has_referenced": referenced_count,
             "has_missing": missing_related_count,
             "ambiguous": ambiguous_count,
+            "has_note": note_count,
             "conflict": conflict_count,
         },
         "staging_counts": {
