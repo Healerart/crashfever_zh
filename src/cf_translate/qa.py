@@ -58,9 +58,14 @@ def check_translation(
     warnings: list[dict[str, Any]] = []
     matches = matcher.match(source)
 
-    # 1) 非多义精确术语：目标译名必须出现。
+    # 1) 非多义角色名：目标译名必须出现。
+    #    硬校验只覆盖 kind == "character"（characters.json 的角色名）。
+    #    机制术语（kind == "term"）仍随提示词下发，但缺译不退回：
+    #    通用词在剧情、说明文里常需按语境改写，硬判会逼出「蓝采和役」这类生硬译文。
     checked_terms: set[tuple[str, str]] = set()
     for match in matches:
+        if match.get("kind") != "character":
+            continue
         if match.get("ambiguous"):
             continue
         target = str(match.get("target") or "")
@@ -82,8 +87,19 @@ def check_translation(
     translation_masked = _masked(translation)
 
     # 2) 连接符：+ 与 - 不允许缺失（& / 不校验，见 _CONNECTOR_RE 注释）。
+    #    先抹掉已命中术语的原文区间：Usagi-chan、麒麟-Linked 这类专名自带连字符，
+    #    译名不必保留，否则会被误判成「效果连接符缺失」。
+    connector_source = source
+    for match in sorted(matches, key=lambda item: int(item.get("end") or 0), reverse=True):
+        start, end = int(match.get("start") or 0), int(match.get("end") or 0)
+        if 0 <= start < end <= len(connector_source):
+            connector_source = (
+                connector_source[:start]
+                + " " * (end - start)
+                + connector_source[end:]
+            )
     source_connectors = Counter(
-        _CONNECTOR_CANON.get(ch, ch) for ch in _CONNECTOR_RE.findall(source_masked)
+        _CONNECTOR_CANON.get(ch, ch) for ch in _CONNECTOR_RE.findall(_masked(connector_source))
     )
     translation_connectors = Counter(
         _CONNECTOR_CANON.get(ch, ch) for ch in _CONNECTOR_RE.findall(translation_masked)
