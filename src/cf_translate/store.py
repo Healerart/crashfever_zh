@@ -401,7 +401,7 @@ def list_release_items(
     """
     if sort not in {"literal", "target", "status", "category"}:
         raise ValueError(f"不支持的排序方式：{sort}")
-    # 词库页只展示有效条目；草稿副本里标了删除的行等发布后再消失。
+    # 词库页只展示有效条目；发布层镜像里标了删除的行等发布后再消失。
     base_rows = [
         row for row in _release_review_rows(root) if not row.get("_edit_deleted")
     ]
@@ -769,7 +769,7 @@ def delete_release_term(
 def _find_draft_row(
     draft: dict[str, Any], category: str, src: str
 ) -> tuple[list[dict[str, Any]], dict[str, Any]] | tuple[None, None]:
-    """在草稿副本里按分类 + 原文找行；找不到再跨分类按原文找。"""
+    """在发布层镜像里按分类 + 原文找行；找不到再跨分类按原文找。"""
     characters = draft["characters"]
     terms = draft["terms"]
     primary = characters if category == "角色" else terms
@@ -790,7 +790,7 @@ def _save_history_item(
     old_src: str,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """把历史条目的编辑写进草稿副本（不碰 data/release/）。"""
+    """把历史条目的编辑写进发布层镜像（不碰 data/release/）。"""
     with _LOCK:
         draft = load_release_draft(root)
         old_category = clean_text(item.get("old_category")) or category
@@ -853,7 +853,11 @@ def _save_history_item(
 def _delete_history_item(
     category: str, src: str, root: str | Path | None = None
 ) -> dict[str, Any]:
-    """在草稿副本里标记删除；发布时才真正从词库移除。"""
+    """在草稿层的历史条目改动区（release-draft.json）里标记删除；发布时才从词库移除。
+
+    该文件位于 data/staging/，但整份镜像已发布词库，改动会在写入词表时整批生效，
+    只供审定页人工操作；脚本 / AI 批量处理应写 data/staging/batches/。
+    """
     with _LOCK:
         draft = load_release_draft(root)
         bucket, row = _find_draft_row(draft, category, src)
@@ -1085,7 +1089,7 @@ def save_release_item(
     item: dict[str, Any],
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """词库页的新增/编辑：写入草稿副本，发布时才回写 data/release/。"""
+    """词库页的新增/编辑：写入发布层镜像，发布时才回写 data/release/。"""
     category = clean_text(item.get("category") or item.get("kind"))
     canonical = clean_text(item.get("canonical") or item.get("src"))
     if not canonical:
@@ -1104,7 +1108,7 @@ def delete_release_item(
     canonical: str = "",
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """词库页删除：在草稿副本里标删除，发布时才真正移除。"""
+    """词库页删除：在发布层镜像里标删除，发布时才真正移除。"""
     category = clean_text(kind)
     name = clean_text(canonical or src)
     if not name:
@@ -1251,7 +1255,7 @@ def save_edits(edits: dict[str, dict[str, Any]], root: str | Path | None = None)
 
 
 # ---------------------------------------------------------------------------
-# 发布词库的草稿副本（release-draft.json）
+# 发布词库的发布层镜像（release-draft.json）
 # ---------------------------------------------------------------------------
 #
 # 历史词库不再用「基线 + edits.json 增量」的双源模型：首次进入审定页时把
@@ -1328,7 +1332,7 @@ def reset_release_draft(root: str | Path | None = None) -> None:
 
 
 def load_release_draft(root: str | Path | None = None) -> dict[str, Any]:
-    """读取草稿副本；首次自动导入，并在发布词库被外部修改时自动同步。"""
+    """读取发布层镜像；首次自动导入，并在发布词库被外部修改时自动同步。"""
     path = release_draft_path(root)
     if path.is_file():
         payload = _read_json(path, None)
@@ -1436,7 +1440,7 @@ def _sync_draft_with_release(
 def _migrate_edits_to_draft(
     draft: dict[str, Any], root: str | Path | None = None
 ) -> None:
-    """把旧 edits.json 合并进草稿副本，然后归档旧文件。"""
+    """把旧 edits.json 合并进发布层镜像，然后归档旧文件。"""
     edits = load_edits(root)
     if not edits:
         return
@@ -1868,6 +1872,10 @@ def update_candidates(
                     continue
                 if field == "related":
                     merged[field] = as_string_list(update[field])
+                elif field == "contexts":
+                    # 语境是数组：走 clean_text 会被整个转成 "['a', 'b']" 字符串，
+                    # 前端 Array.isArray 判假，卡片永远显示「暂无语境」。
+                    merged[field] = normalize_contexts(update[field])
                 elif field == "context_sources":
                     merged[field] = normalize_context_sources(
                         update[field], merged.get("contexts")
@@ -2070,7 +2078,7 @@ def _release_review_rows(root: str | Path | None = None) -> list[dict[str, Any]]
 
 
 def _build_release_review_rows(root: str | Path | None = None) -> list[dict[str, Any]]:
-    """把发布词库的草稿副本转成审定视图行（origin=history）。
+    """把发布词库的发布层镜像转成审定视图行（origin=history）。
 
     行内容来自 ``release-draft.json``；与 ``data/release/`` 基线不同的行
     带 ``_edit_action="update"``，删除的行带 ``_edit_deleted``。
@@ -2121,7 +2129,7 @@ def _mark_history_row(
     item: dict[str, Any],
     baseline: dict[str, tuple[str, dict[str, Any]]],
 ) -> None:
-    """给草稿副本行打上「相对发布词库改了什么」的标记。"""
+    """给发布层镜像行打上「相对发布词库改了什么」的标记。"""
     if item.get("_conflict"):
         row["_conflict"] = True
     if item.get("_deleted"):
@@ -2595,7 +2603,7 @@ def _merge_approved_into_release(
         raise ValueError("bump 必须为 major、minor 或 patch")
     with _LOCK:
         release = load_release(root)
-        # 以草稿副本为基线：历史条目的编辑/删除已经在副本里生效。
+        # 以发布层镜像为基线：历史条目的编辑/删除已经在副本里生效。
         characters, terms, edit_diff = _draft_base(root)
         manifest = release["manifest"] or empty_manifest()
         staging = load_staging(root)
@@ -3817,7 +3825,7 @@ def apply_contexts(
     updates: list[dict[str, Any]],
     root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """批量补语境：只改草稿副本里的 ``contexts``，不动译名与状态。
+    """批量补语境：只改发布层镜像里的 ``contexts``，不动译名与状态。
 
     写进 ``data/staging/release-draft.json``；发布时才回写 ``data/release/``。
     """
@@ -4043,7 +4051,7 @@ def _row_changed(base: dict[str, Any], row: dict[str, Any]) -> bool:
 def _diff_draft_vs_release(
     release: dict[str, Any], draft: dict[str, Any]
 ) -> dict[str, list[dict[str, Any]]]:
-    """草稿副本相对发布词库的差异，结构同 ``_apply_pending_edits``。"""
+    """发布层镜像相对发布词库的差异，结构同 ``_apply_pending_edits``。"""
     diff: dict[str, list[dict[str, Any]]] = {
         "added": [],
         "updated": [],
@@ -4128,7 +4136,7 @@ def _diff_draft_vs_release(
 def _draft_base(
     root: str | Path | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
-    """取草稿副本作为发布基线（跳过已删除行），并算出相对词库的差异。"""
+    """取发布层镜像作为发布基线（跳过已删除行），并算出相对词库的差异。"""
     draft = load_release_draft(root)
     release = load_release(root)
     characters = [

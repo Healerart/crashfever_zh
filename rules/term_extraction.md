@@ -6,7 +6,7 @@
 
 ## 第一步：查词库
 
-`{ref_glossary}` 是本块已命中的词条，`kind: "term" / "character"` 来自已发布词库，`kind: "staging"` 来自待审定草稿区。
+`参考词库` 是本块已命中的词条，`kind: "term" / "character"` 来自已发布词库，`kind: "staging"` 来自待审定草稿区。
 
 已收录的一律跳过，只在能补充这两项时才重新输出，且 `src` 与词库写法完全一致：
 

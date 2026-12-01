@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import re
 from datetime import datetime, timezone
@@ -74,19 +75,41 @@ def as_bool(value: Any) -> bool:
     return clean_text(value).lower() in {"1", "true", "yes", "y", "是", "有", "多义", "√"}
 
 
+def _repr_list(value: str) -> list[Any] | None:
+    """把 "['a', 'b']" 这类整串 repr 解析回数组；不是该形态返回 None。"""
+    text = value.strip()
+    if not (text.startswith("[") and text.endswith("]")):
+        return None
+    try:
+        parsed = ast.literal_eval(text)
+    except (ValueError, SyntaxError):
+        return None
+    return list(parsed) if isinstance(parsed, (list, tuple)) else None
+
+
 def as_string_list(value: Any) -> list[str]:
-    """把字符串 / 数组统一成去重、去空的字符串数组。"""
+    """把字符串 / 数组统一成去重、去空的字符串数组。
+
+    历史导入把数组整体写成了 Python repr（``"['a', 'b']"``），这里递归展开，
+    否则前端 ``Array.isArray`` 判假，卡片永远显示「暂无语境」。
+    """
     if value is None:
         return []
     if isinstance(value, str):
+        parsed = _repr_list(value)
+        if parsed is not None:
+            return as_string_list(parsed)
         text = value.strip()
         return [text] if text else []
     if isinstance(value, (list, tuple, set)):
         result: list[str] = []
         for item in value:
             text = clean_text(item)
-            if text and text not in result:
-                result.append(text)
+            parsed = _repr_list(text)
+            texts = as_string_list(parsed) if parsed is not None else [text]
+            for entry in texts:
+                if entry and entry not in result:
+                    result.append(entry)
         return result
     text = clean_text(value)
     return [text] if text else []

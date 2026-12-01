@@ -152,8 +152,11 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
         <h3>自增草稿批次（<code>data/staging/batches/</code>）</h3>
         <p>新提炼或手动导入到草稿区的词条会自动按编号递增写入 <code>data/staging/batches/batch_0001_YYYYMMDD_&lt;tag&gt;.json</code>，读取草稿时后端自动扫描合并全部批次，批准发布进 <code>data/release/</code> 后自动清理已清空的批次文件。</p>
         <p><strong>草稿批次不入 Git</strong>：<code>data/staging/</code> 整个目录都在忽略名单里，批次文件只在本机流转；需要跨机共享时，先审定并入 <code>data/release/</code> 再同步词库。</p>
-        <h3>历史词条也放在草稿层（<code>data/staging/release-draft.json</code>）</h3>
+        <h3>历史词条改动区（<code>data/staging/release-draft.json</code>，属草稿层）</h3>
         <p>首次进入审定页时，后端把 <code>data/release/</code> 全量导入 <code>data/staging/release-draft.json</code>；之后对历史条目的编辑、删除、改分类、改原文都直接改这份<strong>工作副本</strong>，不再维护「基线 + 增量」两套数据：</p>
+        <div class="note warn">
+          <strong>归属：文件在 <code>data/staging/</code>，属草稿层，但它整份镜像已发布词库。</strong>任何改动都会在「写入词表」时整批生效，影响面等同发布，因此只供人工在审定页操作；脚本 / AI 可写 <code>data/staging/batches/</code> 的新词候选，批量改历史条目请交给人工。
+        </div>
         <ul>
           <li><strong>单一数据层</strong>：审定页与词库页都从副本读取，编辑结果立刻可见；副本行带 <code>_edit_action</code> / <code>_edit_category_from</code> / <code>_edit_deleted</code> 标记，用来显示「相对发布词库改了什么」。</li>
           <li><strong>发布才落库</strong>：只有「写入词表 / 发布」时才把副本整体回写 <code>data/release/</code>，随后副本重置，下次按新词库重新导入。</li>
