@@ -47,6 +47,16 @@ def _masked(text: str) -> str:
     return masked
 
 
+def _blank_spans(text: str, matches: list[dict[str, Any]]) -> str:
+    """把已命中词条的原文区间替换成空格，避免专名内部的符号参与硬校验。"""
+    blanked = text
+    for match in sorted(matches, key=lambda item: int(item.get("end") or 0), reverse=True):
+        start, end = int(match.get("start") or 0), int(match.get("end") or 0)
+        if 0 <= start < end <= len(blanked):
+            blanked = blanked[:start] + " " * (end - start) + blanked[end:]
+    return blanked
+
+
 def check_translation(
     source: str,
     translation: str,
@@ -89,15 +99,7 @@ def check_translation(
     # 2) 连接符：+ 与 - 不允许缺失（& / 不校验，见 _CONNECTOR_RE 注释）。
     #    先抹掉已命中术语的原文区间：Usagi-chan、麒麟-Linked 这类专名自带连字符，
     #    译名不必保留，否则会被误判成「效果连接符缺失」。
-    connector_source = source
-    for match in sorted(matches, key=lambda item: int(item.get("end") or 0), reverse=True):
-        start, end = int(match.get("start") or 0), int(match.get("end") or 0)
-        if 0 <= start < end <= len(connector_source):
-            connector_source = (
-                connector_source[:start]
-                + " " * (end - start)
-                + connector_source[end:]
-            )
+    connector_source = _blank_spans(source, matches)
     source_connectors = Counter(
         _CONNECTOR_CANON.get(ch, ch) for ch in _CONNECTOR_RE.findall(_masked(connector_source))
     )
@@ -131,8 +133,9 @@ def check_translation(
             )
 
     # 4) 数字 / 百分比不允许缺失或篡改。占位符另行校验，避免把 {0} 的 0 当普通数字。
+    # 专名内部的数字不算效果数值：ルイ16世 → 路易十六 不该被判「16 缺失」。
     source_numbers = Counter(
-        _NUMBER_RE.findall(_PLACEHOLDER_RE.sub(" ", source_masked))
+        _NUMBER_RE.findall(_PLACEHOLDER_RE.sub(" ", _masked(_blank_spans(source, matches))))
     )
     translation_numbers = Counter(
         _NUMBER_RE.findall(_PLACEHOLDER_RE.sub(" ", translation_masked))
