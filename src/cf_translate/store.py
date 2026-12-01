@@ -36,7 +36,7 @@ from .paths import (
     working_translations_dir,
 )
 from .qa import check_translation
-from .review_logic import ensure_unique, find_duplicate
+from .review_logic import ensure_unique, find_duplicate, merge_review_fields
 from .revision import bump_revision, current_revision
 from .schema import (
     CANDIDATE_STATUSES,
@@ -44,7 +44,6 @@ from .schema import (
     TERM_DOMAINS,
     UNIT_STATUSES,
     as_bool,
-    as_string_list,
     clean_text,
     empty_manifest,
     empty_staging,
@@ -55,7 +54,6 @@ from .schema import (
     normalize_character,
     normalize_context_sources,
     normalize_contexts,
-    normalize_target_dots,
     normalize_term,
     normalize_unit,
     summarize_units,
@@ -805,39 +803,13 @@ def _save_history_item(
         ensure_unique(target_bucket, category, src, exclude=row)
         base = dict(row or {})
         base.pop("_deleted", None)
-        target = clean_text(item.get("target")) or clean_text(base.get("target"))
-        note = translation_note_of(item) or clean_text(base.get("translation_note"))
-        status = clean_text(item.get("status")) or clean_text(base.get("status")) or "approved"
+        fields = merge_review_fields(
+            base, item, category=category, src=src, default_status="approved"
+        )
         if category == "角色":
-            normalized = normalize_character(
-                {
-                    "canonical": src,
-                    "target": target,
-                    "related": item.get("related") if "related" in item else base.get("related"),
-                    "ambiguous_reason": item.get(
-                        "ambiguous_reason", base.get("ambiguous_reason")
-                    ),
-                    "translation_note": note,
-                    "status": status,
-                    "contexts": base.get("contexts") or [],
-                    "context_sources": base.get("context_sources") or {},
-                }
-            )
+            normalized = normalize_character({"canonical": src, **fields})
         else:
-            normalized = normalize_term(
-                {
-                    "src": src,
-                    "target": target,
-                    "domain": category,
-                    "ambiguous_reason": item.get(
-                        "ambiguous_reason", base.get("ambiguous_reason")
-                    ),
-                    "translation_note": note,
-                    "status": status,
-                    "contexts": base.get("contexts") or [],
-                    "context_sources": base.get("context_sources") or {},
-                }
-            )
+            normalized = normalize_term({"src": src, "domain": category, **fields})
         if bucket is not None and row is not None and old_category == category:
             bucket[bucket.index(row)] = normalized
         else:
@@ -1826,21 +1798,6 @@ def add_candidate(
     return result
 
 
-_ALLOWED_UPDATE_FIELDS = {
-    "category",
-    "src",
-    "target",
-    "related",
-    "ambiguous_reason",
-    "translation_note",
-    "status",
-    "contexts",
-    "context_sources",
-    "source_doc",
-    "task_id",
-}
-
-
 def update_candidates(
     updates: Iterable[dict[str, Any]],
     root: str | Path | None = None,
@@ -1866,53 +1823,31 @@ def update_candidates(
             if item is None:
                 errors.append(f"未找到草稿：{candidate_id}")
                 continue
-            if "status" in update and clean_text(update["status"]) not in CANDIDATE_STATUSES:
-                errors.append(f"非法状态：{update['status']}")
-                continue
-            if "category" in update and clean_text(update["category"]) not in CATEGORIES:
-                errors.append(f"非法分类：{update['category']}")
-                continue
-            merged = dict(item)
-            for field in _ALLOWED_UPDATE_FIELDS:
-                if field not in update:
-                    continue
-                if field == "related":
-                    merged[field] = as_string_list(update[field])
-                elif field == "contexts":
-                    # 语境是数组：走 clean_text 会被整个转成 "['a', 'b']" 字符串，
-                    # 前端 Array.isArray 判假，卡片永远显示「暂无语境」。
-                    merged[field] = normalize_contexts(update[field])
-                elif field == "context_sources":
-                    merged[field] = normalize_context_sources(
-                        update[field], merged.get("contexts")
-                    )
-                elif field == "target":
-                    merged[field] = normalize_target_dots(update[field])
-                else:
-                    merged[field] = clean_text(update[field])
-            if "contexts" in update and "context_sources" not in update:
-                merged["context_sources"] = normalize_context_sources(
-                    merged.get("context_sources"), merged.get("contexts")
-                )
-            category = clean_text(merged.get("category"))
-            src = clean_text(merged.get("src"))
+            category = clean_text(update.get("category") or item.get("category"))
+            src = clean_text(update.get("src") or item.get("src"))
             if not src:
                 errors.append("原文 src 不能为空")
                 continue
             if category not in CATEGORIES:
                 errors.append(f"非法分类：{category}")
                 continue
-            if category != "角色":
-                merged["related"] = []
-            related = [
-                value for value in merged.get("related") or [] if value and value != src
-            ]
-            merged["related"] = related
-            if not is_ambiguous(merged):
-                merged["ambiguous_reason"] = ""
+            try:
+                fields = merge_review_fields(
+                    item, update, category=category, src=src, default_status="pending"
+                )
+            except ValueError as exc:
+                errors.append(str(exc))
+                continue
             if find_duplicate(candidates, category, src, exclude=item) is not None:
                 errors.append(f"重复草稿：{src}")
                 continue
+            merged = dict(item)
+            merged.update(fields)
+            for field in ("source_doc", "task_id"):
+                if field in update:
+                    merged[field] = clean_text(update[field])
+            merged["category"] = category
+            merged["src"] = src
             item.clear()
             item.update(merged)
             item["updated_at"] = now_iso()
