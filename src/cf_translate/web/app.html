@@ -875,6 +875,12 @@ code,.mono{font-family:var(--mono)}
 .git-meta-row{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
 .git-meta-row b{color:#dbe3f2;font-weight:500}
 .git-meta-row .mono{font-family:var(--mono);font-size:10.5px;color:#a5b4fc;word-break:break-all}
+.git-target{margin:2px 0;padding:8px 10px;border:1px solid rgba(52,211,153,.22);border-radius:9px;background:rgba(52,211,153,.05)}
+.git-target.warn{border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.06)}
+.git-target .gt-label{font-size:9.5px;color:var(--faint);letter-spacing:.04em;margin-bottom:2px}
+.git-target .gt-url{display:block;font-family:var(--mono);font-size:10.5px;color:#a5b4fc;word-break:break-all;text-decoration:none}
+.git-target.warn .gt-url{color:#fcd34d}
+.git-target .gt-hint{font-size:10px;color:var(--muted);line-height:1.6;margin-top:4px}
 .git-count{font-family:var(--mono);font-size:10px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:#c7d2fe}
 .git-list{display:flex;flex-direction:column;gap:3px;max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.16);padding:5px}
 .git-item{display:flex;align-items:center;gap:7px;font-size:10.5px;color:#c6d1e4;padding:2px 4px;border-radius:5px}
@@ -1523,7 +1529,7 @@ code,.mono{font-family:var(--mono)}
       <div class="section-head">
         <div>
           <h2>同步与状态</h2>
-          <p class="lede">Git 云端同步只管白名单内的共享变更（词库、共享草稿批次、规则、文档与源码），本地私有配置永远不上传；右侧用于确认服务端口、数据根目录与接口健康度。</p>
+          <p class="lede">Git 云端同步只管白名单内的共享变更（词库、共享草稿批次、规则、文档与源码），本地私有配置永远不上传；上传目标以页面显示的 origin 为准，只做 commit + push，不会自动创建 PR。右侧用于确认服务端口、数据根目录与接口健康度。</p>
         </div>
         <div class="head-actions">
           <button class="btn" type="button" data-act="git-refresh">↻ 刷新 Git 状态</button>
@@ -2981,6 +2987,31 @@ const GIT_STATUS_LABEL = {
   U: '冲突', MM: '暂存+修改', AM: '新增+修改'
 };
 
+// 协作主仓库：远端不是它时必须显式警告，避免推到个人仓库还以为同步成功。
+const COLLAB_REMOTE_KEY = 'github.com/healerart/crashfever_zh';
+
+function remoteWebUrl(url) {
+  let text = String(url || '').trim();
+  if (!text) return '';
+  const scp = text.match(/^git@([^:]+):(.+)$/);
+  if (scp) text = 'https://' + scp[1] + '/' + scp[2];
+  const ssh = text.match(/^ssh:\/\/[^@]*@([^/]+)\/(.+)$/);
+  if (ssh) text = 'https://' + ssh[1] + '/' + ssh[2];
+  text = text.replace(/\.git$/i, '').replace(/\/+$/, '');
+  return /^https?:\/\//i.test(text) ? text : '';
+}
+
+function remoteRepoKey(url) {
+  const web = remoteWebUrl(url);
+  if (!web) return '';
+  try {
+    const parsed = new URL(web);
+    return (parsed.hostname + parsed.pathname).replace(/\/+$/, '').toLowerCase();
+  } catch (e) {
+    return '';
+  }
+}
+
 async function loadSync() {
   await Promise.all([loadGitStatus(), loadHealth()]);
 }
@@ -3033,12 +3064,26 @@ function renderGit() {
     else { badge.className = 'badge ok'; badge.textContent = '工作区干净'; }
   }
   if (meta) {
+    const remote = String(g.remote_url || '');
+    const remoteWeb = remoteWebUrl(remote);
+    const isCollabRemote = remoteRepoKey(remote) === COLLAB_REMOTE_KEY;
+    const targetHint = !remote
+      ? '未配置 origin，无法拉取或上传。先执行 git remote add origin <仓库地址>。'
+      : (isCollabRemote
+        ? '「提交并上传」只会推送到这个仓库；多人协作请推分支并发起 PR，不要直接推 main。'
+        : '⚠ 当前 origin 不是协作主仓库（github.com/Healerart/crashfever_zh）。上传只会进入上面这个仓库，不会进入主仓库；多人协作请先改 origin，或从主仓库 fork 后开 PR。');
     meta.innerHTML =
       '<div class="git-meta-row"><span>分支</span><b>' + esc(g.branch || '—') + '</b>' +
-        '<span>上游</span><b class="mono">' + esc(g.upstream || '未跟踪远端') + '</b>' +
+        '<span>上游</span><b class="mono">' + esc(g.upstream || '未设置 upstream') + '</b>' +
         '<span class="git-count">ahead ' + fmt(g.ahead) + '</span>' +
         '<span class="git-count">behind ' + fmt(g.behind) + '</span></div>' +
-      '<div class="git-meta-row"><span>远端</span><span class="mono">' + esc(g.remote_url || '未配置 origin') + '</span></div>' +
+      '<div class="git-target' + (isCollabRemote ? '' : ' warn') + '">' +
+        '<div class="gt-label">推送目标（origin）</div>' +
+        (remoteWeb
+          ? '<a class="gt-url" href="' + esc(remoteWeb) + '" target="_blank" rel="noreferrer">' + esc(remote) + '</a>'
+          : '<span class="gt-url">' + esc(remote || '未配置 origin') + '</span>') +
+        '<div class="gt-hint">' + esc(targetHint) + '</div>' +
+      '</div>' +
       '<div class="git-meta-row"><span>本次可同步</span><b>' + fmt((g.allowed || []).length) + '</b><span>项</span>' +
         '<span style="color:var(--faint)">·</span><span>受保护改动</span><b>' + fmt((g.blocked || []).length) + '</b><span>项</span></div>';
   }
@@ -3063,7 +3108,7 @@ function renderGit() {
   }
   if (hint) {
     hint.textContent = dirty
-      ? '勾选要上传的改动后点「提交并上传」'
+      ? '勾选后点「提交并上传」：只会 commit + push 到上方 origin，不会自动创建 PR'
       : '没有可提交的改动，可直接拉取云端更新';
   }
   const log = $('#gitLog');
