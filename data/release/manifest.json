@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
-  "updated_at": "2026-12-01T01:03:35+08:00",
-  "character_count": 1787,
-  "term_count": 230,
-  "notes": "并入：新增角色 0、别名 0、术语 1",
+  "updated_at": "2026-12-01T15:48:26+08:00",
+  "character_count": 3136,
+  "term_count": 2215,
+  "notes": "并入：新增角色 1348、术语 1986",
   "last_operation": "角色保存：パック",
-  "mechanism_count": 202,
-  "proper_noun_count": 28,
-  "related_count": 0
+  "mechanism_count": 844,
+  "proper_noun_count": 1371,
+  "related_count": 508
 }
