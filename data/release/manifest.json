@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
-  "updated_at": "2026-12-01T23:59:06+08:00",
-  "character_count": 3009,
+  "updated_at": "2026-12-02T00:47:49+08:00",
+  "character_count": 3006,
   "term_count": 1857,
   "notes": "并入：新增角色 0、术语 0；跳过 10 条",
   "last_operation": "恢复误删并转草稿删除",
   "mechanism_count": 732,
   "proper_noun_count": 1125,
-  "related_count": 519
+  "related_count": 525
 }

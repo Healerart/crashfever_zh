@@ -30,6 +30,7 @@ from .paths import (
     input_translate_dir,
     release_dir,
     staging_batches_dir,
+    staging_context_sources_path,
     staging_edits_path,
     tasks_dir,
     translations_dir,
@@ -184,6 +185,124 @@ def _strip_context_sources(item: dict[str, Any]) -> dict[str, Any]:
     return clean
 
 
+# 语境来源旁路表：`data/release/` 不保存 context_sources，单独存这里。
+# 结构：{"characters": {canonical: {语境: 原稿路径}}, "terms": {src: {...}}}
+_CONTEXT_SOURCE_KINDS = (("characters", "canonical"), ("terms", "src"))
+
+
+def load_context_sources(
+    root: str | Path | None = None,
+) -> dict[str, dict[str, dict[str, str]]]:
+    """读取语境来源旁路表；文件不存在时返回空表。"""
+    payload = _read_json(staging_context_sources_path(root), {})
+    result: dict[str, dict[str, dict[str, str]]] = {"characters": {}, "terms": {}}
+    if not isinstance(payload, dict):
+        return result
+    for kind, _ in _CONTEXT_SOURCE_KINDS:
+        bucket = payload.get(kind)
+        if not isinstance(bucket, dict):
+            continue
+        for raw_name, raw_mapping in bucket.items():
+            name = clean_text(raw_name)
+            mapping = normalize_context_sources(raw_mapping)
+            if name and mapping:
+                result[kind][name] = mapping
+    return result
+
+
+def save_context_sources(
+    sources: dict[str, dict[str, dict[str, str]]],
+    root: str | Path | None = None,
+) -> None:
+    payload = {
+        kind: {
+            name: mapping
+            for name, mapping in (sources.get(kind) or {}).items()
+            if clean_text(name) and mapping
+        }
+        for kind, _ in _CONTEXT_SOURCE_KINDS
+    }
+    _write_json(staging_context_sources_path(root), payload)
+
+
+def _collect_context_sources(
+    characters: list[dict[str, Any]],
+    terms: list[dict[str, Any]],
+    root: str | Path | None = None,
+) -> dict[str, dict[str, dict[str, str]]]:
+    """把本次要写入词库的条目来源并进旁路表，并清掉已删除条目的旧记录。"""
+    existing = load_context_sources(root)
+    collected: dict[str, dict[str, dict[str, str]]] = {"characters": {}, "terms": {}}
+    for kind, key_field in _CONTEXT_SOURCE_KINDS:
+        rows = characters if kind == "characters" else terms
+        bucket = existing.get(kind) or {}
+        for item in rows:
+            name = clean_text(item.get(key_field))
+            if not name:
+                continue
+            contexts = normalize_contexts(item.get("contexts"))
+            incoming = normalize_context_sources(item.get("context_sources"), contexts)
+            kept = normalize_context_sources(bucket.get(name), contexts)
+            if incoming or kept:
+                merged = dict(kept)
+                merged.update(incoming)
+                collected[kind][name] = merged
+    return collected
+
+
+def _attach_context_sources(
+    characters: list[dict[str, Any]],
+    terms: list[dict[str, Any]],
+    sources: dict[str, dict[str, dict[str, str]]],
+) -> None:
+    """把旁路表里的来源挂回词条（仅保留当前语境仍然存在的映射）。"""
+    for kind, key_field in _CONTEXT_SOURCE_KINDS:
+        rows = characters if kind == "characters" else terms
+        bucket = sources.get(kind) or {}
+        for item in rows:
+            name = clean_text(item.get(key_field))
+            mapping = bucket.get(name)
+            if mapping:
+                item["context_sources"] = normalize_context_sources(
+                    mapping, item.get("contexts")
+                )
+
+
+def _attach_draft_context_sources(
+    draft: dict[str, Any], root: str | Path | None = None
+) -> bool:
+    """给旧草稿镜像补上旁路表来源（只补空的，不覆盖已有）。"""
+    changed = False
+    sources = load_context_sources(root)
+    for kind, key_field in _CONTEXT_SOURCE_KINDS:
+        bucket = sources.get(kind) or {}
+        for item in draft.get(kind) or []:
+            if item.get("context_sources"):
+                continue
+            name = clean_text(item.get(key_field))
+            mapping = bucket.get(name)
+            if not mapping:
+                continue
+            attached = normalize_context_sources(mapping, item.get("contexts"))
+            if attached:
+                item["context_sources"] = attached
+                changed = True
+    return changed
+
+
+def _merge_context_sources_into(
+    existing: dict[str, Any], item: dict[str, Any], contexts: Any
+) -> None:
+    """把 incoming 的语境来源并入 existing；已有映射优先，不覆盖。"""
+    incoming = normalize_context_sources(item.get("context_sources"), contexts)
+    if not incoming:
+        return
+    merged = normalize_context_sources(existing.get("context_sources"), contexts)
+    for key, value in incoming.items():
+        merged.setdefault(key, value)
+    existing["context_sources"] = merged
+
+
 def save_release(
     characters: list[dict[str, Any]],
     terms: list[dict[str, Any]],
@@ -192,6 +311,8 @@ def save_release(
     bump: bool = True,
 ) -> dict[str, Any]:
     base = release_dir(root)
+    # 语境来源单独存旁路表：写入词表后，审定页历史行仍能显示来源。
+    save_context_sources(_collect_context_sources(characters, terms, root), root)
     # 正式词库只留翻译相关字段：context_sources 是审核期溯源，不落盘。
     characters = [_strip_context_sources(item) for item in characters]
     terms = [_strip_context_sources(item) for item in terms]
@@ -577,6 +698,9 @@ def save_release_character(
     """新增 / 更新角色（支持重命名防冲突与别称增删改）。"""
     with _LOCK:
         release = load_release(root)
+        _attach_context_sources(
+            release["characters"], release["terms"], load_context_sources(root)
+        )
         characters = release["characters"]
         old_canonical = clean_text(
             item.get("old_canonical") or item.get("original_canonical")
@@ -631,6 +755,9 @@ def save_release_character(
                 "translation_note": translation_note_of(item)
                 or translation_note_of(source_item),
                 "contexts": item.get("contexts", source_item.get("contexts")),
+                "context_sources": item.get(
+                    "context_sources", source_item.get("context_sources")
+                ),
                 "status": item.get("status", source_item.get("status")),
             }
         )
@@ -689,6 +816,9 @@ def save_release_term(
     """新增 / 更新机制或专名术语（支持重命名防冲突）。"""
     with _LOCK:
         release = load_release(root)
+        _attach_context_sources(
+            release["characters"], release["terms"], load_context_sources(root)
+        )
         terms = release["terms"]
         old_src = clean_text(item.get("old_src") or item.get("original_src"))
         src = clean_text(item.get("src") or item.get("source"))
@@ -731,6 +861,9 @@ def save_release_term(
                 "translation_note": translation_note_of(item)
                 or translation_note_of(merged_source),
                 "contexts": item.get("contexts", merged_source.get("contexts")),
+                "context_sources": item.get(
+                    "context_sources", merged_source.get("context_sources")
+                ),
                 "status": item.get("status", merged_source.get("status")),
             }
         )
@@ -1356,9 +1489,11 @@ def release_draft_path(root: str | Path | None = None) -> Path:
 
 
 def _row_hash(row: dict[str, Any]) -> str:
-    """行内容指纹：忽略以下划线开头的内部标记。"""
+    """行内容指纹：忽略以下划线开头的内部标记与审核期来源信息。"""
     payload = {
-        key: value for key, value in row.items() if not str(key).startswith("_")
+        key: value
+        for key, value in row.items()
+        if not str(key).startswith("_") and key != "context_sources"
     }
     text = json.dumps(payload, sort_keys=True, ensure_ascii=False)
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
@@ -1391,6 +1526,10 @@ def _draft_base_hashes(release: dict[str, Any]) -> dict[str, dict[str, str]]:
 
 def _draft_from_release(root: str | Path | None = None) -> dict[str, Any]:
     release = load_release(root)
+    # 把旁路表里的语境来源挂回镜像行，历史条目因此仍能显示来源。
+    _attach_context_sources(
+        release["characters"], release["terms"], load_context_sources(root)
+    )
     return {
         "version": _DRAFT_VERSION,
         "imported_at": now_iso(),
@@ -1424,13 +1563,17 @@ def load_release_draft(root: str | Path | None = None) -> dict[str, Any]:
         if isinstance(payload, dict):
             version = payload.get("version")
             if version == _DRAFT_VERSION:
-                return _refresh_draft(payload, root)
+                draft = _refresh_draft(payload, root)
+                if _attach_draft_context_sources(draft, root):
+                    save_release_draft(draft, root)
+                return draft
             if version == 1:
                 # 旧副本没有基线指纹：以当前发布词库为基线升级。
                 release = load_release(root)
                 payload["version"] = _DRAFT_VERSION
                 payload["base_fingerprint"] = _release_base_fingerprint(root)
                 payload["base_hashes"] = _draft_base_hashes(release)
+                _attach_draft_context_sources(payload, root)
                 save_release_draft(payload, root)
                 return payload
     draft = _draft_from_release(root)
@@ -1842,6 +1985,11 @@ def append_candidates(
                 if context not in contexts:
                     contexts.append(context)
             existing["contexts"] = contexts[:8]
+            merged_sources = dict(existing.get("context_sources") or {})
+            merged_sources.update(candidate.get("context_sources") or {})
+            existing["context_sources"] = normalize_context_sources(
+                merged_sources, contexts[:8]
+            )
             existing["source_doc"] = _merge_source_doc(
                 str(existing.get("source_doc") or ""),
                 str(candidate.get("source_doc") or ""),
@@ -2080,7 +2228,12 @@ def _release_fingerprint(root: str | Path | None = None) -> tuple:
     return (
         "release",
         _fingerprint(
-            [base / "characters.json", base / "terms.json", base / "manifest.json"]
+            [
+                base / "characters.json",
+                base / "terms.json",
+                base / "manifest.json",
+                staging_context_sources_path(root),
+            ]
         ),
         _draft_fingerprint(root),
     )
@@ -2841,6 +2994,9 @@ def _merge_approved_into_release(
                         "ambiguous_reason": item.get("ambiguous_reason"),
                         "translation_note": translation_note_of(item),
                         "contexts": normalize_contexts(item.get("contexts")),
+                        "context_sources": normalize_context_sources(
+                            item.get("context_sources"), item.get("contexts")
+                        ),
                         # pending 草稿入库后仍标 pending，Matcher 不加载它。
                         "status": clean_text(item.get("status")) or "approved",
                     }
@@ -2859,18 +3015,22 @@ def _merge_approved_into_release(
                 note = translation_note_of(item)
                 if note:
                     existing["translation_note"] = note
-                existing["contexts"] = merge_contexts(
+                merged_contexts = merge_contexts(
                     existing.get("contexts"), item.get("contexts")
                 )
+                existing["contexts"] = merged_contexts
+                _merge_context_sources_into(existing, item, merged_contexts)
                 upgraded_characters += 1
                 merged_ids.add(str(item.get("id")))
             elif clean_text(existing.get("target")) in {"", src} and target != src:
                 existing["target"] = target
                 if not clean_text(existing.get("translation_note")):
                     existing["translation_note"] = translation_note_of(item)
-                existing["contexts"] = merge_contexts(
+                merged_contexts = merge_contexts(
                     existing.get("contexts"), item.get("contexts")
                 )
+                existing["contexts"] = merged_contexts
+                _merge_context_sources_into(existing, item, merged_contexts)
                 merged_ids.add(str(item.get("id")))
             else:
                 # 条目已存在：译名有变化就更新（不再丢弃修改），语境始终合并。
@@ -2894,8 +3054,8 @@ def _merge_approved_into_release(
                 merged_contexts = merge_contexts(
                     existing.get("contexts"), item.get("contexts")
                 )
-                if merged_contexts != normalize_contexts(existing.get("contexts")):
-                    existing["contexts"] = merged_contexts
+                existing["contexts"] = merged_contexts
+                _merge_context_sources_into(existing, item, merged_contexts)
                 if updated_fields:
                     char_updates.append(
                         {
@@ -2930,6 +3090,9 @@ def _merge_approved_into_release(
                         "ambiguous_reason": item.get("ambiguous_reason"),
                         "translation_note": translation_note_of(item),
                         "contexts": normalize_contexts(item.get("contexts")),
+                        "context_sources": normalize_context_sources(
+                            item.get("context_sources"), item.get("contexts")
+                        ),
                         # pending 草稿入库后仍标 pending，Matcher 不加载它。
                         "status": clean_text(item.get("status")) or "approved",
                     }
@@ -2949,18 +3112,22 @@ def _merge_approved_into_release(
                 note = translation_note_of(item)
                 if note:
                     existing["translation_note"] = note
-                existing["contexts"] = merge_contexts(
+                merged_contexts = merge_contexts(
                     existing.get("contexts"), item.get("contexts")
                 )
+                existing["contexts"] = merged_contexts
+                _merge_context_sources_into(existing, item, merged_contexts)
                 upgraded_terms += 1
                 merged_ids.add(str(item.get("id")))
             elif clean_text(existing.get("target")) in {"", src} and target != src:
                 existing["target"] = target
                 if not clean_text(existing.get("translation_note")):
                     existing["translation_note"] = translation_note_of(item)
-                existing["contexts"] = merge_contexts(
+                merged_contexts = merge_contexts(
                     existing.get("contexts"), item.get("contexts")
                 )
+                existing["contexts"] = merged_contexts
+                _merge_context_sources_into(existing, item, merged_contexts)
                 merged_ids.add(str(item.get("id")))
             else:
                 # 条目已存在：译名有变化就更新（不再丢弃修改），语境始终合并。
@@ -2984,8 +3151,8 @@ def _merge_approved_into_release(
                 merged_contexts = merge_contexts(
                     existing.get("contexts"), item.get("contexts")
                 )
-                if merged_contexts != normalize_contexts(existing.get("contexts")):
-                    existing["contexts"] = merged_contexts
+                existing["contexts"] = merged_contexts
+                _merge_context_sources_into(existing, item, merged_contexts)
                 if updated_fields:
                     term_updates.append(
                         {
@@ -3027,10 +3194,13 @@ def _merge_approved_into_release(
                 target_item = term_index.get(src)
                 if target_item is None:
                     continue
-            merged_contexts = merge_contexts(target_item.get("contexts"), contexts)
-            if merged_contexts != normalize_contexts(target_item.get("contexts")):
+            old_contexts = normalize_contexts(target_item.get("contexts"))
+            merged_contexts = merge_contexts(old_contexts, contexts)
+            if merged_contexts != old_contexts:
                 target_item["contexts"] = merged_contexts
                 contexts_added += 1
+            # 语境没变也要补来源：同一句话可能来自多个原稿。
+            _merge_context_sources_into(target_item, item, merged_contexts)
 
         version = str(manifest.get("version") or "1.0.0")
         if bump is not None:

@@ -45,6 +45,15 @@ def staging_edits_path(root: str | Path | None = None) -> Path:
     return staging_dir(root) / "edits.json"
 
 
+def staging_context_sources_path(root: str | Path | None = None) -> Path:
+    """语境来源旁路表：原句 → 原稿路径。
+
+    ``context_sources`` 是审核期溯源，不写进 ``data/release/``；单独存
+    在 staging 侧车文件里，写入词库后仍可回显历史条目的来源。
+    """
+    return staging_dir(root) / "context-sources.json"
+
+
 def tasks_dir(root: str | Path | None = None) -> Path:
     return get_project_root(root) / "data" / "tasks"
 

@@ -1237,10 +1237,12 @@
   },
   {
     "canonical": "アストライアー",
-    "target": "阿斯特赖厄",
+    "target": "阿斯特莱亚",
+    "related": [
+      "アストライア"
+    ],
     "ambiguous_reason": "",
-    "translation_note": "",
-    "status": "approved",
+    "translation_note": "长音表记变体，与「アストライア」同一角色；统一译「阿斯特莱亚」。",
     "contexts": [
       "アストライアー",
       "星神 アストライアー",
@@ -1250,7 +1252,8 @@
       "アストライアーはHPが一定以下になると",
       "【<font color=\"#ffe22a\">斎藤</font>、<font color=\"#ffe22a\">ミカエル</font>、<font color=\"#ffe22a\">アストライアー</font>をGETしよう！",
       "・満天の星降神 アストライアー"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "アスフィ",
@@ -22168,17 +22171,22 @@
   {
     "canonical": "ラビット・ハッピー",
     "target": "白兔·哈皮",
+    "related": [
+      "ラビット"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved",
     "contexts": [
       "夢宴の案内人 ラビット・ハッピー"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ラビット・ユキネ",
     "target": "雪音兔",
-    "related": [],
+    "related": [
+      "ラビット"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
     "contexts": [
@@ -36036,7 +36044,9 @@
   {
     "canonical": "ラビットユキネ",
     "target": "雪音兔",
-    "related": [],
+    "related": [
+      "ラビット"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
     "contexts": [
@@ -38990,7 +39000,9 @@
   {
     "canonical": "レッサ",
     "target": "蕾莎",
-    "related": [],
+    "related": [
+      "レッサー"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
     "contexts": [
@@ -39168,39 +39180,6 @@
     "contexts": [
       "シェリル",
       "私はシェリル！"
-    ],
-    "status": "approved"
-  },
-  {
-    "canonical": "新門 紅丸",
-    "target": "新门红丸",
-    "related": [],
-    "ambiguous_reason": "",
-    "translation_note": "",
-    "contexts": [
-      "新門 紅丸"
-    ],
-    "status": "approved"
-  },
-  {
-    "canonical": "森羅 日下部",
-    "target": "森罗日下部",
-    "related": [],
-    "ambiguous_reason": "",
-    "translation_note": "",
-    "contexts": [
-      "森羅 日下部"
-    ],
-    "status": "approved"
-  },
-  {
-    "canonical": "象 日下部",
-    "target": "象日下部",
-    "related": [],
-    "ambiguous_reason": "",
-    "translation_note": "",
-    "contexts": [
-      "象 日下部"
     ],
     "status": "approved"
   },
@@ -44575,7 +44554,9 @@
   {
     "canonical": "ピナーカ",
     "target": "比那卡",
-    "related": [],
+    "related": [
+      "ピナカ"
+    ],
     "ambiguous_reason": "",
     "translation_note": "为已知「ピナカ」（比那卡）的长音拼写变体，同一神明，沿用既有译名「比那卡」，不另立新名。",
     "contexts": [
