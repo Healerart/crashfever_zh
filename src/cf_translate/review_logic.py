@@ -44,7 +44,7 @@ def find_duplicate(
     wanted_category = clean_text(category)
     wanted_src = clean_text(src)
     for row in rows:
-        if row is exclude:
+        if row is exclude or row.get("_deleted"):
             continue
         if row_category(row) == wanted_category and row_src(row) == wanted_src:
             return row

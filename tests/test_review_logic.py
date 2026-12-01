@@ -3,7 +3,26 @@ from __future__ import annotations
 from pathlib import Path
 
 from cf_translate import store
-from cf_translate.review_logic import merge_review_fields
+from cf_translate.review_logic import find_duplicate, merge_review_fields
+
+
+def test_deleted_tombstone_is_not_a_duplicate() -> None:
+    active = {"category": "专名", "src": "エナドリ", "target": "能量饮料"}
+    rows = [{"category": "专名", "src": "エナドリ", "target": "能量饮料", "_deleted": True}, active]
+    assert find_duplicate(rows, "专名", "エナドリ") is active
+
+
+def test_history_lookup_prefers_active_row_over_tombstone() -> None:
+    active = {"src": "エナドリ", "target": "[每月]能量饮料", "domain": "专名"}
+    draft = {
+        "characters": [],
+        "terms": [
+            {"src": "エナドリ", "target": "能量饮料", "domain": "专名", "_deleted": True},
+            active,
+        ],
+    }
+    _, row = store._find_draft_row(draft, "专名", "エナドリ")
+    assert row is active
 
 
 def test_merge_moves_single_reason_to_note() -> None:

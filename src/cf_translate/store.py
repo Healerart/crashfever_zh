@@ -772,13 +772,20 @@ def _find_draft_row(
     characters = draft["characters"]
     terms = draft["terms"]
     primary = characters if category == "角色" else terms
-    for row in primary:
-        if clean_text(row.get("canonical") or row.get("src")) == src:
-            return primary, row
-    for bucket in (characters, terms):
-        for row in bucket:
+    # 优先找活跃行；_deleted 只是待发布删除的墓碑，不能拿来承接编辑。
+    for allow_deleted in (False, True):
+        for row in primary:
+            if row.get("_deleted") and not allow_deleted:
+                continue
             if clean_text(row.get("canonical") or row.get("src")) == src:
-                return bucket, row
+                return primary, row
+    for allow_deleted in (False, True):
+        for bucket in (characters, terms):
+            for row in bucket:
+                if row.get("_deleted") and not allow_deleted:
+                    continue
+                if clean_text(row.get("canonical") or row.get("src")) == src:
+                    return bucket, row
     return None, None
 
 
