@@ -24,6 +24,8 @@ from .schema import is_standalone_span, merge_contexts, normalize_contexts
 
 # 单次按需匹配最多处理多少条词条（0 表示不限）。
 MAX_TERMS_PER_RUN = 2000
+# 语境放宽判定用的片假名范围，与 schema.is_standalone_span 保持一致。
+_KATAKANA_CHAR = re.compile(r"[\u30a1-\u30fa\u30fd\u30fe]")
 # 每条词条最多补到多少条语境（与词库容量一致）。
 MAX_CONTEXTS_PER_TERM = 10
 # 单次扫描最多读多少个原稿文件（0 表示不限，默认全量）。
@@ -154,6 +156,22 @@ def _terms_at(text: str, index: int, terms: list[str]) -> list[str]:
     return [term for term in terms if text.startswith(term, index)]
 
 
+def _prefix_then_known(text: str, end: int, index: dict[str, list[str]]) -> bool:
+    """前缀型词条：紧接的片假名若是另一个已收录词条的开头，仍算独立出现。
+
+    拆分后的商品/活动前缀（``初心者応援``、``超フェス``）在原文里总是紧接
+    ``パック`` / ``チケット`` 等后缀，按普通判定会被当成粘连而拿不到任何语境。
+    这里只放宽「后接已知词条」一种情况；``ジェリー`` 里的 ``リー``（前接粘连）
+    与 ``ユニット`` 里的 ``ユニ``（后接未知片假名）仍按原规则拒绝。
+    """
+    if end >= len(text):
+        return False
+    char = text[end]
+    if not _KATAKANA_CHAR.match(char):
+        return False
+    return bool(_terms_at(text, end, index.get(char) or []))
+
+
 def _sentence_spans(text: str) -> list[tuple[int, int]]:
     """按句切分，返回每句的 (起, 止) 区间。每个文件只切一次。"""
     return [(m.start(), m.end()) for m in CONTEXT_SENTENCE_RE.finditer(text)]
@@ -212,7 +230,10 @@ def _scan_terms(
             continue
         for term in _terms_at(text, pos, candidates):
             # 不是独立出现就不算：リー 不该命中 ジェリー 里的片段。
-            if not is_standalone_span(text, pos, pos + len(term)):
+            # 但「前缀 + 已收录后缀」例外：初心者応援 后面紧跟 パック 时仍要收语境。
+            if not is_standalone_span(text, pos, pos + len(term)) and not _prefix_then_known(
+                text, pos + len(term), index
+            ):
                 continue
             raw.append((term, pos, pos + len(term)))
     if not raw:
