@@ -10,7 +10,7 @@ import re
 from collections import Counter
 from typing import Any
 
-from .matcher import Matcher
+from .matcher import Matcher, term_key
 from .parser import protect_text
 
 
@@ -72,7 +72,7 @@ def check_translation(
     #    硬校验只覆盖 kind == "character"（characters.json 的角色名）。
     #    机制术语（kind == "term"）仍随提示词下发，但缺译不退回：
     #    通用词在剧情、说明文里常需按语境改写，硬判会逼出「蓝采和役」这类生硬译文。
-    checked_terms: set[tuple[str, str]] = set()
+    checked_terms: set[str] = set()
     for match in matches:
         if match.get("kind") != "character":
             continue
@@ -80,9 +80,10 @@ def check_translation(
             continue
         target = str(match.get("target") or "")
         src = str(match.get("src") or "")
-        if not target or (src, target) in checked_terms:
+        key = str(match.get("key") or term_key(match))
+        if not target or not key or key in checked_terms:
             continue
-        checked_terms.add((src, target))
+        checked_terms.add(key)
         if target not in translation:
             warnings.append(
                 _warning(

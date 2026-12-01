@@ -14,7 +14,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Iterable
 
-from .matcher import Matcher
+from .matcher import Matcher, term_key
 from .paths import input_extract_dir, rules_dir
 from .schema import is_ambiguous, is_standalone_span, related_of
 
@@ -262,11 +262,11 @@ def extract_contexts_for_source(
 def reference_for_text(text: str, matcher: Matcher | None = None) -> list[dict[str, Any]]:
     """返回切块命中的已发布参考词（去重、按首次出现排序）。"""
     matcher = matcher or Matcher.load(fold_width=False)
-    seen: set[tuple[str, str]] = set()
+    seen: set[str] = set()
     result: list[dict[str, Any]] = []
     for match in matcher.match(text or ""):
-        key = (str(match.get("kind")), str(match.get("src")))
-        if key in seen:
+        key = str(match.get("key") or term_key(match))
+        if not key or key in seen:
             continue
         seen.add(key)
         row = {

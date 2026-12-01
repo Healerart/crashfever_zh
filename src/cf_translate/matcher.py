@@ -431,6 +431,7 @@ class Matcher:
         for item in selected:
             for key in ("_priority", "_exact", "_exact_full", "_pattern_len"):
                 item.pop(key, None)
+            item["key"] = term_key(item)
         return selected
 
     # -- 对外 -------------------------------------------------------------
@@ -481,6 +482,17 @@ def _read_release_list(path: Path, key: str) -> list[dict[str, Any]]:
     return []
 
 
+def term_key(item: dict[str, Any]) -> str:
+    """命中词条的唯一键：``kind + ':' + src``。
+
+    后端所有聚合（提示词、报告、快照、QA）与前端展示都用这个键去重，
+    不再各自决定按 ``src`` 还是 ``(kind, src)`` 合并。
+    """
+    kind = str(item.get("kind") or "term")
+    src = str(item.get("src") or item.get("canonical") or "").strip()
+    return f"{kind}:{src}" if src else ""
+
+
 def format_constraints(matched: list[dict[str, Any]] | None) -> str:
     """把匹配结果格式化为可直接塞入提示词的术语约束。"""
     items = matched or []
@@ -488,14 +500,10 @@ def format_constraints(matched: list[dict[str, Any]] | None) -> str:
         return "【CrashFever 术语约束】\n（本段未命中已发布术语）"
 
     deduped: list[dict[str, Any]] = []
-    seen: set[tuple[str, str, str]] = set()
+    seen: set[str] = set()
     for item in items:
-        key = (
-            str(item.get("kind", "")),
-            str(item.get("canonical") or item.get("src", "")),
-            str(item.get("src", "")),
-        )
-        if key in seen:
+        key = str(item.get("key") or term_key(item))
+        if not key or key in seen:
             continue
         seen.add(key)
         deduped.append(item)

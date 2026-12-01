@@ -4716,6 +4716,14 @@ function setSaveState(id, text, kind) {
   el.className = 'save-state ' + (kind || '');
 }
 
+function matchKey(match) {
+  if (!match) return '';
+  if (match.key) return String(match.key);
+  const kind = String(match.kind || 'term');
+  const src = String(match.src || match.canonical || '').trim();
+  return src ? kind + ':' + src : '';
+}
+
 function highlightMatches(text, matches) {
   const raw = String(text == null ? '' : text);
   const items = (matches || [])
@@ -5054,8 +5062,9 @@ function unitHtml(unit) {
   const terms = [];
   const seen = new Set();
   (unit.matched_terms || []).forEach((m) => {
-    if (!m || seen.has(m.src)) return;
-    seen.add(m.src);
+    const key = matchKey(m);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
     terms.push(m);
   });
   const statusLabel = ({ confirmed: '已确认', warning: '有告警', pending: '待确认' })[status] || status;
@@ -5273,8 +5282,10 @@ function collectAuditData() {
   const tally = new Map();
   const addMatch = (m) => {
     if (!m || !m.src) return;
-    const key = m.src;
+    const key = matchKey(m);
+    if (!key) return;
     const row = tally.get(key) || {
+      key: key,
       src: m.src, target: m.target || '', kind: m.kind || 'term',
       category: m.category || '', count: 0, methods: new Set(),
       reason: '', note: ''
@@ -5288,7 +5299,10 @@ function collectAuditData() {
   };
   if (snap && Array.isArray(snap.terms) && snap.terms.length) {
     snap.terms.forEach((t) => {
-      tally.set(t.src, {
+      const key = matchKey(t);
+      if (!key) return;
+      tally.set(key, {
+        key: key,
         src: t.src, target: t.target || '', kind: t.kind || 'term',
         category: t.category || '', count: Number(t.count) || 0,
         methods: new Set(t.methods || []), ambiguous: !!t.ambiguous,

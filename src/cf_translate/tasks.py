@@ -35,7 +35,7 @@ from .grouping import (
     build_analysis_chunks,
     plan_document_flow,
 )
-from .matcher import Matcher, format_constraints
+from .matcher import Matcher, format_constraints, term_key
 from .parser import extract_clean_chunks, parse_document
 from .paths import (
     checkups_dir,
@@ -345,13 +345,16 @@ def safe_report_name(name: str, fallback: str = "task") -> str:
 
 
 def _approved_hit_rows(texts: list[str], matcher: Matcher) -> list[dict[str, Any]]:
-    rows: dict[tuple[str, str], dict[str, Any]] = {}
+    rows: dict[str, dict[str, Any]] = {}
     for text in texts:
         for match in matcher.match(text):
-            key = (str(match.get("kind")), str(match.get("src")))
+            key = str(match.get("key") or term_key(match))
+            if not key:
+                continue
             row = rows.get(key)
             if row is None:
                 row = {
+                    "key": key,
                     "src": match.get("src"),
                     "target": match.get("target"),
                     "kind": match.get("kind"),
@@ -1359,7 +1362,7 @@ def _match_snapshot(
     matcher: Matcher,
 ) -> dict[str, Any]:
     by_id = {str(unit.get("unit_id")): unit for unit in units}
-    summary: dict[tuple[str, str], dict[str, Any]] = {}
+    summary: dict[str, dict[str, Any]] = {}
     ambiguous: list[dict[str, Any]] = []
     group_rows: list[dict[str, Any]] = []
     for group in groups:
@@ -1369,10 +1372,13 @@ def _match_snapshot(
             matches = matcher.match(unit.get("source", ""))
             rows: list[dict[str, Any]] = []
             for match in matches:
-                key = (str(match.get("kind")), str(match.get("src")))
+                key = str(match.get("key") or term_key(match))
+                if not key:
+                    continue
                 bucket = summary.get(key)
                 if bucket is None:
                     bucket = {
+                        "key": key,
                         "src": match.get("src"),
                         "target": match.get("target"),
                         "kind": match.get("kind"),
@@ -1391,6 +1397,7 @@ def _match_snapshot(
                     bucket["methods"].append(method)
                 rows.append(
                     {
+                        "key": key,
                         "src": match.get("src"),
                         "surface": match.get("surface"),
                         "target": match.get("target"),
