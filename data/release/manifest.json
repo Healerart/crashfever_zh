@@ -1,19 +1,11 @@
 {
   "version": "1.0.0",
-<<<<<<< HEAD
-  "updated_at": "2026-12-01T19:04:07+08:00",
-  "character_count": 3025,
-  "term_count": 2265,
-  "notes": "并入：新增角色 0、别名 0、术语 0",
-=======
-  "updated_at": "2026-12-01T18:49:26+08:00",
+  "updated_at": "2026-12-01T19:12:14+08:00",
   "character_count": 3024,
   "term_count": 2265,
-  "notes": "并入：新增角色 0、术语 0；跳过 12 条",
->>>>>>> 1222da97d3f9461ef4970eea12255f1c37051493
-  "last_operation": "角色保存：パック",
+  "notes": "清理旧版导出的 aliases 与冲突标记；保留同期术语备注更新",
+  "last_operation": "修复：词库清理",
   "mechanism_count": 844,
   "proper_noun_count": 1421,
-  "related_count": 493,
-  "alias_count": 0
+  "related_count": 493
 }
