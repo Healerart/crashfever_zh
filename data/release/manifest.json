@@ -1,11 +1,11 @@
 {
-  "version": "1.4.0",
-  "updated_at": "2026-12-02T04:53:14+08:00",
+  "version": "1.5.0",
+  "updated_at": "2026-12-02T05:24:17+08:00",
   "character_count": 3032,
-  "term_count": 1996,
-  "notes": "补充 79 条半角写法条目（含与汉字组合的形态）",
-  "last_operation": "角色保存：ﾚﾝ",
-  "mechanism_count": 855,
-  "proper_noun_count": 1141,
+  "term_count": 1935,
+  "notes": "按提炼规则拆解长条目：删除 61 条可由原子词拼出译名的机制/专名条目（20 机制 + 41 专名）",
+  "last_operation": "术语删除：SCPﾄﾞﾛｯﾌﾟ",
+  "mechanism_count": 835,
+  "proper_noun_count": 1100,
   "related_count": 528
 }
