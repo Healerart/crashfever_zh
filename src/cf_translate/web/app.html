@@ -894,6 +894,24 @@ code,.mono{font-family:var(--mono)}
 .git-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .git-actions .grow{flex:1}
 .sync-log{margin:0;max-height:220px;overflow:auto;background:#080c14;border:1px solid rgba(148,163,184,.16);border-radius:9px;padding:9px 10px;font-family:var(--mono);font-size:10.5px;line-height:1.6;color:#b9c8dd;white-space:pre-wrap;word-break:break-word}
+.sync-guide{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.16);overflow:hidden}
+.sync-guide>summary{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;list-style:none;font-size:12.5px;color:#dbe3f2}
+.sync-guide>summary::-webkit-details-marker{display:none}
+.sync-guide>summary::before{content:'▸';font-size:9px;color:var(--muted);transition:transform .15s}
+.sync-guide[open]>summary::before{content:'▾'}
+.sync-guide .sg-title{font-weight:600;color:#e8edf8}
+.sync-guide .grow{flex:1}
+.sync-guide .sg-hint::after{content:'展开'}
+.sync-guide[open] .sg-hint::after{content:'收起'}
+.sg-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;padding:0 12px 12px;border-top:1px solid rgba(148,163,184,.1)}
+.sg-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;padding-top:10px}
+.sg-step{border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.16);padding:8px 9px;min-width:0}
+.sg-step b{display:block;font-size:11px;color:#c7d2fe;margin-bottom:3px}
+.sg-step code{display:block;font-family:var(--mono);font-size:10px;line-height:1.6;color:#b9c8dd;word-break:break-all;white-space:normal}
+.sg-rules{display:flex;flex-direction:column;gap:7px;padding-top:11px;min-width:0}
+.sg-rule{font-size:10.5px;line-height:1.7;color:var(--muted);border-left:2px solid rgba(129,140,248,.35);padding-left:8px}
+.sg-rule b{color:#dbe3f2}
+.sg-rule code{font-family:var(--mono);font-size:10px;color:#a5b4fc;word-break:break-all}
 .health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .health-item{border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.2);padding:8px 10px;min-width:0}
 .health-item .l{font-size:9.5px;color:var(--faint);letter-spacing:.2px}
@@ -938,6 +956,7 @@ code,.mono{font-family:var(--mono)}
   .trans-layout{grid-template-columns:250px minmax(0,1fr)}
   .kpi-wide{grid-column:span 1}
   .init-split,.sync-grid{grid-template-columns:minmax(0,1fr)}
+  .sg-body{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:980px){
   .trans-layout{grid-template-columns:minmax(0,1fr)}
@@ -1584,6 +1603,31 @@ code,.mono{font-family:var(--mono)}
           <pre class="api-json" id="apiJson" hidden></pre>
         </div>
       </div>
+      <details class="sync-guide">
+        <summary>
+          <span aria-hidden="true">👥</span>
+          <span class="sg-title">多人维护说明</span>
+          <span class="badge">分支 + PR</span>
+          <span class="grow"></span>
+          <span class="muted tiny sg-hint"></span>
+        </summary>
+        <div class="sg-body">
+          <div class="sg-steps">
+            <div class="sg-step"><b>1 同步 main</b><code>git switch main &amp;&amp; git pull --ff-only</code></div>
+            <div class="sg-step"><b>2 开自己的分支</b><code>git switch -c feat/xxx</code></div>
+            <div class="sg-step"><b>3 修改并测试</b><code>uv run pytest -q</code></div>
+            <div class="sg-step"><b>4 提交并推分支</b><code>git add ... &amp;&amp; git commit -m "..." &amp;&amp; git push -u origin feat/xxx</code></div>
+            <div class="sg-step"><b>5 在 GitHub 开 PR</b><code>Compare &amp; pull request → main</code></div>
+            <div class="sg-step"><b>6 合并后清理</b><code>git switch main &amp;&amp; git pull --ff-only &amp;&amp; git branch -d feat/xxx</code></div>
+          </div>
+          <div class="sg-rules">
+            <div class="sg-rule"><b>main 只接受 PR</b>，不要直接 push；合作者角色给 <b>Write</b>，不要给 Maintain/Admin。</div>
+            <div class="sg-rule">共享词库 <code>data/release</code> 由一个人最终合并；本地的 <code>staging / edits</code> 不共享。</div>
+            <div class="sg-rule">冲突只在自己的分支 <code>git rebase origin/main</code> 解决；<code>--force-with-lease</code> 绝不对 <code>main</code> 使用。</div>
+            <div class="sg-rule">本页「提交并上传」只 commit + push 当前分支，<b>不会自动创建 PR</b>。</div>
+          </div>
+        </div>
+      </details>
     </section>
   </main>
 </div>

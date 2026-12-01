@@ -60,6 +60,34 @@ uv sync --extra dev
 
 ---
 
+## 多人维护
+
+`main` 是正式版，只接受 PR，不直接 push。
+
+```bash
+# 每次改动
+git switch main
+git pull --ff-only
+git switch -c feat/xxx        # 或 fix/xxx、data/xxx
+
+# 修改后
+uv run pytest -q
+git add <具体文件>
+git commit -m "说明"
+git push -u origin feat/xxx
+```
+
+然后在 GitHub 开 PR → 审查 → 合并 → 删除分支。
+
+约定：
+
+- 合作者权限给 **Write**，不给 Maintain/Admin；`main` 开启 Ruleset / 分支保护。
+- 共享词库 `data/release/` 由一个人最终合并；`data/staging/`、`edits.json` 只在本地，不共享。
+- 冲突在自己的分支 `git rebase origin/main` 解决；`--force-with-lease` 只能用于自己的分支，绝不对 `main` 使用。
+- 管理台的「提交并上传」只做 commit + push，不会自动创建 PR。
+
+---
+
 ## 目录
 
 | 目录 / 文件             | 说明                     |
