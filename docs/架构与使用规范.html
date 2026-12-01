@@ -63,7 +63,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
     <p>纯 MCP 架构，面向 CrashFever 日文到简体中文的术语提炼、翻译词库维护、双层命中体检、正文翻译与多协作云端同步。</p>
     <div class="meta">
       <span class="pill">纯 MCP 双服务</span>
-      <span class="pill">8 个纯状态机工具</span>
+      <span class="pill">8 个状态机工具 + 1 个快速翻译</span>
       <span class="pill">3 类翻译词库 + 正交多义</span>
       <span class="pill">translation_note 翻译备注</span>
       <span class="pill">自增共享草稿批次</span>
@@ -81,7 +81,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
     <a href="#layout">2. 目录结构与共享边界</a>
     <a href="#taxonomy">3. 词库分类、翻译备注与草稿批次</a>
     <a href="#queues">4. 双队列手动初始化与命中报告</a>
-    <a href="#rules">5. 四份权威规则与提示词</a>
+    <a href="#rules">5. 五份权威规则与提示词</a>
     <a href="#ui">6. 六页统一管理台（cf-ui）</a>
     <a href="#git">7. 安全 Git 云端同步</a>
     <a href="#install">8. 启动入口与测试验证</a>
@@ -101,11 +101,12 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
       <section class="card" id="layout">
         <h2>2. 目录结构与共享边界</h2>
         <pre><code>crashfever-专项翻译/
-├── rules/                      # 4 份权威规则与提示词（入库共享、整篇注入）
+├── rules/                      # 5 份权威规则与提示词（入库共享、整篇注入）
 │   ├── style_guide.md          # 文风总纲与固定句式，翻译时整篇注入
 │   ├── term_extraction.md     # 术语提炼（只提交词条字段，后端自动补抓语境）
 │   ├── document_profile.md    # 文件级整体分析，分块时注入「前情已知设定」
-│   └── translation.md         # 正文分组翻译提示词
+│   ├── translation.md         # 正文分组翻译提示词
+│   └── translation_quick.md   # 快速翻译模式提示词（无任务、单段文本直出）
 ├── data/
 │   ├── release/                # 权威发布词库（入库共享，唯一翻译约束源）
 │   │   ├── characters.json     # 角色 canonical + related（关联角色）
@@ -219,7 +220,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
       <section class="card" id="queues">
         <h2>4. 双队列手动初始化与命中报告</h2>
         <p>把原稿文件或整个子目录放入 <code>input/to_extract/</code> 或 <code>input/to_translate/</code> 后，无需等待外部命令行，可直接在「进度管理」页的收件箱目录树中按单文件、多文件或整目录一键初始化进度档案：</p>
-        <p>也可以由支持 MCP 的 AI 客户端直接调用任务工具（两个服务各 4 个、合计 8 个纯状态机工具）：提炼线 <code>list_extract_tasks / init_extract_task → next_extract_step → submit_extract_step</code>；翻译线 <code>list_translate_tasks / init_translate_task → next_translate_step → submit_translate_step</code>，其中 <code>submit_translate_step</code> 按任务当前阶段自动路由整体分析与分组译文；<code>init_translate_task</code> 传入多个文件时为每个文件各建一个独立任务，档案互不共享。管理台初始化与 MCP 初始化共用同一套 <code>task_id</code> 状态机。多个 MCP 子代理各自启动独立进程时，任务 JSON、staging 批次和 revision 的写操作通过 <code>data/runtime/mcp-write.lock</code> 串行化；提炼线 <code>next_extract_step</code> 自动发放未被领取的切块并返回 <code>claim_token</code>（默认 900 秒 TTL），提交时必须回传；翻译线 <code>next_translate_step</code> 同样自动发放分组，<code>profiling</code> 阶段由同一 token 持有整段，无空闲单位时返回 <code>waiting</code>。草稿审定、翻译词库发布、手动导入与 Git 同步只在 Web 管理台完成，不通过 MCP 暴露。两个列表工具默认只返回未完成且当前可领取的任务（被占任务隐藏，<code>include_claimed=true</code> 可看全量；<code>status="all"</code> 才含已完成），<code>limit</code> 默认 10、上限 100，翻页时把上一页的 <code>next_cursor</code> 原样传给 <code>after</code>，排序按 <code>updated_at</code> 倒序并以 <code>task_id</code> 兜底。</p>
+        <p>也可以由支持 MCP 的 AI 客户端直接调用任务工具（提炼线 4 个、翻译线 5 个，合计 9 个工具）：提炼线 <code>list_extract_tasks / init_extract_task → next_extract_step → submit_extract_step</code>；翻译线 <code>list_translate_tasks / init_translate_task → next_translate_step → submit_translate_step</code>，其中 <code>submit_translate_step</code> 按任务当前阶段自动路由整体分析与分组译文；<code>init_translate_task</code> 传入多个文件时为每个文件各建一个独立任务，档案互不共享。管理台初始化与 MCP 初始化共用同一套 <code>task_id</code> 状态机。多个 MCP 子代理各自启动独立进程时，任务 JSON、staging 批次和 revision 的写操作通过 <code>data/runtime/mcp-write.lock</code> 串行化；提炼线 <code>next_extract_step</code> 自动发放未被领取的切块并返回 <code>claim_token</code>（默认 900 秒 TTL），提交时必须回传；翻译线 <code>next_translate_step</code> 同样自动发放分组，<code>profiling</code> 阶段由同一 token 持有整段，无空闲单位时返回 <code>waiting</code>。草稿审定、翻译词库发布、手动导入与 Git 同步只在 Web 管理台完成，不通过 MCP 暴露。两个列表工具默认只返回未完成且当前可领取的任务（被占任务隐藏，<code>include_claimed=true</code> 可看全量；<code>status="all"</code> 才含已完成），<code>limit</code> 默认 10、上限 100，翻页时把上一页的 <code>next_cursor</code> 原样传给 <code>after</code>，排序按 <code>updated_at</code> 倒序并以 <code>task_id</code> 兜底。</p>
         <p>提炼任务完成时会自动把原稿按原相对目录复制到 <code>input/to_translate/</code>（保留子目录结构；目标已存在则跳过），无需手动搬运即可进入翻译队列。</p>
         <table>
           <thead><tr><th>队列</th><th>入口目录</th><th>命中词库范围</th><th>初始化产物</th></tr></thead>
@@ -241,7 +242,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
       </section>
 
       <section class="card" id="rules">
-        <h2>5. 四份权威规则与提示词</h2>
+        <h2>5. 五份权威规则与提示词</h2>
         <p>全部位于 <code>rules/</code> 目录，统一使用 <code>.md</code> 扩展名。可在管理台「流程与提示词」页查看实时注入样本、在线编辑并自动校验占位符完整性。</p>
         <table>
           <thead>
@@ -272,9 +273,15 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
               <td>必需 <code>{style_guide}</code>、<code>{document_profile}</code>、<code>{terms}</code>、<code>{units}</code></td>
               <td>对象：<code>units</code> 数组，每项含 <code>unit_id</code>（原样复制提示词 JSON 里的值）与 <code>translation</code></td>
             </tr>
+            <tr>
+              <td><code>translation_quick.md</code></td>
+              <td>快速翻译模式（<code>quick_translate</code>）：整段文本直出，无剧情档案、不切句</td>
+              <td>必需 <code>{style_guide}</code>、<code>{terms}</code>、<code>{text}</code></td>
+              <td>整段文本：一份完整译文，段落与换行跟原文一致</td>
+            </tr>
           </tbody>
         </table>
-        <p><strong>为什么 <code>style_guide.md</code> 没有占位符</strong>：它本身是完整规范，不是模板。翻译时由代码整篇读取并填入 <code>translation.md</code> 的 <code>{style_guide}</code>，因此不能在它内部再定义占位符。四份文件都是 Markdown 语法，统一 <code>.md</code> 后编辑器可直接高亮，管理台的占位符校验也只需处理一种后缀。</p>
+        <p><strong>为什么 <code>style_guide.md</code> 没有占位符</strong>：它本身是完整规范，不是模板。翻译时由代码整篇读取并填入 <code>translation.md</code> 的 <code>{style_guide}</code>，因此不能在它内部再定义占位符。五份文件都是 Markdown 语法，统一 <code>.md</code> 后编辑器可直接高亮，管理台的占位符校验也只需处理一种后缀。</p>
         <p><strong>占位符校验</strong>：管理台保存时会比对「模板里实际出现的占位符」与「注册表声明的必需 / 允许集合」。缺必需占位符或出现未声明占位符都会报错并拒绝写回，避免提示词被改坏后静默失效。</p>
       </section>
 

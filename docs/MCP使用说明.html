@@ -51,26 +51,26 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
   <div class="hero-inner">
     <div class="kicker">CrashFever Pure MCP Localization Toolkit</div>
     <h1>MCP 使用说明</h1>
-    <p>cf-extract-mcp 与 cf-translate-mcp 的极简工具契约：两个服务各 4 个工具，合计 8 个纯状态机工具。AI 只负责「取当前步骤 → 提交本步结果」，草稿审定、词库发布、手动导入与 Git 同步全部在 Web 管理台完成。</p>
+    <p>cf-extract-mcp 与 cf-translate-mcp 的极简工具契约：提炼线 4 个纯状态机工具，翻译线 4 个状态机工具 + 1 个无状态快速翻译工具，合计 9 个。AI 只负责「取当前步骤 → 提交本步结果」，草稿审定、词库发布、手动导入与 Git 同步全部在 Web 管理台完成。</p>
     <div class="meta">
       <span class="pill">cf-extract-mcp · 4 个工具</span>
       <span class="pill">cf-translate-mcp · 4 个工具</span>
-      <span class="pill">纯状态机共 8 个工具</span>
+      <span class="pill">状态机 8 个 + 快速翻译 1 个</span>
       <span class="pill">两阶段统一提交</span>
     </div>
   </div>
 </header>
 <div class="shell">
-<nav class="toc" aria-label="文档目录"><strong>文档导航</strong><a href="#sec-1">0. 通用约定</a><a href="#sec-1-1" class="sub">0.1 路径与任务</a><a href="#sec-1-2" class="sub">0.2 错误约定</a><a href="#sec-output" class="sub">0.3 输出速查</a><a href="#sec-res" class="sub">0.4 资源与说明</a><a href="#sec-2">1. cf-extract-mcp（术语提炼）</a><a href="#sec-2-1" class="sub">1.1 工具总览</a><a href="#sec-2-2" class="sub">1.2 每个工具</a><a href="#sec-2-3" class="sub">1.3 提炼状态机</a><a href="#sec-3">2. cf-translate-mcp（正文翻译）</a><a href="#sec-3-1" class="sub">2.1 工具总览</a><a href="#sec-3-2" class="sub">2.2 每个工具</a><a href="#sec-3-3" class="sub">2.3 两阶段统一提交</a><a href="#sec-3-4" class="sub">2.4 翻译状态机</a><a href="#sec-3-5" class="sub">2.5 文件与数据归属</a><a href="#sec-4">3. 人机职责边界</a><a href="#sec-5">4. 多代理并发</a><a href="#sec-6">5. 契约变更检查清单</a></nav>
+<nav class="toc" aria-label="文档目录"><strong>文档导航</strong><a href="#sec-1">0. 通用约定</a><a href="#sec-1-1" class="sub">0.1 路径与任务</a><a href="#sec-1-2" class="sub">0.2 错误约定</a><a href="#sec-output" class="sub">0.3 输出速查</a><a href="#sec-res" class="sub">0.4 资源与说明</a><a href="#sec-2">1. cf-extract-mcp（术语提炼）</a><a href="#sec-2-1" class="sub">1.1 工具总览</a><a href="#sec-2-2" class="sub">1.2 每个工具</a><a href="#sec-2-3" class="sub">1.3 提炼状态机</a><a href="#sec-3">2. cf-translate-mcp（正文翻译）</a><a href="#sec-3-1" class="sub">2.1 工具总览</a><a href="#sec-3-2" class="sub">2.2 每个工具</a><a href="#sec-3-3" class="sub">2.3 两阶段统一提交</a><a href="#sec-3-4" class="sub">2.4 翻译状态机</a><a href="#sec-3-5" class="sub">2.5 文件与数据归属</a><a href="#sec-3-6" class="sub">2.6 快速翻译模式</a><a href="#sec-4">3. 人机职责边界</a><a href="#sec-5">4. 多代理并发</a><a href="#sec-6">5. 契约变更检查清单</a></nav>
 <main class="guide"><article>
 <section class="card" id="intro">
 <p>本文是 <code>cf-extract-mcp</code>（术语提炼）与 <code>cf-translate-mcp</code>（正文翻译）的对外接口契约。工具名、输入字段、必填项、默认值和成功输出的顶层键都是外部调用方依赖的契约，修改时请同步本文。</p>
 <ul>
 <li>代码入口：<code>src/cf_translate/mcp_extract.py</code>、<code>src/cf_translate/mcp_translate.py</code></li>
-<li>工具数量：<code>cf-extract-mcp</code> 4 个；<code>cf-translate-mcp</code> 4 个；合计 8 个纯状态机工具</li>
+<li>工具数量：<code>cf-extract-mcp</code> 4 个；<code>cf-translate-mcp</code> 5 个（4 个状态机 + 1 个无状态快速翻译）；合计 9 个</li>
 <li>传输方式：MCP stdio server；一个 server 进程通常对应一个客户端</li>
 <li>SDK：<code>mcp&gt;=2.3.0</code>（2.x API）。服务在 <code>initialize</code> 时下发 <code>instructions</code> 工作流说明；<code>cf-extract-mcp</code> 另提供 2 个只读 Resource，详见 0.4</li>
-<li>所有工具成功时都返回 JSON object。提炼线 4 个工具均为精简返回，<strong>不含 <code>ok</code></strong>；翻译线只有 <code>init_translate_task</code> 与 <code>submit_translate_step</code> 含 <code>"ok": true</code>（首次校验未通过时 <code>submit_translate_step</code> 返回 <code>status:"qa_pending"</code>，仍为 <code>"ok": true</code>），<code>next_translate_step</code>（无论有活无活）与只读的 <code>list_translate_tasks</code> 都不含 <code>ok</code></li>
+<li>所有工具成功时都返回 JSON object。提炼线 4 个工具均为精简返回，<strong>不含 <code>ok</code></strong>；翻译线只有 <code>init_translate_task</code>、<code>submit_translate_step</code> 与 <code>quick_translate</code> 含 <code>"ok": true</code>（首次校验未通过时 <code>submit_translate_step</code> 返回 <code>status:"qa_pending"</code>，仍为 <code>"ok": true</code>），<code>next_translate_step</code>（无论有活无活）与只读的 <code>list_translate_tasks</code> 都不含 <code>ok</code></li>
 <li>所有 <code>additionalProperties: false</code> 的工具都会拒绝未声明的参数字段；新增字段必须先改 <code>TOOL_SPECS</code> 和本文</li>
 </ul>
 </section>
@@ -153,7 +153,7 @@ list_extract_tasks(limit=100, after="2026-11-30T04:20:01+08:00|ext-...")  → �
 </section>
 <section class="card" id="sec-res">
 <h2>0.4 只读资源与工作流说明</h2>
-<p>两个服务除了 8 个工具，还提供 MCP 的 <strong>Resources</strong> 与 <strong>instructions</strong>，让模型不必先调工具就能了解词库与流程。</p>
+<p>两个服务除了 9 个工具，还提供 MCP 的 <strong>Resources</strong> 与 <strong>instructions</strong>，让模型不必先调工具就能了解词库与流程。</p>
 <h3>Resources（仅 <code>cf-extract-mcp</code>）</h3>
 <table><thead><tr><th>URI</th><th>内容</th><th>MIME</th></tr></thead><tbody>
 <tr><td><code>cf://glossary/summary</code></td><td>词库概况：<code>character_count</code> 角色条数、<code>term_count</code> 术语条数、<code>related_count</code> 有关联角色的角色数、<code>terms_by_domain</code> 分类分布、<code>version</code> 版本</td><td><code>application/json</code></td></tr>
@@ -233,13 +233,14 @@ list_extract_tasks(limit=100, after="2026-11-30T04:20:01+08:00|ext-...")  → �
 <hr>
 </section>
 <section class="card" id="sec-3">
-<h2>2. cf-translate-mcp（正文翻译 · 4 个工具）</h2>
+<h2>2. cf-translate-mcp（正文翻译 · 5 个工具）</h2>
 <h3 id="sec-3-1">2.1 工具总览</h3>
 <table><thead><tr><th>#</th><th>工具</th><th>用途</th><th>必填参数</th><th>写操作</th></tr></thead><tbody>
 <tr><td>1</td><td><code>list_translate_tasks</code></td><td>列出翻译任务及进度（只读）；支持按阶段筛选、按 task_id 精确查、按 keyword 模糊搜</td><td>无</td><td>否</td></tr>
 <tr><td>2</td><td><code>init_translate_task</code></td><td>初始化正文翻译任务；一个文件一个任务，文件内部自动分块（不要手动切分）</td><td>无</td><td>是</td></tr>
 <tr><td>3</td><td><code>next_translate_step</code></td><td>取当前阶段任务（整体分析 / 分组翻译），自动发放空闲单位</td><td><code>task_id</code></td><td>是</td></tr>
 <tr><td>4</td><td><code>submit_translate_step</code></td><td>两阶段统一提交入口，按当前状态自动路由</td><td><code>task_id</code>, <code>claim_token</code>，以及阶段对应字段</td><td>是</td></tr>
+<tr><td>5</td><td><code>quick_translate</code></td><td>快速翻译模式：整段文本进出、不切句，返回命中术语 + 拼好的翻译提示词；不建任务、不落盘</td><td><code>text</code></td><td>否</td></tr>
 </tbody></table>
 <h3 id="sec-3-2">2.2 每个工具</h3>
 <h4><code>list_translate_tasks</code></h4>
@@ -374,12 +375,44 @@ translating
        └─ 确认后导出 output/translations/01_角色图鉴/00001_ジェリー_zh.json</code></pre>
 <p>删除任务只清任务 JSON、体检报告、草稿候选与运行时稿件；<strong>已导出的译文与档案缓存保留</strong>——前者是交付物，后者按内容寻址、与任务无关。</p>
 <hr>
+<h3 id="sec-3-6">2.6 快速翻译模式（<code>quick_translate</code>）</h3>
+<p>与上面的任务状态机<strong>完全独立</strong>：不建任务、不落盘、不占用 <code>claim_token</code>，也不切句，只负责把一段<strong>完整原文</strong>变成「可以直接交给模型翻」的提示词。适合临时贴一段活动公告、一段关卡提示问「这段怎么翻」。</p>
+<p>输入（<code>additionalProperties: false</code>，仅 <code>text</code> 必填）：</p>
+<table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>默认</th><th>说明</th></tr></thead><tbody>
+<tr><td><code>text</code></td><td>string</td><td>是</td><td>—</td><td>待翻译的日文原文，整段原样传入；换行、空行、<code>[player_name]</code> 这类标记都按原样进提示词</td></tr>
+</tbody></table>
+<p>返回字段：</p>
+<ul>
+<li><code>ok</code>、<code>prompt_key: "translation_quick"</code>、<code>rules_path: "rules/translation_quick.md"</code>、<code>output_contract</code>（<code>{kind: "text", fields: {}}</code>，即整段文本，不分条）</li>
+<li><code>char_count</code>：原文长度，只用于展示，不做截断</li>
+<li><code>terms</code>：去重后的命中术语（<code>src</code> / <code>target</code> / <code>kind</code> / <code>category</code> / <code>ambiguous</code> / <code>ambiguous_reason</code> / <code>translation_note</code>）</li>
+<li><code>terms_text</code>：已经格式化好的术语约束段（与任务线同一实现，<code>format_constraints</code>）</li>
+<li><code>text</code>：完整原文，原样回传（用于校对与二次调用）</li>
+<li><code>prompt</code>：最终提示词全文（文风总纲 + 术语约束 + 完整原文 + 输出要求）</li>
+</ul>
+<p>与任务线共用同一套拼装件，因此口径不会漂移：术语来自 <code>Matcher.load()</code>（只读发布目录 <code>data/release/</code>），文风来自 <code>rules/style_guide.md</code>，模板来自 <code>rules/translation_quick.md</code>，由 <code>prompt_registry.render_prompt()</code> 按占位符替换。差别只有三处：</p>
+<ol>
+<li>原文来自入参而不是文件，不触发分组、档案分析与 QA；整段原文就在一条提示词里，语境由模型自行读出，不另行提炼剧情档案。</li>
+<li><strong>整段进、整段出</strong>：不切句、不设条数或字符上限，不做截断，模型直接给一份完整译文。</li>
+</ol>
+<pre><code class="language-text">quick_translate(text="【イベント告知】\nカグツチが現れた。ボムを3個落とす。")
+→ { ok: true, char_count: 32,
+    terms: [{src: "カグツチ", target: "迦具土", ...}, {src: "ボム", target: "爆弹", ...}],
+    terms_text: "【CrashFever 术语约束】...",
+    text: "【イベント告知】\nカグツチが現れた。ボムを3個落とす。",
+    prompt: "# CrashFever 快速翻译提示词（translation_quick）..." }
+
+# 拿到 prompt 后按输出契约直接翻，不需要 claim_token，也没有 submit
+【活动预告】
+迦具土现身了。落下 3 个爆弹。</code></pre>
+<p><strong>只读</strong>：不写任务 JSON、不写译文文件、不记注入样本，因此不进跨进程写锁。返回的 <code>prompt</code> 与任务线同构，模型只读它就够。</p>
+<p>要成篇产出、要落档、要跑 QA 与导出，仍然走 <code>init_translate_task</code> 那条状态机主线；快速模式只解决「单段文本立刻要结果」。</p>
 </section>
 <section class="card" id="sec-4">
 <h2>3. 人机职责边界</h2>
 <table><thead><tr><th>职责</th><th>执行方</th><th>入口</th></tr></thead><tbody>
 <tr><td>原稿放入 / 手动导入</td><td>人（可选 AI 初始化）</td><td><code>input/to_extract/</code>、<code>input/to_translate/</code> 或 Web 管理台导入</td></tr>
-<tr><td>任务初始化与分步推进</td><td>AI（MCP）</td><td>本文 8 个工具</td></tr>
+<tr><td>任务初始化与分步推进</td><td>AI（MCP）</td><td>本文 9 个工具</td></tr>
 <tr><td>草稿审定（译名、分类、多义、备注、批准/忽略）</td><td>人</td><td>Web 管理台「提炼审定」页</td></tr>
 <tr><td>历史词库条目的改动（译名 / 分类 / 删除）</td><td>人</td><td>Web 管理台「提炼审定」页，编辑 <code>data/staging/release-draft.json</code> 副本，写入词表时才回写 <code>data/release/</code></td></tr>
 <tr><td>翻译词库发布进 <code>data/release/</code></td><td>人</td><td>Web 管理台「提炼审定」页发布按钮</td></tr>
@@ -424,7 +457,7 @@ translating
 <h2>5. 契约变更检查清单</h2>
 <p>修改任一 MCP 工具时，依次确认：</p>
 <ol>
-<li><strong>工具数量</strong>：两个服务各 4 个、合计 8 个；新增能力优先并入现有状态机工具，而不是新增零散工具。</li>
+<li><strong>工具数量</strong>：extract 4 个、translate 5 个（4 状态机 + 1 无状态快速翻译），合计 9 个；新增状态机能力优先并入现有工具，只有<strong>不共享任务状态</strong>的能力才单独开工具。</li>
 <li><strong>输入字段</strong>：<code>TOOL_SPECS</code> 的 <code>properties</code>、<code>required</code>、<code>additionalProperties: false</code> 与本文表格一致；新增可选字段要写默认值和说明。</li>
 <li><strong>输出字段</strong>：提炼线 4 个工具均为精简返回，不含 <code>ok</code>；翻译线只有 <code>init_translate_task</code> 与 <code>submit_translate_step</code> 保留 <code>ok</code>，<code>next_translate_step</code> 不含。本文列出的顶层字段不能无故删除或改名；新增字段可以追加，但要同步本文。</li>
 <li><strong>状态机</strong>：任务状态、<code>claim_token</code>、<code>step_index</code>、<code>progress</code>、两阶段路由语义变化必须同步 <code>tasks.py</code>、MCP wrapper、UI 和本文。</li>
@@ -435,7 +468,7 @@ translating
 <li><strong>Resource</strong>：新增 URI 要同时改 <code>_resource_catalog()</code> 与本文 0.4；<code>_read_resource()</code> 遇到未知 URI 必须抛 <code>ValueError</code>（框架转成错误响应）。</li>
 <li><strong>子进程</strong>：任何 <code>subprocess.run</code> 调用都必须显式传 <code>stdin=subprocess.DEVNULL</code>。MCP 的 stdin 是 JSON-RPC 管道，子进程继承后 <code>communicate()</code> 会永久等待管道关闭——这是本项目踩过的坑，改动子进程调用时逐处核对。</li>
 </ol>
-<p>当前契约版本：extract 4 个工具、translate 4 个工具、合计 8 个，另加 2 个只读 Resource（仅 extract）；翻译线为<strong>两阶段</strong>（整体分析 + 正文翻译），一个文件一个任务；业务错误统一走 <code>isError: true</code> 文本；SDK <code>mcp&gt;=2.3.0</code>；最近一次同步：2026-12-01。</p>
+<p>当前契约版本：extract 4 个工具、translate 5 个工具（含快速翻译模式）、合计 9 个，另加 2 个只读 Resource（仅 extract）；翻译线为<strong>两阶段</strong>（整体分析 + 正文翻译），一个文件一个任务；业务错误统一走 <code>isError: true</code> 文本；SDK <code>mcp&gt;=2.3.0</code>；最近一次同步：2026-12-02。</p>
 </section>
 </article></main>
 </div>
