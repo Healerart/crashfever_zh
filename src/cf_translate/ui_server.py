@@ -769,6 +769,18 @@ class ApiHandler(BaseHTTPRequestHandler):
             item = body.get("item") if isinstance(body.get("item"), dict) else body
             self._json(store.save_review_item(item, self.root))
             return
+        if path == "/api/review/batch-delete":
+            body = self._body()
+            items = body.get("items")
+            if not isinstance(items, list):
+                category = str(body.get("category") or "").strip()
+                srcs = body.get("srcs") or []
+                items = [
+                    {"category": category, "src": str(src).strip()}
+                    for src in (srcs if isinstance(srcs, list) else [])
+                ]
+            self._json(store.delete_history_items(items, self.root))
+            return
         if path == "/api/review/delete":
             body = self._body()
             item = body.get("item") if isinstance(body.get("item"), dict) else body

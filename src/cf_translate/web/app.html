@@ -1226,6 +1226,7 @@ code,.mono{font-family:var(--mono)}
         <span class="grow"></span>
         <button class="btn sm" type="button" data-act="st-approve-selected">✓ 批量批准</button>
         <button class="btn sm ghost" type="button" data-act="st-ignore-selected">✕ 批量忽略</button>
+        <button class="btn sm ghost" type="button" data-act="st-batch-delete">🗑 批量删除</button>
         <button class="btn sm ghost" type="button" data-act="st-clear-selected">清空选择</button>
       </div>
       <div class="publish-bar">
@@ -4228,6 +4229,39 @@ async function batchSetStatus(status) {
   }
 }
 
+async function batchDeleteSelected() {
+  const items = selectedItems();
+  if (!items.length) { toast('请先勾选要删除的词条', 'err'); return; }
+  const drafts = items.filter((it) => (it.origin || 'staging') !== 'history');
+  const history = items.filter((it) => it.origin === 'history');
+  if (!confirm('确认删除选中的 ' + items.length + ' 条？历史词条只会标记删除，点「写入词表」后才真正移除。')) return;
+  try {
+    let deleted = 0;
+    if (drafts.length) {
+      const res = await post('/api/staging/delete', { ids: drafts.map((it) => it.id) });
+      deleted += Number(res.deleted || 0);
+    }
+    if (history.length) {
+      const res = await post('/api/review/batch-delete', {
+        items: history.map((it) => ({
+          category: it.category || it.domain || '',
+          src: it.canonical || it.src || ''
+        }))
+      });
+      deleted += Number(res.deleted || 0);
+      if (res.missing && res.missing.length) {
+        toast('有 ' + res.missing.length + ' 条未找到，未标记删除', 'warn');
+      }
+    }
+    S.selected.clear();
+    toast('已标记删除：' + deleted + ' 条', 'ok');
+    await syncRevision();
+    await refreshCurrentTermView();
+  } catch (e) {
+    toast('批量删除失败：' + e.message, 'err');
+  }
+}
+
 async function addStagingCandidate() {
   const category = $('#stAddCategory').value;
   const src = $('#stAddSrc').value.trim();
@@ -6399,6 +6433,7 @@ function bindEvents() {
       case 'st-refresh': loadStaging(); break;
       case 'st-approve-selected': batchSetStatus('approved'); break;
       case 'st-ignore-selected': batchSetStatus('ignored'); break;
+      case 'st-batch-delete': batchDeleteSelected(); break;
       case 'st-clear-selected': S.selected.clear(); renderStaging(); break;
       case 'merge-into-release': confirmMerge(); break;
       case 'merge-confirm-exec': mergeIntoRelease(); break;

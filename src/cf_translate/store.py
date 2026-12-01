@@ -835,6 +835,90 @@ def _save_history_item(
     }
 
 
+def delete_history_items(
+    items: Iterable[dict[str, Any]],
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """批量标记历史词条删除：只写 release-draft，不碰 data/release。
+
+    与单条 ``delete_review_item`` 相同语义，只是把 117 条这种批量操作
+    收进一次读写。删除标记仍由审定页「写入词表」统一发布。
+    """
+    wanted: list[tuple[str, str]] = []
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        category = clean_text(item.get("category"))
+        src = clean_text(item.get("src") or item.get("canonical"))
+        if category not in CATEGORIES or not src:
+            continue
+        wanted.append((category, src))
+    if not wanted:
+        raise ValueError("批量删除缺少 category / src")
+
+    marked: list[dict[str, str]] = []
+    already: list[dict[str, str]] = []
+    missing: list[dict[str, str]] = []
+    with _LOCK:
+        draft = load_release_draft(root)
+        release: dict[str, Any] | None = None
+        for category, src in wanted:
+            bucket = draft["characters"] if category == "角色" else draft["terms"]
+            key = "canonical" if category == "角色" else "src"
+            row = next(
+                (
+                    candidate
+                    for candidate in bucket
+                    if clean_text(candidate.get(key) or candidate.get("src")) == src
+                    and not candidate.get("_deleted")
+                ),
+                None,
+            )
+            if row is not None:
+                row["_deleted"] = True
+                row.pop("_conflict", None)
+                marked.append({"category": category, "src": src})
+                continue
+            if any(
+                clean_text(candidate.get(key) or candidate.get("src")) == src
+                and candidate.get("_deleted")
+                for candidate in bucket
+            ):
+                already.append({"category": category, "src": src})
+                continue
+            # 镜像还没同步到这条时，从只读 release 补一个 tombstone。
+            if release is None:
+                release = load_release(root)
+            source = next(
+                (
+                    candidate
+                    for candidate in (
+                        release["characters"] if category == "角色" else release["terms"]
+                    )
+                    if clean_text(candidate.get(key) or candidate.get("src")) == src
+                ),
+                None,
+            )
+            if source is None:
+                missing.append({"category": category, "src": src})
+                continue
+            tombstone = dict(source)
+            tombstone["_deleted"] = True
+            bucket.append(tombstone)
+            marked.append({"category": category, "src": src})
+        if marked:
+            save_release_draft(draft, root)
+            bump_revision(get_project_root(root))
+    return {
+        "ok": True,
+        "deleted": len(marked),
+        "items": marked,
+        "already_deleted": already,
+        "missing": missing,
+        "revision": current_revision(root),
+    }
+
+
 def _delete_history_item(
     category: str, src: str, root: str | Path | None = None
 ) -> dict[str, Any]:

@@ -25,6 +25,28 @@ def test_history_lookup_prefers_active_row_over_tombstone() -> None:
     assert row is active
 
 
+def test_batch_delete_marks_draft_only(project_root: Path) -> None:
+    result = store.delete_history_items(
+        [
+            {"category": "机制", "src": "ボム"},
+            {"category": "机制", "src": "ドロップ"},
+            {"category": "机制", "src": "不存在"},
+        ],
+        root=project_root,
+    )
+
+    assert result["deleted"] == 2
+    assert [item["src"] for item in result["missing"]] == ["不存在"]
+
+    draft = store.load_release_draft(project_root)
+    tombstoned = {row["src"] for row in draft["terms"] if row.get("_deleted")}
+    assert {"ボム", "ドロップ"} <= tombstoned
+
+    release = store.load_release(project_root)
+    assert {row["src"] for row in release["terms"]} >= {"ボム", "ドロップ"}
+    assert all(not row.get("_deleted") for row in release["terms"])
+
+
 def test_merge_moves_single_reason_to_note() -> None:
     fields = merge_review_fields(
         {},
