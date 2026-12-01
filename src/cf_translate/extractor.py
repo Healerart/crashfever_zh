@@ -238,7 +238,25 @@ def extract_contexts_for_source(
             contexts.append(sentence)
         if len(contexts) >= max(1, int(max_items)):
             break
-    return contexts
+    if contexts:
+        return contexts
+    # 兜底：词条在语料里只剩复合形态时（ﾊｯｷﾝｸﾞﾊﾟﾈﾙ 只出现在
+    # ﾊｯｷﾝｸﾞﾊﾟﾈﾙマルチチェイン 里），「独立出现」永远抓不到句子。
+    # 退回串匹配，取命中所在的那一行（超长则取前后 320 字），
+    # 保证词条至少有一条真实出处，不至于语境为空。
+    index = text.find(raw)
+    if index < 0 and needle != raw:
+        index = text.find(needle)
+    if index < 0:
+        return []
+    line_start = text.rfind("\n", 0, index) + 1
+    line_end = text.find("\n", index)
+    if line_end < 0:
+        line_end = len(text)
+    line = text[line_start:line_end].strip()
+    if 0 < len(line) <= 320:
+        return [line]
+    return [text[max(0, index - 120) : index + 200].strip()]
 
 
 def reference_for_text(text: str, matcher: Matcher | None = None) -> list[dict[str, Any]]:
