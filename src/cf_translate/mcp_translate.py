@@ -121,9 +121,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {
         "name": "init_translate_task",
         "description": (
-            "初始化正文翻译任务：**一个源文件一个任务**，各自独立分析、独立翻译互不干扰。"
-            "返回单任务的 task_id，或多任务的 task_ids 列表。"
-            "建好后用 next_translate_step 先做整体分析（profile），再做逐组翻译。"
+            "初始化正文翻译任务：**一个源文件一个任务**，多文件或目录会各建一个任务，"
+            "任务间独立、可并行。服务端会自动把文件切成档案块（约 40000 字符/块，见 profile_chunks）"
+            "和翻译组（按 target_units / target_chars / max_chars 切，且不跨档案块）。"
+            "**不要手动切分源文件**：手动拆会变成多个任务、重复档案分析，跨块上下文也会断裂。"
+            "建好后用 next_translate_step 先逐块完成 profile，再逐组翻译。"
         ),
         "inputSchema": {
             "type": "object",
@@ -136,7 +138,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                     "default": "",
                     "description": (
                         "源文件路径或目录，相对 input/to_translate/。"
-                        "可传单个字符串或字符串数组。留空则使用默认收件箱目录。"
+                        "可传单个字符串或字符串数组；传目录时为目录下每个文件各建一个任务。"
+                        "留空则使用默认收件箱目录。文件名本身不要手工拆分。"
                     ),
                 },
                 "target_units": {

@@ -81,6 +81,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 <li>项目根目录默认由 <code>paths.get_project_root()</code> 推断；工具内部不要传绝对路径，传入 <code>input/to_extract</code> 或 <code>input/to_translate</code> 下的相对文件名即可。</li>
 <li>任务保存在 <code>data/tasks/&lt;task_id&gt;.json</code>；每次写任务都会递增 <code>revision</code>。</li>
 <li><strong>一个源文件 = 一个任务</strong>：<code>init_translate_task</code> 收到多个文件时，会为每个文件各建一个独立任务，返回 <code>task_count</code> / <code>task_ids</code>（多文件另带 <code>tasks</code>，单文件移除）；文件之间不共享剧情档案，互不干扰。</li>
+<li><strong>不要手动切分源文件</strong>：单个文件由服务端自动切成档案块（<code>ANALYSIS_CHUNK_CHARS = 40000</code> 字符/块，块数见 <code>profile_chunks</code>）与翻译组（按 <code>target_units</code> / <code>target_chars</code> / <code>max_chars</code> 切，且不跨档案块）。手动拆成多个文件会变成多个任务：档案分析重复、跨块人物关系断裂，且合成译文还要再拼回一篇。</li>
 <li>Web 管理台「删除任务记录」会删除该任务的 task JSON、对应 staging 候选（空批次整体删除）、<code>output/checkups/</code> 报告与 <strong>运行时稿件</strong>；不会删除原稿、<code>data/release/</code> 或<strong>已确认导出的译文</strong>。</li>
 <li>数据分三层：<code>data/runtime/translations/</code> 是翻译工作稿（未确认，随时改写）；<code>output/translations/</code> 只放<strong>整篇确认后自动导出</strong>的定稿；<code>data/profiles/</code> 是按源文件内容 SHA256 命名的剧情档案缓存。</li>
 <li>术语草稿在 <code>data/staging/</code>，发布词库在 <code>data/release/</code>，报告在 <code>output/checkups/</code>（仅 JSON）。</li>
@@ -236,7 +237,7 @@ list_extract_tasks(limit=100, after="2026-11-30T04:20:01+08:00|ext-...")  → �
 <h3 id="sec-3-1">2.1 工具总览</h3>
 <table><thead><tr><th>#</th><th>工具</th><th>用途</th><th>必填参数</th><th>写操作</th></tr></thead><tbody>
 <tr><td>1</td><td><code>list_translate_tasks</code></td><td>列出翻译任务及进度（只读）；支持按阶段筛选、按 task_id 精确查、按 keyword 模糊搜</td><td>无</td><td>否</td></tr>
-<tr><td>2</td><td><code>init_translate_task</code></td><td>初始化正文翻译任务；一个文件一个任务</td><td>无</td><td>是</td></tr>
+<tr><td>2</td><td><code>init_translate_task</code></td><td>初始化正文翻译任务；一个文件一个任务，文件内部自动分块（不要手动切分）</td><td>无</td><td>是</td></tr>
 <tr><td>3</td><td><code>next_translate_step</code></td><td>取当前阶段任务（整体分析 / 分组翻译），自动发放空闲单位</td><td><code>task_id</code></td><td>是</td></tr>
 <tr><td>4</td><td><code>submit_translate_step</code></td><td>两阶段统一提交入口，按当前状态自动路由</td><td><code>task_id</code>, <code>claim_token</code>，以及阶段对应字段</td><td>是</td></tr>
 </tbody></table>
@@ -272,6 +273,7 @@ list_extract_tasks(limit=100, after="2026-11-30T04:20:01+08:00|ext-...")  → �
 <tr><td><code>output_report</code></td><td>boolean</td><td>否</td><td><code>true</code></td><td>是否生成 JSON 命中报告</td></tr>
 </tbody></table>
 <p>成功输出（<code>_slim_init</code> 裁剪后）：<code>ok</code>、<code>task_count</code>、<code>task_ids</code>、<code>revision</code>；<strong>多文件</strong>时额外带 <code>tasks</code>，每项仅 <code>task_id</code>、<code>status</code>、<code>source_files</code>、<code>document_name</code>、<code>approved_unique</code>、<code>approved_hits</code>、<code>created_at</code>、<code>updated_at</code>。<strong>单文件移除 <code>tasks</code>，也不平铺 <code>task_id</code>，请从 <code>task_ids[0]</code> 取。</strong><code>snapshot</code>、<code>report_files</code>、<code>kind</code>、<code>translation_doc</code>、<code>progress</code>、<code>match_summary</code>、<code>group_count</code>、<code>unit_count</code>、<code>document_profile_enabled</code> 一律不外发。</p>
+<p><strong>任务规模字段</strong>：<code>profile_chunks</code>（档案块数，按 40000 字符/块自动切）、<code>profile_required</code>（是否必须先完成档案）、<code>profile_done</code>（已完成块数）、<code>next_action</code>（下一步提示，如「逐块分析并提交 profile」）。这几个字段是判断「先做档案还是直接翻译」的唯一依据，不要凭 <code>status</code> 推断。</p>
 <p><code>profile_cache_hit</code> 属于管理台字段，同样不外发；命中 <code>data/profiles/&lt;sha256&gt;.json</code> 时任务直接进入 <code>translating</code>，从 <code>status</code> 即可看出来。</p>
 <pre><code class="language-json">// 单文件（无 task_id 平铺，取 task_ids[0]）
 {"ok": true, "task_count": 1, "task_ids": ["tr-..."], "revision": 123}
@@ -352,6 +354,7 @@ translating
             └─ 通过 → 推进下一组
                  └─ 全部组完成 → status = completed</code></pre>
 <p>「全部分析完才开始翻译」是刻意的：后面的分块要带着前面已提炼的角色与关系继续写，否则同名角色会被重复登记或自行编造设定。同一文件被切成多块时，每块的分析提示词会注入已累积档案；不同文件之间互不注入。</p>
+<p><strong>分块由服务端完成，调用方不要手动切文件。</strong>档案块固定按 40000 字符切（<code>ANALYSIS_CHUNK_CHARS</code>），翻译组按 <code>target_units</code> / <code>target_chars</code> / <code>max_chars</code> 切且不跨档案块。手动把一个大文件拆成多份，会得到多个任务、各自重复档案分析，跨块的人物关系也会断裂。</p>
 <h3 id="sec-3-5">2.5 文件与数据归属</h3>
 <p><code>init_translate_task</code> 的原子单位是<strong>一个源文件</strong>，不是一个目录、也不是一次调用。</p>
 <table><thead><tr><th>概念</th><th>含义</th><th>示例</th></tr></thead><tbody>
