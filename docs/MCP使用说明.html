@@ -70,7 +70,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 <li>工具数量：<code>cf-extract-mcp</code> 4 个；<code>cf-translate-mcp</code> 4 个；合计 8 个纯状态机工具</li>
 <li>传输方式：MCP stdio server；一个 server 进程通常对应一个客户端</li>
 <li>SDK：<code>mcp&gt;=2.3.0</code>（2.x API）。服务在 <code>initialize</code> 时下发 <code>instructions</code> 工作流说明；<code>cf-extract-mcp</code> 另提供 2 个只读 Resource，详见 0.4</li>
-<li>所有工具成功时都返回 JSON object。提炼线 4 个工具均为精简返回，<strong>不含 <code>ok</code></strong>；翻译线 3 个写工具含 <code>"ok": true</code>（<code>submit_translate_step</code> 遇 QA 硬伤时为 <code>"ok": false</code>），只读的 <code>list_translate_tasks</code> 不含 <code>ok</code></li>
+<li>所有工具成功时都返回 JSON object。提炼线 4 个工具均为精简返回，<strong>不含 <code>ok</code></strong>；翻译线只有 <code>init_translate_task</code> 与 <code>submit_translate_step</code> 含 <code>"ok": true</code>（后者遇 QA 硬伤为 <code>"ok": false</code>），<code>next_translate_step</code>（无论有活无活）与只读的 <code>list_translate_tasks</code> 都不含 <code>ok</code></li>
 <li>所有 <code>additionalProperties: false</code> 的工具都会拒绝未声明的参数字段；新增字段必须先改 <code>TOOL_SPECS</code> 和本文</li>
 </ul>
 </section>
@@ -80,7 +80,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 <ul>
 <li>项目根目录默认由 <code>paths.get_project_root()</code> 推断；工具内部不要传绝对路径，传入 <code>input/to_extract</code> 或 <code>input/to_translate</code> 下的相对文件名即可。</li>
 <li>任务保存在 <code>data/tasks/&lt;task_id&gt;.json</code>；每次写任务都会递增 <code>revision</code>。</li>
-<li><strong>一个源文件 = 一个任务</strong>：<code>init_translate_task</code> 收到多个文件时，会为每个文件各建一个独立任务，返回 <code>task_count</code> / <code>tasks</code> / <code>task_ids</code>；文件之间不共享剧情档案，互不干扰。</li>
+<li><strong>一个源文件 = 一个任务</strong>：<code>init_translate_task</code> 收到多个文件时，会为每个文件各建一个独立任务，返回 <code>task_count</code> / <code>task_ids</code>（多文件另带 <code>tasks</code>，单文件移除）；文件之间不共享剧情档案，互不干扰。</li>
 <li>Web 管理台「删除任务记录」会删除该任务的 task JSON、对应 staging 候选（空批次整体删除）、<code>output/checkups/</code> 报告与 <strong>运行时稿件</strong>；不会删除原稿、<code>data/release/</code> 或<strong>已确认导出的译文</strong>。</li>
 <li>数据分三层：<code>data/runtime/translations/</code> 是翻译工作稿（未确认，随时改写）；<code>output/translations/</code> 只放<strong>整篇确认后自动导出</strong>的定稿；<code>data/profiles/</code> 是按源文件内容 SHA256 命名的剧情档案缓存。</li>
 <li>术语草稿在 <code>data/staging/</code>，发布词库在 <code>data/release/</code>，报告在 <code>output/checkups/</code>（仅 JSON）。</li>
@@ -109,16 +109,16 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 </section>
 <section class="card" id="sec-output">
 <h2>0.3 输出速查（MCP 对外）</h2>
-<p>下表是 AI 客户端实际收到的顶层输出。内部 Python API 仍保留完整字段，供 UI / 脚本 / 单测使用，两者不要混淆。</p>
+<p>下表是 AI 客户端实际收到的顶层输出。内部 Python API 仍保留完整字段，供 UI / 脚本 / 单测使用，两者不要混淆。两个 <code>next_*_step</code> 在检测到上游词库有更新时，会额外附加 <code>upstream</code>（<code>behind</code> / <code>affects_glossary</code> / <code>critical_files</code>）与 <code>upstream_reminder</code> 两个字段；无更新时不出现。</p>
 <table><thead><tr><th>工具</th><th>MCP 对外输出</th></tr></thead><tbody>
 <tr><td><code>list_extract_tasks</code></td><td><code>tasks</code>（每项仅 <code>task_id</code>、<code>status</code>、<code>task_name</code>、<code>remaining</code>、<code>percent</code>）、<code>total</code>（全库总数）、<code>matched</code>（过滤后命中数）、<code>available</code>（可领取数）、<code>occupied</code>（隐藏的被占数）、<code>completed</code>、<code>has_more</code>、<code>next_cursor</code>。<strong>默认只列未完成且可领取的任务</strong>（被占任务隐藏，<code>include_claimed=true</code> 看全量；<code>status=all</code> 才含已完成），<code>limit</code> 默认 10（上限 100）。<strong>分页</strong>：把上一页的 <code>next_cursor</code> 原样传给入参 <code>after</code> 即取下一页，排序按 <code>updated_at</code> 倒序、<code>task_id</code> 兜底，游标定位不受中间任务增删影响；全库 12,492 条按 100/页共 125 页，测试无重复无遗漏</td></tr>
 <tr><td><code>init_extract_task</code></td><td>单文件：<code>{"task_count": 1, "task_id": "ext-..."}</code>；多文件：<code>{"task_count": N, "task_ids": ["ext-A", ...]}</code></td></tr>
 <tr><td><code>next_extract_step</code></td><td>有块：<code>{"task_id": "...", "prompt": "...", "claim_token": "...", "claim_expires_at": "..."}</code>；无块：<code>{"task_id": "...", "status": "completed", "message": "..."}</code> 或 <code>{"task_id": "...", "status": "waiting", "message": "..."}</code>。<strong>三个分支都带 <code>task_id</code></strong>，多任务并发时靠它确认归属</td></tr>
 <tr><td><code>submit_extract_step</code></td><td><code>{"task_id": "...", "status": "in_progress"}</code> 或 <code>{"task_id": "...", "status": "completed"}</code>；有条目被拒时额外带 <code>rejected</code> 与 <code>rejected_items</code></td></tr>
 <tr><td><code>list_translate_tasks</code></td><td><code>tasks</code>（每项仅 <code>task_id</code>、<code>status</code>、<code>document_name</code>、<code>source_files</code>、<code>group_count</code>、<code>unit_count</code>、<code>progress</code>）、<code>total</code>、<code>matched</code>、<code>available</code>、<code>occupied</code>、<code>completed</code>、<code>has_more</code>、<code>next_cursor</code>。<code>progress</code> 已压到 <code>{percent, phase}</code> 两项；时间戳、命中统计、<code>report_files</code>、<code>kind</code> 一律不外发。<strong>分页</strong>与提炼列表同一套：上一页 <code>next_cursor</code> 传给入参 <code>after</code></td></tr>
-<tr><td><code>init_translate_task</code></td><td>已裁掉 <code>snapshot</code>、<code>report_files</code>、<code>kind</code>、<code>translation_doc</code>、<code>progress</code> 等管理台字段；保留 <code>task_id</code> 或 <code>task_ids</code>、<code>task_count</code>、<code>status</code>、<code>document_name</code>、<code>match_summary</code> 等</td></tr>
-<tr><td><code>next_translate_step</code></td><td>按 <code>phase</code> 返回精简载荷：<code>task_id</code>、<code>phase</code>、<code>prompt</code>、<code>claim_token</code>、<code>claim_expires_at</code>；<code>profile</code> 与 <code>translate</code> 均带 <code>group</code>。另有 <code>completed</code> / <code>waiting</code> 状态输出，详见 2.2</td></tr>
-<tr><td><code>submit_translate_step</code></td><td>返回阶段结果并带 <code>phase</code>（<code>profile</code> / <code>translate</code>）；入参**不需要** <code>phase</code>，服务端按任务 <code>status</code> 路由；QA 硬伤为 <code>ok:false</code>、<code>status:"qa_rejected"</code>、<code>task_id</code>、<code>group_id</code>、<code>rejected_count</code>、<code>rejections</code>、<code>hint</code>、<code>progress</code>、<code>phase:"translate"</code></td></tr>
+<tr><td><code>init_translate_task</code></td><td><code>{"ok": true, "task_count": 1, "task_ids": ["tr-..."], "revision": 123}</code>；<strong>单文件不返回 <code>task_id</code>，从 <code>task_ids[0]</code> 取</strong>。多文件额外带 <code>tasks</code>（每项 <code>task_id</code>、<code>status</code>、<code>source_files</code>、<code>document_name</code>、<code>approved_unique</code>、<code>approved_hits</code>、<code>created_at</code>、<code>updated_at</code>）。已裁 <code>snapshot</code>、<code>report_files</code>、<code>kind</code>、<code>translation_doc</code>、<code>progress</code>、<code>match_summary</code>、<code>group_count</code>、<code>unit_count</code>、<code>document_profile_enabled</code></td></tr>
+<tr><td><code>next_translate_step</code></td><td>有活：<code>task_id</code>、<code>phase</code>、<code>prompt</code>、<code>claim_token</code>、<code>claim_expires_at</code>；带组信息时只保留 <code>group.group_id</code>。无活：<code>task_id</code>、<code>status</code>、<code>phase</code>、<code>retry_after</code>、<code>message</code>。上游有更新时附 <code>upstream</code> 与 <code>upstream_reminder</code></td></tr>
+<tr><td><code>submit_translate_step</code></td><td>带 <code>phase</code>（<code>profile</code> / <code>translate</code>）；入参<strong>不需要</strong> <code>phase</code>，服务端按任务 <code>status</code> 路由。profile 阶段：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>document_profile</code>、<code>phase</code>；translate 阶段：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>saved_units</code>、<code>warning_count</code>、<code>forced</code>、<code>qa_passed</code>（有则附 <code>qa_failed</code> / <code>qa_warned</code>）、<code>translation_summary</code>、<code>next</code>、<code>phase</code>。QA 硬伤：<code>ok:false</code>、<code>status:"qa_rejected"</code>、<code>task_id</code>、<code>rejected_count</code>、<code>rejections</code>、<code>hint</code>、<code>phase:"translate"</code></td></tr>
 </tbody></table>
 <pre><code class="language-text">// 分页取第二页
 list_extract_tasks(limit=100)                                  → {"tasks": [...], "has_more": true, "next_cursor": "2026-11-30T04:20:01+08:00|ext-..."}
@@ -197,13 +197,13 @@ list_extract_tasks(limit=100, after="2026-11-30T04:20:01+08:00|ext-...")  → �
 <tr><td><code>task_name</code></td><td>string</td><td>否</td><td><code>""</code></td><td>任务显示名</td></tr>
 <tr><td><code>output_report</code></td><td>boolean</td><td>否</td><td><code>true</code></td><td>是否生成 <code>output/checkups/*.json</code> 命中报告</td></tr>
 </tbody></table>
-<p>成功输出（精简，不含 <code>ok</code>）：仅 <code>{"task_id": "..."}</code>。拿到 task_id 后即可调用 <code>next_extract_step</code>。</p>
+<p>成功输出（精简，不含 <code>ok</code>）：单文件 <code>{"task_count": 1, "task_id": "ext-..."}</code>；多文件 <code>{"task_count": N, "task_ids": ["ext-A", "ext-B", ...]}</code>。拿到 task_id 后即可调用 <code>next_extract_step</code>。</p>
 <h4><code>next_extract_step</code></h4>
 <p>输入：</p>
 <table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>默认</th><th>说明</th></tr></thead><tbody>
 <tr><td><code>task_id</code></td><td>string</td><td>是</td><td>—</td><td>提炼任务 ID</td></tr>
 </tbody></table>
-<p>成功输出（精简，不含 <code>ok</code>；有可领取块）：<code>prompt</code>（完整提炼提示词，已含原文与参考词库）、<code>claim_token</code> 与 <code>claim_expires_at</code>。</p>
+<p>成功输出（精简，不含 <code>ok</code>；有可领取块）：<code>task_id</code>、<code>prompt</code>（完整提炼提示词，已含原文与参考词库）、<code>claim_token</code> 与 <code>claim_expires_at</code>。上游有更新时另带 <code>upstream</code> 与 <code>upstream_reminder</code>。</p>
 <p>特殊输出（同样带 <code>task_id</code>，便于多任务并发时确认归属）：</p>
 <ul>
 <li>全部完成：<code>{"task_id": "...", "status": "completed", "message": "全部切块已提炼完成，可进入候选审核与发布。"}</code></li>
@@ -271,15 +271,16 @@ list_extract_tasks(limit=100, after="2026-11-30T04:20:01+08:00|ext-...")  → �
 <tr><td><code>task_name</code></td><td>string</td><td>否</td><td><code>""</code></td><td>任务显示名</td></tr>
 <tr><td><code>output_report</code></td><td>boolean</td><td>否</td><td><code>true</code></td><td>是否生成 JSON 命中报告</td></tr>
 </tbody></table>
-<p>成功输出：总是含 <code>ok</code>、<code>task_count</code>、<code>tasks</code>、<code>task_ids</code>、<code>revision</code>。单文件时额外平铺 <code>task_id</code>、<code>status</code>、<code>task_name</code>、<code>source_files</code>、<code>document_name</code>、<code>match_summary</code>、<code>approved_unique</code>、<code>approved_hits</code>、<code>group_count</code>、<code>unit_count</code>、<code>document_profile_enabled</code>、<code>profile_cache_hit</code>、<code>progress</code>，并<strong>移除 <code>tasks</code></strong>（与顶层逐项重复）。<code>snapshot</code>、<code>report_files</code>、<code>kind</code>、<code>translation_doc</code> 一律不外发。</p>
-<p><code>profile_cache_hit=true</code> 表示命中 <code>data/profiles/&lt;sha256&gt;.json</code>，该文件的内容此前已提炼过（改名不改内容也会命中），任务直接进入 <code>translating</code>，不再重复分析。</p>
-<pre><code class="language-json">// 单文件
-{"ok": true, "task_id": "tr-...", "task_count": 1, "status": "profiling", ...}
+<p>成功输出（<code>_slim_init</code> 裁剪后）：<code>ok</code>、<code>task_count</code>、<code>task_ids</code>、<code>revision</code>；<strong>多文件</strong>时额外带 <code>tasks</code>，每项仅 <code>task_id</code>、<code>status</code>、<code>source_files</code>、<code>document_name</code>、<code>approved_unique</code>、<code>approved_hits</code>、<code>created_at</code>、<code>updated_at</code>。<strong>单文件移除 <code>tasks</code>，也不平铺 <code>task_id</code>，请从 <code>task_ids[0]</code> 取。</strong><code>snapshot</code>、<code>report_files</code>、<code>kind</code>、<code>translation_doc</code>、<code>progress</code>、<code>match_summary</code>、<code>group_count</code>、<code>unit_count</code>、<code>document_profile_enabled</code> 一律不外发。</p>
+<p><code>profile_cache_hit</code> 属于管理台字段，同样不外发；命中 <code>data/profiles/&lt;sha256&gt;.json</code> 时任务直接进入 <code>translating</code>，从 <code>status</code> 即可看出来。</p>
+<pre><code class="language-json">// 单文件（无 task_id 平铺，取 task_ids[0]）
+{"ok": true, "task_count": 1, "task_ids": ["tr-..."], "revision": 123}
 
 // 多文件
 {"ok": true, "task_count": 2, "task_ids": ["tr-A", "tr-B"],
- "tasks": [{"task_id": "tr-A", "document_name": "01_角色图鉴/00001_x", ...},
-           {"task_id": "tr-B", "document_name": "05_角色档案/00001_x", ...}]}</code></pre>
+ "tasks": [{"task_id": "tr-A", "status": "profiling", "document_name": "01_角色图鉴/00001_x", ...},
+           {"task_id": "tr-B", "status": "profiling", "document_name": "05_角色档案/00001_x", ...}],
+ "revision": 123}</code></pre>
 <h4><code>next_translate_step</code></h4>
 <p>输入：</p>
 <table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>默认</th><th>说明</th></tr></thead><tbody>
@@ -288,11 +289,10 @@ list_extract_tasks(limit=100, after="2026-11-30T04:20:01+08:00|ext-...")  → �
 </tbody></table>
 <p>成功输出按 <code>phase</code> 区分（均为裁剪后的精简载荷）：</p>
 <ul>
-<li>公共字段：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>phase</code>、<code>claim_token</code>（提交凭证）、<code>claim_expires_at</code>、<code>group</code>（<code>group_id</code>/<code>index</code>/<code>unit_count</code>；profile 阶段另含 <code>text</code>）、<code>progress</code>、<code>prompt</code></li>
-<li><code>phase: "profile"</code>：额外 <code>profile_index</code></li>
-<li><code>phase: "translate"</code>：只额外带 <code>group</code>（<code>group_id</code>）；待译原文与术语已全部拼进 <code>prompt</code>，原文段是 <code>[{unit_id, source}, …]</code> 的 JSON 数组，与原文逐条一一对应（重复原文也各占一条），<code>units</code> 不再单独返回</li>
-<li>已完成：<code>status: "completed"</code>，带 <code>progress</code>、<code>message</code></li>
-<li>已被领取：<code>status: "waiting"</code>、<code>phase</code>、<code>retry_after: 5</code>、<code>progress</code>、<code>message</code></li>
+<li>有活（<code>phase</code> 为 <code>profile</code> 或 <code>translate</code>）：<code>task_id</code>、<code>phase</code>、<code>prompt</code>、<code>claim_token</code>（提交凭证）、<code>claim_expires_at</code>；带组信息时只保留 <code>group.group_id</code>（原文与术语已全部拼进 <code>prompt</code>，原文段是 <code>[{unit_id, source}, …]</code> 的 JSON 数组，与原文逐条一一对应，重复原文也各占一条，<code>units</code> 不再单独返回）</li>
+<li>已完成：<code>task_id</code>、<code>status: "completed"</code>、<code>phase</code>、<code>message</code></li>
+<li>已被领取：<code>task_id</code>、<code>status: "waiting"</code>、<code>phase</code>、<code>retry_after: 5</code>、<code>message</code></li>
+<li>上游词库有更新时，有活分支额外带 <code>upstream</code> 与 <code>upstream_reminder</code></li>
 </ul>
 <p><code>document_profile</code>、<code>style_guide</code>、<code>terms</code>、<code>rules_path</code>、<code>output_contract</code>、<code>prompt_key</code>、<code>injection</code> 已全部拼进 <code>prompt</code>，不再单独返回。</p>
 <h4><code>submit_translate_step</code>（两阶段统一提交）</h4>
@@ -313,12 +313,13 @@ list_extract_tasks(limit=100, after="2026-11-30T04:20:01+08:00|ext-...")  → �
 </tbody></table>
 <p>阶段错配的错误：<code>profiling</code> 缺 <code>profile</code> → <code>当前为 profiling 阶段，必须传 profile</code>；传了 <code>units</code> → <code>当前为 profiling 阶段，不接受 units；请改传 profile</code>。<code>translating</code> 反之。</p>
 <p>两个阶段在任务层由两个函数承接，对 MCP 调用方统一收敛为 <code>submit_translate_step</code> 一个入口。</p>
-<p>成功输出 = 对应阶段结果的全部顶层字段 + <code>phase</code>（不破坏原有字段）。各阶段主要字段：</p>
+<p>成功输出经 <code>_slim_submit</code> 裁剪后 = <code>phase</code> + 以下字段：</p>
 <ul>
-<li><code>profile</code>：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>group_id</code>、<code>profile_index</code>、<code>document_profile</code>、<code>characters</code>、<code>relations</code>、<code>progress</code>、<code>revision</code></li>
-<li><code>translate</code>：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>group_id</code>、<code>saved_units</code>、<code>warning_count</code>、<code>forced</code>、<code>qa</code>、<code>translation_doc</code>、<code>translation_summary</code>（仅 <code>qa_passed_count</code>、<code>qa_warning_count</code>、<code>qa_pass_rate</code>）、<code>progress</code>、<code>next</code>（<code>translate</code>/<code>completed</code>）、<code>revision</code></li>
+<li><code>profile</code>：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>document_profile</code>、<code>phase</code></li>
+<li><code>translate</code>：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>saved_units</code>、<code>warning_count</code>、<code>forced</code>、<code>qa_passed</code>（有硬伤时另带 <code>qa_failed</code>，有软告警时另带 <code>qa_warned</code>）、<code>translation_summary</code>（仅 <code>qa_passed_count</code>、<code>qa_warning_count</code>、<code>qa_pass_rate</code>）、<code>next</code>（<code>translate</code>/<code>completed</code>）、<code>phase</code></li>
 </ul>
-<p>QA 硬伤时返回：<code>ok: false</code>、<code>status: "qa_rejected"</code>、<code>task_id</code>、<code>group_id</code>、<code>rejected_count</code>、<code>rejections</code>、<code>hint</code>、<code>progress</code>、<code>phase: "translate"</code>。</p>
+<p><strong>不外发</strong>：<code>group_id</code>、<code>progress</code>、<code>revision</code>、<code>translation_doc</code>、<code>profile_index</code>、<code>characters</code>、<code>relations</code>（档案统计只给管理台），原始 <code>qa</code> 数组也已折叠成 <code>qa_passed</code> / <code>qa_failed</code> / <code>qa_warned</code>，只报有问题的句子。</p>
+<p>QA 硬伤时返回：<code>ok: false</code>、<code>status: "qa_rejected"</code>、<code>task_id</code>、<code>rejected_count</code>、<code>rejections</code>、<code>hint</code>、<code>phase: "translate"</code>（<code>group_id</code> 与 <code>progress</code> 同样已裁掉）。</p>
 <h3 id="sec-3-3">2.3 两阶段统一提交示意</h3>
 <pre><code class="language-text"># profiling
 submit_translate_step(task_id, profile={story_theme, narrative_focus, characters, relations},
@@ -382,7 +383,7 @@ translating
 <tr><td>Git 同步（拉取/提交/推送）</td><td>人</td><td>Web 管理台「同步与状态」页</td></tr>
 </tbody></table>
 <p>MCP 侧刻意不提供草稿状态修改、词库发布与 Git 操作工具：AI 只能产出候选与译文，任何进入 <code>data/release/</code> 的内容都必须经过人工审定，避免模型绕过审核污染翻译词库。</p>
-<p><strong>Git 入库边界只有两项</strong>：<code>data/release/</code>（翻译词库）与 <code>data/staging/batches/*.json</code>（术语草稿）。原稿 <code>input/</code>、全部产物 <code>output/</code>（含已确认导出的译文）、任务状态机 <code>data/tasks/</code>、运行时与档案缓存都留在本地，既不入库也不会被「提交并上传」推走。</p>
+<p><strong>Git 同步白名单共 10 项</strong>（<code>git_sync.SYNC_ALLOWLIST</code>）：<code>data/release/</code>、<code>rules/</code>、<code>docs/</code>、<code>README.md</code>、<code>src/</code>、<code>tests/</code>、<code>pyproject.toml</code>、<code>uv.lock</code>、<code>启动管理台.bat</code>、<code>.gitignore</code>。<strong>术语草稿不在其中</strong>：<code>data/staging/</code> 被 <code>.gitignore</code> 整目录忽略，草稿批次只在本机流转，审定并入 <code>data/release/</code> 后才随词库上传。原稿 <code>input/</code>、全部产物 <code>output/</code>（含已确认导出的译文）、任务状态机 <code>data/tasks/</code>、运行时与档案缓存同样留在本地，既不入库也不会被「提交并上传」推走。</p>
 <hr>
 </section>
 <section class="card" id="sec-5">
@@ -420,7 +421,7 @@ translating
 <ol>
 <li><strong>工具数量</strong>：两个服务各 4 个、合计 8 个；新增能力优先并入现有状态机工具，而不是新增零散工具。</li>
 <li><strong>输入字段</strong>：<code>TOOL_SPECS</code> 的 <code>properties</code>、<code>required</code>、<code>additionalProperties: false</code> 与本文表格一致；新增可选字段要写默认值和说明。</li>
-<li><strong>输出字段</strong>：提炼线 4 个工具均为精简返回，不含 <code>ok</code>；翻译线工具成功结果至少保留 <code>ok</code>。本文列出的顶层字段不能无故删除或改名；新增字段可以追加，但要同步本文。</li>
+<li><strong>输出字段</strong>：提炼线 4 个工具均为精简返回，不含 <code>ok</code>；翻译线只有 <code>init_translate_task</code> 与 <code>submit_translate_step</code> 保留 <code>ok</code>，<code>next_translate_step</code> 不含。本文列出的顶层字段不能无故删除或改名；新增字段可以追加，但要同步本文。</li>
 <li><strong>状态机</strong>：任务状态、<code>claim_token</code>、<code>step_index</code>、<code>progress</code>、两阶段路由语义变化必须同步 <code>tasks.py</code>、MCP wrapper、UI 和本文。</li>
 <li><strong>测试</strong>：回归用例按需编写（<code>tests/</code> 只保留 <code>conftest.py</code> 夹具，不维护全量测试集）；改动契约后须用真实客户端或临时脚本，对受影响的工具做一次入参/出参冒烟。</li>
 <li><strong>文档入口</strong>：<code>README.md</code> 的 MCP 章节与 <code>docs/架构与使用规范.html</code> 如提到工具名/数量，也要一起改。</li>
@@ -429,7 +430,7 @@ translating
 <li><strong>Resource</strong>：新增 URI 要同时改 <code>_resource_catalog()</code> 与本文 0.4；<code>_read_resource()</code> 遇到未知 URI 必须抛 <code>ValueError</code>（框架转成错误响应）。</li>
 <li><strong>子进程</strong>：任何 <code>subprocess.run</code> 调用都必须显式传 <code>stdin=subprocess.DEVNULL</code>。MCP 的 stdin 是 JSON-RPC 管道，子进程继承后 <code>communicate()</code> 会永久等待管道关闭——这是本项目踩过的坑，改动子进程调用时逐处核对。</li>
 </ol>
-<p>当前契约版本：extract 4 个工具、translate 4 个工具、合计 8 个，另加 2 个只读 Resource（仅 extract）；翻译线为<strong>两阶段</strong>（整体分析 + 正文翻译），一个文件一个任务；业务错误统一走 <code>isError: true</code> 文本；SDK <code>mcp&gt;=2.3.0</code>；最近一次同步：2026-11-30。</p>
+<p>当前契约版本：extract 4 个工具、translate 4 个工具、合计 8 个，另加 2 个只读 Resource（仅 extract）；翻译线为<strong>两阶段</strong>（整体分析 + 正文翻译），一个文件一个任务；业务错误统一走 <code>isError: true</code> 文本；SDK <code>mcp&gt;=2.3.0</code>；最近一次同步：2026-12-01。</p>
 </section>
 </article></main>
 </div>

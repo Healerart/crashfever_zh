@@ -159,7 +159,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
           <li><strong>发布才落库</strong>：只有「写入词表 / 发布」时才把副本整体回写 <code>data/release/</code>，随后副本重置，下次按新词库重新导入。</li>
           <li><strong>外部修改自动合并</strong>：<code>git pull</code> 或脚本改动 <code>data/release/</code> 后，下次读取副本会按行哈希做三方合并——本地没改过的行跟随外部；本地和外部都改过的行保留本地并标 <code>_conflict</code>；外部新增 / 删除同步进副本，本地改分类的条目不会被旧分类复活。</li>
           <li><strong>翻译仍读发布词库</strong>：<code>Matcher</code> 只加载 <code>data/release/</code>，副本里的改动在发布前不影响翻译。</li>
-          <li><strong>旧 <code>edits.json</code> 自动迁移</strong>：首次导入时把历史改动合并进副本，旧文件归档为 <code>edits.migrated-*.json</code>。</li>
+          <li><strong><code>edits.json</code> 的现状</strong>：首次导入草稿副本时会把旧改动合并进来，旧文件归档为 <code>edits.migrated-*.json</code>；但 <code>record_edit()</code> 仍会把历史条目的改动同步写入 <code>data/staging/edits.json</code> 作为增量记录，并入词库后清空（空表即删文件）。它是迁移遗留 + 增量审计层，不是第二套编辑数据源。</li>
           <li><strong>不要直接改 <code>data/release/</code></strong>：会绕过审定、无法回滚，也会让副本与词库脱节。</li>
         </ul>
         <h3>并入词库：可选的「含待审定草稿」</h3>
@@ -231,7 +231,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
               <td>正文翻译队列</td>
               <td><code>input/to_translate/</code></td>
               <td>严格仅匹配 <strong>已批准（release）</strong>（含多义消歧与 <code>translation_note</code>），绝不混入未批准草稿；词库中标记为 <code>pending</code> 的条目同样不参与匹配</td>
-              <td>建立 <code>tr_*</code> 进度档案与初始译文骨架；自动输出 <code>output/checkups/translate_&lt;文件名&gt;_&lt;id&gt;.json</code> 报告</td>
+              <td>建立 <code>tr-*</code> 进度档案与初始译文骨架；自动输出 <code>output/checkups/translate_&lt;文件名&gt;_&lt;id&gt;.json</code> 报告</td>
             </tr>
           </tbody>
         </table>
@@ -284,8 +284,8 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
         <p>语境匹配在<strong>后台线程</strong>执行：<code>POST /api/review/match-contexts</code> 只登记任务并立即返回，前端轮询 <code>/api/review/match-contexts/progress</code> 显示「已扫 x / y 文件 · 百分比」；扫描阶段不持跨进程写锁，只在写回语境时短暂加锁，因此匹配期间筛选、保存、导入照常可用。</p>
         <ol>
           <li><strong>进度管理</strong>：全局 KPI、收件箱目录树浏览（适配万级文件）、提炼/翻译双队列手动初始化、命中报告弹窗与「打开文件夹」、任务逐块矩阵。</li>
-          <li><strong>提炼审定</strong>：三栏卡片审校、自动抓语境展开、单条刷新语境、批量批准/忽略、关联角色与被关联/多义筛选、手动导入词库、一键发布版本。</li>
-          <li><strong>翻译词库</strong>：全部/角色/机制/专名筛选、关联角色与被角色关联/多义筛选、只看未审定、分页检索、翻译备注编辑与导出。</li>
+          <li><strong>提炼审定</strong>：三栏卡片审校、自动抓语境展开、单条刷新语境、批量批准/忽略、关联角色与被关联/多义/翻译备注筛选、手动导入词库、一键发布版本。</li>
+          <li><strong>翻译词库</strong>：只读浏览，全部/角色/机制/专名筛选、关联角色与被角色关联/多义/翻译备注筛选、只看未审定、分页检索与导出；改动统一在「提炼审定」页完成。</li>
           <li><strong>翻译对照</strong>：原文与译文逐句并排、修改即直存与 QA 重算、初始化命中体检单与剧情档案切换、TXT/MD/JSON/HTML 导出。</li>
           <li><strong>流程与提示词</strong>：交互式双线 SVG 泳道图、输出契约、实机注入样本与 <code>rules/</code> 模板校验写回。</li>
           <li><strong>同步与状态</strong>：Git 云端拉取/白名单提交上传/冲突中止恢复，以及本地服务健康状态与核心只读 API 诊断。</li>
