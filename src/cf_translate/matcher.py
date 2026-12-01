@@ -30,8 +30,9 @@ from .schema import is_ambiguous
 
 
 _KATAKANA_RE = re.compile(r"^[\u30a0-\u30ff\u3099\u309a]+$")
+# 只折叠分隔类符号；长音符「ー」是语义字符，不能当作可省略符号。
 _VARIANT_DROP = {
-    "・", "ー", "･", "−", "—",
+    "・", "･", "−", "—",
     "•", "·", "‧", "∙", "⋅",
 }
 _CATEGORY_LABELS = {"character": "角色", "term": "术语"}
@@ -73,17 +74,20 @@ def _nfkc_stream(text: str) -> tuple[str, list[tuple[int, int]]]:
 
 
 def _normalize_variant(text: str) -> str:
-    """归一化词条键：NFKC 折叠半角片假名，再去掉 ・ー 等可省略符号。
+    """归一化词条键：NFKC 折叠半角片假名，再去掉 ・ 等分隔符号。
 
     NFKC 会把半角片假名（``ﾎﾟｲｽﾞﾝ``）折成全角（``ポイズン``），
     否则词库里写全角、原文写半角时永远匹配不上。
+
+    长音符 ``ー`` 不折叠：``ルール`` 与 ``ルル``、``ケーター`` 与 ``ケータ``
+    是不同的词，删掉长音会把「规则」和角色「露露」合成同一个键。
     """
     folded = unicodedata.normalize("NFKC", text or "")
     return "".join(ch for ch in folded if ch not in _VARIANT_DROP)
 
 
 def normalize_term_key(text: str) -> str:
-    """公开的归一化键：与匹配索引使用同一套中点/长音折叠。"""
+    """公开的归一化键：与匹配索引使用同一套分隔符折叠，保留长音。"""
     return _normalize_variant(text)
 
 
@@ -105,11 +109,11 @@ class _Entry:
     ambiguous_reason: str = ""
     translation_note: str = ""
     priority: int = 0
-    # 归一化键（NFKC + 去 ・ー），用于索引与切分判断。
+    # 归一化键（NFKC + 去 ・ 等分隔符，保留 ー），用于索引与切分判断。
     norm_src: str = ""
-    # 仅 NFKC、保留 ・ー 的形态，用于在归一化文本上定位真实结束位置。
+    # 仅 NFKC、保留 ・ 与 ー 的形态，用于在归一化文本上定位真实结束位置。
     norm_full: str = ""
-    # 归一化后的键长，以及是否允许“省略 ー/・”的宽松匹配。
+    # 归一化后的键长，以及是否允许“省略 ・”的宽松匹配。
     # 短词条（如 リー/ムー/トール）归一化后只剩 1~2 个假名，
     # 绝不能把它们当成任意片假名词的一部分去命中，否则
     # リトルフレイム 会被拆成 リ(リー) + トル(トール) + フレイ + ム(ムー)。
@@ -160,7 +164,7 @@ class Matcher:
         # 保留 ・ー 的 NFKC 形态：扫描流里长音符仍在，定位结束位置要用它。
         entry.norm_full = unicodedata.normalize("NFKC", entry.src)
         entry.key_len = len(key)
-        # 只对“去掉 ー/・ 后仍然足够长”的词条开放宽松匹配；
+        # 只对“去掉分隔符后仍然足够长”的词条开放宽松匹配；
         # 短词条只接受与原文完全一致的整词命中，避免腰斩误伤。
         entry.loose_ok = len(key) >= 3 or not any(ch in _VARIANT_DROP for ch in entry.src)
         node = self._root
@@ -345,7 +349,7 @@ class Matcher:
                     surface = text[src_start:src_end]
                     norm_surface = _normalize_variant(norm[start:norm_end])
                     if not entry.loose_ok:
-                        # 短词条只认完整形态：连 ー / ・ 都必须原样出现。
+                        # 短词条只认完整形态：连 ・ 与长音都必须原样出现。
                         # 否则 リー 会退化成 リ，命中 独リ / 置き去リ 的词尾；
                         # アーサー 也会被 アサ 这种两字片段顶掉。
                         if norm[start:norm_end] != entry.norm_full:
