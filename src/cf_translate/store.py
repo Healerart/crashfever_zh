@@ -2314,7 +2314,7 @@ def list_review_items(
     category: str = "",
     keyword: str = "",
     origin: str = "",
-    sort: str = "extract",
+    sort: str = "length",
     desc: bool = False,
     page: int = 1,
     page_size: int = 100,
@@ -2334,7 +2334,10 @@ def list_review_items(
     两套存储字段不同，这里统一成审定卡片结构，用 ``origin`` 区分来源：
     ``history`` = 已发布词库，``staging`` = 待审定草稿。
     """
-    if sort not in {"extract", "literal"}:
+    if sort == "extract":
+        # 兼容旧客户端：提取顺序已改为按字数。
+        sort = "length"
+    if sort not in {"length", "literal"}:
         raise ValueError(f"不支持的排序方式：{sort}")
     staging_items = load_staging(root)["candidates"]
     # 审定列表要显示「待删除」条目，让用户看得见也撤得回。
@@ -2428,7 +2431,13 @@ def list_review_items(
     if sort == "literal":
         filtered.sort(key=lambda row: _sort_key_literal(str(row.get("src") or "")), reverse=desc)
     else:
-        filtered.sort(key=lambda row: int(row.get("seq") or 0), reverse=desc)
+        filtered.sort(
+            key=lambda row: (
+                len(str(row.get("src") or "")),
+                _sort_key_literal(str(row.get("src") or "")),
+            ),
+            reverse=desc,
+        )
     if needle:
         # 搜索相关性优先，同一权重内保持用户选择的字面/提取顺序。
         filtered.sort(

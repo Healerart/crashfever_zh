@@ -417,7 +417,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     category=query.get("category", ""),
                     keyword=query.get("keyword", ""),
                     origin=query.get("origin", ""),
-                    sort=query.get("sort", "extract"),
+                    sort=query.get("sort", "length"),
                     desc=str(query.get("desc", "")).lower() in {"1", "true", "yes"},
                     page=int(query.get("page", "1") or 1),
                     page_size=int(query.get("page_size", "100") or 100),

@@ -1194,7 +1194,7 @@ code,.mono{font-family:var(--mono)}
           </div>
           <span class="rf-label">排序</span>
           <div class="seg-switch" id="stSortSeg" role="group" aria-label="排序方式">
-            <button class="seg-btn" type="button" data-act="st-sort" data-value="extract">提取顺序<span class="sort-arrow"></span></button>
+            <button class="seg-btn" type="button" data-act="st-sort" data-value="length">按字数<span class="sort-arrow"></span></button>
             <button class="seg-btn" type="button" data-act="st-sort" data-value="literal">字面顺序<span class="sort-arrow"></span></button>
           </div>
           <input class="inp search rf-search" id="stSearch" type="search" placeholder="搜索原词 / 译名 / 备注 / 多义 / 关联角色 / 语境…" aria-label="搜索词条">
@@ -1841,7 +1841,7 @@ const S = {
   qSel: { extract: new Set(), translate: new Set() },
   staging: null,
   releaseTargets: {},
-  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', desc: false, keyword: '', contentOnly: false, page: 1, pageSize: 100, diff: 'all', noContext: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, hasNote: false, conflict: false },
+  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'length', desc: false, keyword: '', contentOnly: false, page: 1, pageSize: 100, diff: 'all', noContext: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, hasNote: false, conflict: false },
   stBusy: false,
   seeds: new Map(),
   cards: new Map(),
@@ -3726,7 +3726,7 @@ async function loadStaging() {
   if (f.ambiguous) qs.set('ambiguous', '1');
   if (f.hasNote) qs.set('has_note', '1');
   if (f.conflict) qs.set('conflict', '1');
-  qs.set('sort', f.sort || 'extract');
+  qs.set('sort', f.sort || 'length');
   if (f.desc) qs.set('desc', '1');
   qs.set('page', String(f.page || 1));
   qs.set('page_size', String(f.pageSize || 100));
@@ -3821,7 +3821,7 @@ function renderReviewFilterState(d) {
   setN('stD-deleted', dc.deleted);
   // 默认不筛选时四个按钮都不高亮：此时的「全部」指「任何变更」，不是「全部条目」。
   $$('#stDiffSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.value === (f.diff || '')));
-  paintSortSeg('#stSortSeg', f.sort || 'extract', !!f.desc);
+  paintSortSeg('#stSortSeg', f.sort || 'length', !!f.desc);
 
   const chips = [];
   if (f.status && f.status !== 'all') {
@@ -6551,7 +6551,7 @@ function bindEvents() {
         break;
       case 'st-sort': {
         // 点同一项切换正序/倒序；换项则用该项默认（正序）。
-        const want = btn.dataset.value || 'extract';
+        const want = btn.dataset.value || 'length';
         if (S.stFilter.sort === want) {
           S.stFilter.desc = !S.stFilter.desc;
         } else {
@@ -6568,7 +6568,7 @@ function bindEvents() {
         else if (k === 'status') S.stFilter.status = 'all';
         else if (k === 'origin') S.stFilter.origin = 'all';
         else if (k === 'category') S.stFilter.category = 'all';
-        else if (k === 'sort') { S.stFilter.sort = 'extract'; S.stFilter.desc = false; }
+        else if (k === 'sort') { S.stFilter.sort = 'length'; S.stFilter.desc = false; }
         else if (k === 'diff') { S.stFilter.diff = 'all'; }
         else if (k === 'conflict') S.stFilter.conflict = false;
         else if (k === 'noContext') S.stFilter.noContext = false;
