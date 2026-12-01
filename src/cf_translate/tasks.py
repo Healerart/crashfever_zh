@@ -2300,8 +2300,14 @@ def submit_translate_step(
     raw_response: str = "",
     root: str | Path | None = None,
     claim_token: str = "",
+    confirm: bool = False,
 ) -> dict[str, Any]:
-    """提交当前组译文：即时确定性 QA，硬伤默认退回不推进。"""
+    """提交当前组译文：先跑 QA 自检，再按 confirm 决定是否落盘。
+
+    - 首次提交（``confirm=False``）命中 QA：不写入，返回 ``qa_pending``，
+      分组保持已领取，调用方可修正译文后用同一 token 重提；
+    - 无问题、或带 ``confirm=True`` 重提：写入并关闭该组。
+    """
     base = get_project_root(root)
     rows = _normalize_translation_payload(units)
     with _TASK_LOCK:
@@ -2401,7 +2407,9 @@ def submit_translate_step(
                 "qa": qa,
             }
             checked.append(entry)
-            if not qa.get("passed") and not force:
+            # QA 只提醒不阻止：命中硬伤也照常入库，只把该句标成 warning。
+            # 是否值得返工由人复核决定，不再把提交整组挡回去。
+            if not qa.get("passed"):
                 rejections.append(
                     {
                         "unit_id": unit_id,
@@ -2411,15 +2419,21 @@ def submit_translate_step(
                         "warnings": qa.get("warnings") or [],
                     }
                 )
-        if rejections:
+        if rejections and not (confirm or force):
+            # 首次提交只做 QA 自检：不落盘，保持领取状态以便调用方修正后重提。
+            _claim_group(group, _CLAIM_DEFAULT_TTL, token_text)
+            _write_task(task, base)
             return {
-                "ok": False,
+                "ok": True,
                 "task_id": task_id,
-                "status": "qa_rejected",
+                "status": "qa_pending",
                 "group_id": group.get("group_id"),
-                "rejected_count": len(rejections),
-                "rejections": rejections,
-                "hint": "修正上述硬伤后重新提交；确需保留当前译文可传 force=true（会标记 warning）。",
+                "warning_count": len(rejections),
+                "qa_flagged": rejections,
+                "hint": (
+                    "已校验未写入：按 qa_flagged 修正后用同一 claim_token 带 "
+                    "confirm=true 重提该组；确认原译无误也可直接 confirm=true。"
+                ),
                 "progress": _translate_progress(task),
             }
         for entry in checked:
@@ -2471,6 +2485,7 @@ def submit_translate_step(
             "group_id": group.get("group_id"),
             "saved_units": len(checked),
             "warning_count": warn_count,
+            "qa_flagged": len(rejections),
             "forced": bool(force),
             "qa": [{"unit_id": entry["unit_id"], **entry["qa"]} for entry in checked],
             "translation_doc": saved.get("doc_name"),

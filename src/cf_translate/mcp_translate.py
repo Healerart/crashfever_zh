@@ -238,7 +238,15 @@ TOOL_SPECS: list[dict[str, Any]] = [
                     "type": "boolean",
                     "default": False,
                     "description": (
-                        "跳过 QA 硬伤校验强制接收。仅在确认译文正确、但被规则误判时使用。"
+                        "等同 confirm=true（兼容旧客户端）：直接落盘，跳过待确认环节。"
+                    ),
+                },
+                "confirm": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": (
+                        "确认落盘。首次提交命中 QA 会返回 status=qa_pending 且不写入；"
+                        "按 qa_flagged 修正后，用同一 claim_token 带 confirm=true 重提该组。"
                     ),
                 },
                 "claim_token": {
@@ -342,8 +350,8 @@ def _slim_submit(payload: dict[str, Any]) -> dict[str, Any]:
     ``qa`` 逐句返回时 40 句要 5600+ 字符，而客户端只需知道哪几句有问题。
     两类问题分开报，不能只给数量：
 
-    - ``qa_failed``：硬伤（severity=error），提交被退回，必须修；
-    - ``qa_warned``：软告警（severity=warn），已写入但需要人看一眼。
+    - ``qa_flagged``：命中硬性检查的句子，已写入并标 ``warning``，只提醒不阻止；
+    - ``qa_warned``：软告警（severity=warn），同样已写入，需要人看一眼。
 
     只回 ``qa_warning_count`` 而不给内容时，客户端知道「有 1 条告警」
     却不知道是哪句、什么原因，等于没报。
@@ -353,13 +361,13 @@ def _slim_submit(payload: dict[str, Any]) -> dict[str, Any]:
     qa = out.pop("qa", None)
     if isinstance(qa, list):
         rows = [item for item in qa if isinstance(item, dict)]
-        failed: list[dict[str, Any]] = []
+        flagged: list[dict[str, Any]] = []
         warned: list[dict[str, Any]] = []
         for item in rows:
             issues = item.get("warnings") or []
             soft = [w for w in issues if w.get("severity") != "error"]
             if item.get("passed") is False:
-                failed.append(item)
+                flagged.append(item)
             elif soft:
                 # 只留必要字段：句号、原文、译文、告警明细。
                 warned.append(
@@ -370,9 +378,9 @@ def _slim_submit(payload: dict[str, Any]) -> dict[str, Any]:
                         "warnings": soft,
                     }
                 )
-        out["qa_passed"] = len(rows) - len(failed)
-        if failed:
-            out["qa_failed"] = failed
+        out["qa_passed"] = len(rows) - len(flagged)
+        if flagged:
+            out["qa_flagged"] = flagged
         if warned:
             out["qa_warned"] = warned
 
@@ -565,6 +573,7 @@ def submit_translate_step(
     *,
     profile: Any = None,
     force: bool = False,
+    confirm: bool = False,
     raw_response: str = "",
     root: str | None = None,
     claim_token: str = "",
@@ -623,6 +632,7 @@ def submit_translate_step(
             task_id,
             units,
             force=force,
+            confirm=confirm,
             raw_response=raw_response,
             root=root,
             claim_token=claim_token,
@@ -736,7 +746,9 @@ CrashFever 正文翻译状态机，四个工具串成一条主线：
 - profiling 阶段必须传 profile（story_theme / narrative_focus / characters / relations）；
   translating 阶段必须传 units（每项含 unit_id 与 translation）。传错字段会直接报错。
 - 归属只认 claim_token：next 返回它，submit 必须原样回传；不要依赖调用方身份。
-- QA 硬伤只有确认规则误判时才用 force 跳过。
+- 提交是两段式：首次 submit 只跑 QA，命中问题返回 status=qa_pending（不写入）；
+  按 qa_flagged 修正后，用同一 claim_token 带 confirm=true 重提该组。
+  无问题时会直接落盘，无需二次提交。
 """
 
 

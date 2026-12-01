@@ -70,7 +70,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 <li>工具数量：<code>cf-extract-mcp</code> 4 个；<code>cf-translate-mcp</code> 4 个；合计 8 个纯状态机工具</li>
 <li>传输方式：MCP stdio server；一个 server 进程通常对应一个客户端</li>
 <li>SDK：<code>mcp&gt;=2.3.0</code>（2.x API）。服务在 <code>initialize</code> 时下发 <code>instructions</code> 工作流说明；<code>cf-extract-mcp</code> 另提供 2 个只读 Resource，详见 0.4</li>
-<li>所有工具成功时都返回 JSON object。提炼线 4 个工具均为精简返回，<strong>不含 <code>ok</code></strong>；翻译线只有 <code>init_translate_task</code> 与 <code>submit_translate_step</code> 含 <code>"ok": true</code>（后者遇 QA 硬伤为 <code>"ok": false</code>），<code>next_translate_step</code>（无论有活无活）与只读的 <code>list_translate_tasks</code> 都不含 <code>ok</code></li>
+<li>所有工具成功时都返回 JSON object。提炼线 4 个工具均为精简返回，<strong>不含 <code>ok</code></strong>；翻译线只有 <code>init_translate_task</code> 与 <code>submit_translate_step</code> 含 <code>"ok": true</code>（首次校验未通过时 <code>submit_translate_step</code> 返回 <code>status:"qa_pending"</code>，仍为 <code>"ok": true</code>），<code>next_translate_step</code>（无论有活无活）与只读的 <code>list_translate_tasks</code> 都不含 <code>ok</code></li>
 <li>所有 <code>additionalProperties: false</code> 的工具都会拒绝未声明的参数字段；新增字段必须先改 <code>TOOL_SPECS</code> 和本文</li>
 </ul>
 </section>
@@ -101,7 +101,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
     <li><code>错误：内部错误：&lt;异常类型&gt;: …</code> — 未预期异常，服务不会崩，但应报告问题。</li>
   </ul>
 </li>
-<li><code>submit_translate_step</code> 的 QA 硬伤<strong>不是</strong> <code>isError</code>：它是正常的业务结果，返回 <code>{"ok": false, "status": "qa_rejected", ...}</code>，修正或传 <code>force: true</code> 后重试。两者要分开处理：<code>isError</code> 说明这次调用本身没成立，<code>ok: false</code> 说明调用成立但内容被拒。</li>
+<li>提交是<strong>两段式</strong>：首次提交只跑 QA，命中问题返回 <code>status:"qa_pending"</code> 且<strong>不写入</strong>；按 <code>qa_flagged</code> 修正后用同一 <code>claim_token</code> 带 <code>confirm:true</code> 重提，才落盘并关闭该组。无问题时首次提交直接写入。只有 <code>isError</code> 才代表调用本身没成立（参数错、凭证失效、缺句等）。</li>
 <li>阶段与参数错配属于 <code>isError</code>，文本形如 <code>错误：当前为 translating 阶段，必须传 units（每项含 unit_id 与 translation）</code>。不做兜底推断。</li>
 <li>读工具在无数据时返回空数组，不是错误。例如 <code>{"tasks": [], "total": 12492, "matched": 0, "available": 0, "occupied": 0, "completed": 12221}</code> 表示搜索没命中，库里有 12492 条。</li>
 <li><strong>写操作超时</strong>：跨进程写锁默认等 15 秒。超时返回 <code>错误：等待 MCP 写入锁超时：另一个任务正在写入，请稍后重试</code>。正常写操作几百毫秒完成，等满 15 秒说明有进程异常持锁，稍后重试即可。</li>
@@ -119,7 +119,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
 <tr><td><code>list_translate_tasks</code></td><td><code>tasks</code>（每项仅 <code>task_id</code>、<code>status</code>、<code>document_name</code>、<code>source_files</code>、<code>group_count</code>、<code>unit_count</code>、<code>progress</code>）、<code>total</code>、<code>matched</code>、<code>available</code>、<code>occupied</code>、<code>completed</code>、<code>has_more</code>、<code>next_cursor</code>。<code>progress</code> 已压到 <code>{percent, phase}</code> 两项；时间戳、命中统计、<code>report_files</code>、<code>kind</code> 一律不外发。<strong>分页</strong>与提炼列表同一套：上一页 <code>next_cursor</code> 传给入参 <code>after</code></td></tr>
 <tr><td><code>init_translate_task</code></td><td><code>{"ok": true, "task_count": 1, "task_ids": ["tr-..."], "revision": 123}</code>；<strong>单文件不返回 <code>task_id</code>，从 <code>task_ids[0]</code> 取</strong>。多文件额外带 <code>tasks</code>（每项 <code>task_id</code>、<code>status</code>、<code>source_files</code>、<code>document_name</code>、<code>approved_unique</code>、<code>approved_hits</code>、<code>created_at</code>、<code>updated_at</code>）。已裁 <code>snapshot</code>、<code>report_files</code>、<code>kind</code>、<code>translation_doc</code>、<code>progress</code>、<code>match_summary</code>、<code>group_count</code>、<code>unit_count</code>、<code>document_profile_enabled</code></td></tr>
 <tr><td><code>next_translate_step</code></td><td>有活：<code>task_id</code>、<code>phase</code>、<code>prompt</code>、<code>claim_token</code>、<code>claim_expires_at</code>；带组信息时只保留 <code>group.group_id</code>。无活：<code>task_id</code>、<code>status</code>、<code>phase</code>、<code>retry_after</code>、<code>message</code>。上游有更新时附 <code>upstream</code> 与 <code>upstream_reminder</code></td></tr>
-<tr><td><code>submit_translate_step</code></td><td>带 <code>phase</code>（<code>profile</code> / <code>translate</code>）；入参<strong>不需要</strong> <code>phase</code>，服务端按任务 <code>status</code> 路由。profile 阶段：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>document_profile</code>、<code>phase</code>；translate 阶段：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>saved_units</code>、<code>warning_count</code>、<code>forced</code>、<code>qa_passed</code>（有则附 <code>qa_failed</code> / <code>qa_warned</code>）、<code>translation_summary</code>、<code>next</code>、<code>phase</code>。QA 硬伤：<code>ok:false</code>、<code>status:"qa_rejected"</code>、<code>task_id</code>、<code>rejected_count</code>、<code>rejections</code>、<code>hint</code>、<code>phase:"translate"</code></td></tr>
+<tr><td><code>submit_translate_step</code></td><td>带 <code>phase</code>（<code>profile</code> / <code>translate</code>）；入参<strong>不需要</strong> <code>phase</code>，服务端按任务 <code>status</code> 路由。profile 阶段：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>document_profile</code>、<code>phase</code>；translate 阶段：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>saved_units</code>、<code>warning_count</code>、<code>forced</code>、<code>qa_passed</code>（命中硬性检查另附 <code>qa_flagged</code>，软告警另附 <code>qa_warned</code>）、<code>translation_summary</code>、<code>next</code>、<code>phase</code>。首次提交命中 QA 时返回 <code>ok</code>、<code>status:"qa_pending"</code>、<code>warning_count</code>、<code>qa_flagged</code>、<code>hint</code>，不写入；<code>confirm:true</code> 重提后返回落盘字段</td></tr>
 </tbody></table>
 <pre><code class="language-text">// 分页取第二页
 list_extract_tasks(limit=100)                                  → {"tasks": [...], "has_more": true, "next_cursor": "2026-11-30T04:20:01+08:00|ext-..."}
@@ -303,7 +303,8 @@ list_extract_tasks(limit=100, after="2026-11-30T04:20:01+08:00|ext-...")  → �
 <tr><td><code>task_id</code></td><td>string</td><td>是</td><td>—</td><td>翻译任务 ID</td></tr>
 <tr><td><code>profile</code></td><td>object 或 JSON string</td><td><code>profiling</code> 时必填</td><td>—</td><td>剧情档案（<code>story_theme</code>、<code>narrative_focus</code>、<code>characters</code>、<code>relations</code>）；<code>translating</code> 阶段传了会报错</td></tr>
 <tr><td><code>units</code></td><td>array&lt;object&gt; 或 JSON string</td><td><code>translating</code> 时必填</td><td>—</td><td>本组译文单元（<code>unit_id</code>、<code>translation</code>）；<code>profiling</code> 阶段传了会报错</td></tr>
-<tr><td><code>force</code></td><td>boolean</td><td>否</td><td><code>false</code></td><td><code>translating</code> 阶段遇到 QA 硬伤时强制写入（标记为告警）；<code>profiling</code> 阶段无效果</td></tr>
+<tr><td><code>force</code></td><td>boolean</td><td>否</td><td><code>false</code></td><td>等同 <code>confirm:true</code>（兼容旧客户端）：跳过待确认环节直接落盘</td></tr>
+<tr><td><code>confirm</code></td><td>boolean</td><td>否</td><td><code>false</code></td><td>确认落盘：首次提交命中 QA 后，修正译文并用同一 <code>claim_token</code> 带 <code>confirm:true</code> 重提该组</td></tr>
 <tr><td><code>raw_response</code></td><td>string</td><td>否</td><td><code>""</code></td><td>模型原始响应，仅记录长度</td></tr>
 <tr><td><code>claim_token</code></td><td>string</td><td>是</td><td>—</td><td><code>next_translate_step</code> 返回的凭证；缺失、失效或与当前分块/分组不符直接报错</td></tr>
 </tbody></table>
@@ -318,10 +319,10 @@ list_extract_tasks(limit=100, after="2026-11-30T04:20:01+08:00|ext-...")  → �
 <p>成功输出经 <code>_slim_submit</code> 裁剪后 = <code>phase</code> + 以下字段：</p>
 <ul>
 <li><code>profile</code>：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>document_profile</code>、<code>phase</code></li>
-<li><code>translate</code>：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>saved_units</code>、<code>warning_count</code>、<code>forced</code>、<code>qa_passed</code>（有硬伤时另带 <code>qa_failed</code>，有软告警时另带 <code>qa_warned</code>）、<code>translation_summary</code>（仅 <code>qa_passed_count</code>、<code>qa_warning_count</code>、<code>qa_pass_rate</code>）、<code>next</code>（<code>translate</code>/<code>completed</code>）、<code>phase</code></li>
+<li><code>translate</code>：<code>ok</code>、<code>task_id</code>、<code>status</code>、<code>saved_units</code>、<code>warning_count</code>、<code>forced</code>、<code>qa_passed</code>、<code>qa_flagged</code>（命中硬性检查的句子）、<code>qa_warned</code>（软告警）、<code>translation_summary</code>（仅 <code>qa_passed_count</code>、<code>qa_warning_count</code>、<code>qa_pass_rate</code>）、<code>next</code>（<code>translate</code>/<code>completed</code>）、<code>phase</code></li>
 </ul>
-<p><strong>不外发</strong>：<code>group_id</code>、<code>progress</code>、<code>revision</code>、<code>translation_doc</code>、<code>profile_index</code>、<code>characters</code>、<code>relations</code>（档案统计只给管理台），原始 <code>qa</code> 数组也已折叠成 <code>qa_passed</code> / <code>qa_failed</code> / <code>qa_warned</code>，只报有问题的句子。</p>
-<p>QA 硬伤时返回：<code>ok: false</code>、<code>status: "qa_rejected"</code>、<code>task_id</code>、<code>rejected_count</code>、<code>rejections</code>、<code>hint</code>、<code>phase: "translate"</code>（<code>group_id</code> 与 <code>progress</code> 同样已裁掉）。</p>
+<p><strong>不外发</strong>：<code>group_id</code>、<code>progress</code>、<code>revision</code>、<code>translation_doc</code>、<code>profile_index</code>、<code>characters</code>、<code>relations</code>（档案统计只给管理台），原始 <code>qa</code> 数组也已折叠成 <code>qa_passed</code> / <code>qa_flagged</code> / <code>qa_warned</code>，只报有问题的句子。</p>
+<p>首次提交命中 QA 时返回 <code>ok: true</code> + <code>status: "qa_pending"</code>，附 <code>qa_flagged</code> 逐句明细；此时不写入。修正后带 <code>confirm:true</code> 重提同一组才落盘，该组命中项记为 <code>warning</code>。已不存在 <code>qa_rejected</code> 状态。</p>
 <h3 id="sec-3-3">2.3 两阶段统一提交示意</h3>
 <pre><code class="language-text"># profiling
 submit_translate_step(task_id, profile={story_theme, narrative_focus, characters, relations},
@@ -329,7 +330,7 @@ submit_translate_step(task_id, profile={story_theme, narrative_focus, characters
 
 # translating
 submit_translate_step(task_id, units=[{unit_id, translation}], claim_token="&lt;该组的凭证&gt;")
-submit_translate_step(task_id, units=[...], force=True, claim_token="&lt;该组的凭证&gt;")   # QA 硬伤时强制写入
+submit_translate_step(task_id, units=[...], claim_token="&lt;该组的凭证&gt;")   # QA 只提醒，正常写入
 
 # completed 之后
 submit_translate_step(task_id, units=[...], claim_token="&lt;已失效&gt;")  # ValueError：任务已完成，无需继续提交</code></pre>
@@ -350,7 +351,8 @@ init_translate_task
 translating
   └─ next_translate_step → phase = translate（按组领取）
        └─ submit_translate_step(units)
-            ├─ QA 硬伤且 force=false → ok=false / qa_rejected（重试当前组）
+            ├─ 首次提交命中 QA → qa_pending（不写入，附 qa_flagged）
+            └─ 修正后 confirm=true 重提 → 落盘并标 warning
             └─ 通过 → 推进下一组
                  └─ 全部组完成 → status = completed</code></pre>
 <p>「全部分析完才开始翻译」是刻意的：后面的分块要带着前面已提炼的角色与关系继续写，否则同名角色会被重复登记或自行编造设定。同一文件被切成多块时，每块的分析提示词会注入已累积档案；不同文件之间互不注入。</p>
