@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
-  "updated_at": "2026-12-01T19:12:14+08:00",
+  "updated_at": "2026-12-01T19:58:35+08:00",
   "character_count": 3024,
-  "term_count": 2265,
-  "notes": "清理旧版导出的 aliases 与冲突标记；保留同期术语备注更新",
+  "term_count": 2256,
+  "notes": "删除被更长词覆盖的 ALICE実装記念；补回 おこた/タクロースの靴下 语境",
   "last_operation": "修复：词库清理",
-  "mechanism_count": 844,
-  "proper_noun_count": 1421,
+  "mechanism_count": 847,
+  "proper_noun_count": 1410,
   "related_count": 493
 }
