@@ -430,6 +430,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     conflict_only=str(query.get("conflict", "")).lower() in {"1", "true", "yes"},
                     has_note=str(query.get("has_note", "")).lower() in {"1", "true", "yes"},
                     content_only=str(query.get("content_only", "")).lower() in {"1", "true", "yes"},
+                    search_fields=query.get("search_fields", ""),
                     root=self.root,
                 )
             )
@@ -442,6 +443,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     category=query.get("category", ""),
                     keyword=query.get("keyword", ""),
                     content_only=str(query.get("content_only", "")).lower() in {"1", "true", "yes"},
+                    search_fields=query.get("search_fields", ""),
                     root=self.root,
                 )
             )
@@ -466,6 +468,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     ambiguous=str(query.get("ambiguous", "")).lower() in {"1", "true", "yes"},
                     has_note=str(query.get("has_note", "")).lower() in {"1", "true", "yes"},
                     content_only=str(query.get("content_only", "")).lower() in {"1", "true", "yes"},
+                    search_fields=query.get("search_fields", ""),
                     root=self.root,
                 )
             )

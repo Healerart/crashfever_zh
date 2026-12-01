@@ -26,6 +26,19 @@ def test_content_only_keeps_target_note_ambiguous_context() -> None:
         assert _row_matches(ROW, keyword, content_only=True) is True
 
 
+def test_search_fields_restrict_to_selected_field() -> None:
+    assert _row_matches(ROW, "爱丽丝", search_fields="target") is True
+    assert _row_matches(ROW, "アリス", search_fields="target") is False
+    assert _row_matches(ROW, "主角备注", search_fields="note") is True
+    assert _row_matches(ROW, "彼女が来た", search_fields="contexts") is True
+    assert _row_matches(ROW, "爱丽丝", search_fields="contexts") is False
+
+
+def test_search_score_uses_only_selected_fields() -> None:
+    assert _search_score(ROW, "爱丽丝", search_fields="target") > 0
+    assert _search_score(ROW, "アリス", search_fields="target") == 0
+
+
 def test_search_score_prefers_source_then_target_then_context() -> None:
     source = _search_score(ROW, "アリス")
     target = _search_score(ROW, "爱丽丝")
