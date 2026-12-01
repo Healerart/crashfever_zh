@@ -518,6 +518,17 @@ code,.mono{font-family:var(--mono)}
 .group-head-row .g-sub{font-size:10px;color:var(--faint);font-family:var(--mono)}
 .group-head-row .grow{flex:1}
 .group-head-row .g-hint{font-size:10px;color:var(--faint)}
+.g-state{font-size:9.5px;font-family:var(--mono);padding:1px 5px;border-radius:4px;border:1px solid rgba(148,163,184,.25);color:var(--faint);white-space:nowrap}
+.g-state.doing{color:#fcd34d;border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)}
+.g-state.review{color:#a5b4fc;border-color:rgba(129,140,248,.38);background:rgba(129,140,248,.1)}
+.g-state.done{color:#6ee7b7;border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
+.g-prog{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--faint);font-family:var(--mono);white-space:nowrap}
+.g-prog .g-bar{width:46px;height:4px;border-radius:2px;background:rgba(148,163,184,.18);overflow:hidden;flex:0 0 auto}
+.g-prog .g-bar i{display:block;height:100%;background:#818cf8}
+.g-prog .g-bar.done i{background:#34d399}
+.g-stat{font-size:10px;color:var(--faint);font-family:var(--mono);white-space:nowrap}
+.g-stat.ok{color:#6ee7b7}
+.g-stat.bad{color:#fca5a5}
 .unit-group{margin:0 0 10px;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.1);padding:0 10px 8px}
 .unit-group>summary.group-head-row{cursor:pointer;list-style:none;margin:0;padding:9px 0 7px}
 .unit-group>summary.group-head-row:hover .g-title{color:#e8edfb}
@@ -4830,10 +4841,25 @@ function renderUnits() {
     const list = g.units.filter((u) => !onlyWarn || u.status === 'warning' ||
       Number((u.qa || {}).warning_count) > 0);
     if (!list.length) return '';
+    const all = g.units;
+    const translated = all.filter((u) => String(u.translation || '').trim()).length;
+    const confirmed = all.filter((u) => u.status === 'confirmed').length;
+    const warned = all.filter((u) => u.status === 'warning').length;
+    const state = confirmed >= all.length ? 'done'
+      : (translated >= all.length ? 'review' : (translated === 0 ? 'idle' : 'doing'));
+    const stateLabel = { done: '已完成', review: '待确认', doing: '进行中', idle: '未开始' }[state];
+    const pct = all.length ? Math.round(translated * 100 / all.length) : 0;
     const key = 'unit:' + g.group_id;
     const head = '<summary class="group-head-row">' +
       '<span class="g-title">第 ' + (Number(g.index) + 1) + ' 组</span>' +
-      '<span class="g-sub">' + list.length + ' 句 · ' + fmt(g.char_count) + ' 字</span>' +
+      '<span class="g-state ' + state + '">' + stateLabel + '</span>' +
+      '<span class="g-sub">' + all.length + ' 句 · ' + fmt(g.char_count) + ' 字</span>' +
+      '<span class="g-prog" title="已译 ' + fmt(translated) + ' / ' + fmt(all.length) + ' 句">' +
+        '<span class="g-bar' + (translated >= all.length ? ' done' : '') + '"><i style="width:' + pct + '%"></i></span>' +
+        '<span>已译 ' + fmt(translated) + ' · 未译 ' + fmt(all.length - translated) + '</span>' +
+      '</span>' +
+      '<span class="g-stat' + (confirmed ? ' ok' : '') + '">已确认 ' + fmt(confirmed) + '</span>' +
+      '<span class="g-stat' + (warned ? ' bad' : '') + '">告警 ' + fmt(warned) + '</span>' +
       '<span class="grow"></span>' +
       '<span class="g-hint">' + (open.has(key) ? '收起' : '展开') + '</span>' +
     '</summary>';
@@ -5209,9 +5235,11 @@ function renderAudit() {
     '<div class="compare-body">' + groupRows.map((g) => {
       const rows = (g.units || []);
       if (!rows.length) return '';
+      const trans = rows.filter((u) => String(((byId[String(u.unit_id)] || {}).translation) || '').trim()).length;
       const key = 'cmp:' + (g.group_id || g.index);
       return '<details class="cmp-group" data-fold-key="' + esc(key) + '"' + (openGroups.has(key) ? ' open' : '') + '>' +
-        '<summary class="cmp-group-head">第 ' + (Number(g.index) + 1) + ' 组 · ' + rows.length + ' 句</summary>' +
+        '<summary class="cmp-group-head">第 ' + (Number(g.index) + 1) + ' 组 · ' + rows.length + ' 句 · 已译 ' +
+        fmt(trans) + ' / ' + fmt(rows.length) + '</summary>' +
         rows.map((u) => {
           const src = byId[String(u.unit_id)] || {};
           const matches = u.matches || src.matched_terms || [];
