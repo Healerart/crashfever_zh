@@ -797,6 +797,21 @@ def _save_history_item(
         bucket, row = _find_draft_row(draft, old_category, old_src)
         if row is None:
             bucket, row = _find_draft_row(draft, category, src)
+        # 改原文时目标分类里不能已有同名词条：历史上允许把
+        # 「[毎月]エナドリ」改成「エナドリ」，结果和原有的「エナドリ」
+        # 在镜像里并排存在，审定页显示成两张同原文卡片。
+        target_bucket = draft["characters"] if category == "角色" else draft["terms"]
+        duplicate = next(
+            (
+                other
+                for other in target_bucket
+                if other is not row
+                and clean_text(other.get("canonical") or other.get("src")) == src
+            ),
+            None,
+        )
+        if duplicate is not None:
+            raise ValueError(f"原文已存在：{src}")
         base = dict(row or {})
         base.pop("_deleted", None)
         target = clean_text(item.get("target")) or clean_text(base.get("target"))
