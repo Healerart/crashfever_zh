@@ -36,6 +36,7 @@ from .paths import (
     working_translations_dir,
 )
 from .qa import check_translation
+from .review_logic import ensure_unique, find_duplicate
 from .revision import bump_revision, current_revision
 from .schema import (
     CANDIDATE_STATUSES,
@@ -801,17 +802,7 @@ def _save_history_item(
         # 「[毎月]エナドリ」改成「エナドリ」，结果和原有的「エナドリ」
         # 在镜像里并排存在，审定页显示成两张同原文卡片。
         target_bucket = draft["characters"] if category == "角色" else draft["terms"]
-        duplicate = next(
-            (
-                other
-                for other in target_bucket
-                if other is not row
-                and clean_text(other.get("canonical") or other.get("src")) == src
-            ),
-            None,
-        )
-        if duplicate is not None:
-            raise ValueError(f"原文已存在：{src}")
+        ensure_unique(target_bucket, category, src, exclude=row)
         base = dict(row or {})
         base.pop("_deleted", None)
         target = clean_text(item.get("target")) or clean_text(base.get("target"))
@@ -1919,17 +1910,7 @@ def update_candidates(
             merged["related"] = related
             if not is_ambiguous(merged):
                 merged["ambiguous_reason"] = ""
-            duplicate = next(
-                (
-                    other
-                    for other in candidates
-                    if other.get("id") != candidate_id
-                    and other.get("category") == category
-                    and clean_text(other.get("src")) == src
-                ),
-                None,
-            )
-            if duplicate is not None:
+            if find_duplicate(candidates, category, src, exclude=item) is not None:
                 errors.append(f"重复草稿：{src}")
                 continue
             item.clear()
