@@ -1955,6 +1955,71 @@ def _claim_translate_step(
     return {"task": task, "payload": None}
 
 
+def _quick_term_rows(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """把命中结果压成去重的术语行：同一 src/target/kind 只留一条。"""
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, str]] = set()
+    for match in matches:
+        key = (
+            str(match.get("kind", "")),
+            str(match.get("src", "")),
+            str(match.get("target", "")),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(
+            {
+                "src": match.get("src"),
+                "target": match.get("target"),
+                "kind": match.get("kind"),
+                "category": match.get("category") or match.get("domain"),
+                "ambiguous": bool(match.get("ambiguous")),
+                "ambiguous_reason": match.get("ambiguous_reason", ""),
+                "translation_note": match.get("translation_note", ""),
+            }
+        )
+    return rows
+
+
+def quick_translate(
+    text: str,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """快速翻译模式：整段文本原样入提示词，不切句、不建任务、不落盘。
+
+    与 ``next_translate_step`` 共用术语与文风两件拼装件，但**不参与单元切分**：
+    原文整段交给模型，译文也整段回来。返回里带回完整原文，便于调用方直接对接。
+    """
+    base = get_project_root(root)
+    raw = str(text or "")
+    if not raw.strip():
+        raise ValueError("待翻译文本为空")
+    matcher = Matcher.load(base)
+    matches = matcher.match(raw)
+    terms_text = format_constraints(matches)
+    prompt = render_prompt(
+        "translation_quick",
+        {
+            "style_guide": get_style_guide(base),
+            "terms": terms_text,
+            "text": raw,
+        },
+        base,
+    )
+    return {
+        "ok": True,
+        "prompt_key": "translation_quick",
+        "rules_path": "rules/translation_quick.md",
+        "output_contract": get_prompt_meta("translation_quick")["output_contract"],
+        "char_count": len(raw),
+        "terms": _quick_term_rows(matches),
+        "terms_text": terms_text,
+        "text": raw,
+        "prompt": prompt,
+    }
+
+
 def next_translate_step(
     task_id: str,
     root: str | Path | None = None,

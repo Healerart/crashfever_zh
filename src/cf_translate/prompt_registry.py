@@ -1,4 +1,4 @@
-"""提示词注册表：5 份 rules 文件的归属、占位符契约与写回校验。"""
+"""提示词注册表：rules 文件的归属、占位符契约与写回校验。"""
 
 from __future__ import annotations
 
@@ -79,6 +79,15 @@ PROMPTS: dict[str, dict[str, Any]] = {
             "kind": "object",
             "fields": {"units": "[{unit_id, translation}]"},
         },
+    },
+    "translation_quick": {
+        "route": "translate",
+        "title": "快速翻译",
+        "path": "translation_quick.md",
+        "required": ["style_guide", "terms", "text"],
+        "allowed": ["style_guide", "terms", "text"],
+        "mcp_tools": ["quick_translate"],
+        "output_contract": {"kind": "text", "fields": {}},
     },
 }
 

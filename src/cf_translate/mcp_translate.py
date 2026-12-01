@@ -1,11 +1,15 @@
-"""cf-translate-mcp：正文翻译任务纯状态机（仅 4 个工具）。
+"""cf-translate-mcp：正文翻译任务状态机 + 快速翻译模式。
 
-对外只暴露一条主线：
+对外暴露一条主线：
 
 ``list_translate_tasks`` / ``init_translate_task`` / ``next_translate_step`` / ``submit_translate_step``
 
 ``submit_translate_step`` 是两阶段统一提交入口：按任务当前 ``status`` 自动路由到
 ``profiling``（整体分析）或 ``translating``（分组译文）。
+
+另有 ``quick_translate``：不建任务、不落盘，直接传一段待译文本，
+返回命中术语与拼装好的翻译提示词（走 ``translation_quick`` 提示词）。
+
 草稿审定、翻译词库发布、手动导入与 Git 同步完全归属 Web 管理台，不通过 MCP 暴露。
 """
 
@@ -262,6 +266,25 @@ TOOL_SPECS: list[dict[str, Any]] = [
                 },
             },
             "required": ["task_id", "claim_token"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "quick_translate",
+        "description": (
+            "快速翻译模式：把一段完整文本直接交给模型，不建任务、不落盘、不切句，"
+            "返回命中术语与拼装好的翻译提示词（含文风总纲、术语约束、完整原文）。"
+            "译文按整段返回，不需要 claim_token，也没有提交环节。"
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {
+                    "type": "string",
+                    "description": "待翻译的日文原文，整段原样传入（保留换行与标记）。",
+                },
+            },
+            "required": ["text"],
             "additionalProperties": False,
         },
     },
@@ -645,11 +668,20 @@ def submit_translate_step(
     raise ValueError(f"当前状态 {status} 不接受提交")
 
 
+def quick_translate(
+    text: str,
+    root: str | None = None,
+) -> dict[str, Any]:
+    """快速翻译模式的 MCP 入口：只读，不占用写入锁。"""
+    return tasks.quick_translate(text, root=root)
+
+
 TOOL_HANDLERS: dict[str, Callable[..., dict[str, Any]]] = {
     "list_translate_tasks": list_translate_tasks,
     "init_translate_task": init_translate_task,
     "next_translate_step": next_translate_step,
     "submit_translate_step": submit_translate_step,
+    "quick_translate": quick_translate,
 }
 
 # 这几个工具会写任务 JSON、翻译产物或 revision，必须跨进程串行化。
@@ -749,6 +781,12 @@ CrashFever 正文翻译状态机，四个工具串成一条主线：
 - 提交是两段式：首次 submit 只跑 QA，命中问题返回 status=qa_pending（不写入）；
   按 qa_flagged 修正后，用同一 claim_token 带 confirm=true 重提该组。
   无问题时会直接落盘，无需二次提交。
+
+第五个工具是快速翻译模式，与上面的任务线互不相干：
+quick_translate(text) 直接吃一段完整文本，不建任务、不落盘、不切句，
+返回命中术语 + 拼好的 translation_quick 提示词；原文整段进、译文整段出，
+没有 claim_token，也没有提交环节。
+适合临时贴一段文本问「这段怎么翻」；要成篇产出并留档，仍走 init_translate_task 那条线。
 """
 
 
@@ -756,7 +794,7 @@ server = Server(
     "cf-translate-mcp",
     version="1.0.0",
     title="CrashFever 正文翻译",
-    description="正文翻译状态机：建任务、取待办、两阶段提交。",
+    description="正文翻译状态机（建任务、取待办、两阶段提交）+ 快速翻译模式（直接贴文本换提示词）。",
     instructions=SERVER_INSTRUCTIONS,
     on_list_tools=_on_list_tools,
     on_call_tool=_on_call_tool,
