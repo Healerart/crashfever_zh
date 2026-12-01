@@ -359,6 +359,16 @@ class Matcher:
                     )
                     if not allowed:
                         continue
+                    # 极短片假名角色名（如 サン / ルル / ベル）必须独立出现：
+                    # 「ルルベル」这类未收录复合词曾被「片假名无缝拆分」切成
+                    # ルル + ベル 两个假命中，进而强制套用不相干译名。
+                    if (
+                        method != "boundary"
+                        and entry.kind == "character"
+                        and _KATAKANA_RE.match(entry.src or "")
+                        and entry.key_len <= 2
+                    ):
+                        continue
                     raw_matches.append(
                         {
                             "src": entry.src,
