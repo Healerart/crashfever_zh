@@ -226,25 +226,6 @@
     "source_doc": "01_角色图鉴/16242_甘撃の超音塊 H.M.C.json"
   },
   {
-    "canonical": "II",
-    "target": "福德正神",
-    "ambiguous_reason": "条件1（角色名，参考表角色 II）⇒ 福德正神；条件2（等级/类别编号，如「災害類II型」）⇒ 保留 II，不译作角色名。",
-    "translation_note": "",
-    "status": "approved",
-    "contexts": [
-      "災害類II型 イロゥジョン",
-      "災害類III型 ディストーション",
-      "災害類VII型 アナァト",
-      "災害類VIII型 テホム",
-      "ランダムで3個SCP(大)、下半分を青パネルに変換+4ターン中央下にブルーチャージパネルIII(ランダムで3個SCP変換)を配置",
-      "災害類XII型 パージ",
-      "災害類XIII型 イノセント",
-      "緑・ダメージパネルをCP(大)に変換+3ターン中央下にレッドチャージパネルIII(HP10000回復)を配置",
-      "災害類XVII型 サクリファイス",
-      "災害類XVIII型 ラヴィジ"
-    ]
-  },
-  {
     "canonical": "J.A.C.K.ザ・ストッパー",
     "target": "J.A.C.K.·坚兵",
     "related": [],
@@ -480,12 +461,13 @@
   {
     "canonical": "Φ",
     "target": "Φ",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved",
     "contexts": [
       "教援の補創色 Φ"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "χ-ガムリ",
@@ -2155,6 +2137,9 @@
       "飛天の狩手 アルテミシア・B・アシュクロフト",
       "★6ユニット【飛天の狩手 アルテミシア・B・アシュクロフト】をレベル99に強化しよう！",
       "★6ユニット【飛天の狩手 アルテミシア・B・アシュクロフト】をバグMAXにしよう！"
+    ],
+    "related": [
+      "アルテミシア"
     ]
   },
   {
@@ -2772,6 +2757,9 @@
       "装改の武創機 イクサ・アームド",
       "イクサ・アームド",
       "★6ユニット【装改の武創機 イクサ・アームド】に覚醒しよう！"
+    ],
+    "related": [
+      "イクサ"
     ]
   },
   {
@@ -2784,6 +2772,9 @@
       "換改の美創機 イクサ・ドレスド",
       "イクサ・ドレスド",
       "★6ユニット【換改の美創機 イクサ・ドレスド】に覚醒しよう！"
+    ],
+    "related": [
+      "イクサ"
     ]
   },
   {
@@ -5261,10 +5252,10 @@
   },
   {
     "canonical": "カリム・フラム",
-    "target": "卡力姆·福拉姆",
+    "target": "卡里姆·福拉姆",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved",
     "contexts": [
       "冷却する中隊長 カリム・フラム",
       "カリム・フラムは",
@@ -5272,7 +5263,8 @@
       "氷炎のデータ交換所でユニット【冷却する中隊長 カリム・フラム】を1回交換しよう！",
       "ユニット【冷却する中隊長 カリム・フラム】をLv99にしよう！",
       "ユニット【冷却する中隊長 カリム・フラム】をバグMAXにしよう！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "カリュブディス",
@@ -5518,6 +5510,9 @@
       "★6EXユニット【仮想的神揺 ガイア-REV】をバグ30にしよう！",
       "★6EXユニット【仮想的神揺 ガイア-REV】をバグ70にしよう！",
       "★6EXユニット【仮想的神揺 ガイア-REV】をバグ99にしよう！"
+    ],
+    "related": [
+      "ガイア"
     ]
   },
   {
@@ -6307,25 +6302,6 @@
     ]
   },
   {
-    "canonical": "キング",
-    "target": "琼",
-    "ambiguous_reason": "",
-    "translation_note": "",
-    "status": "approved",
-    "contexts": [
-      "ゴールドキング",
-      "ハッキング無効",
-      "自身が先頭の時、タップ回数DOWNの影響を受けずにハッキングパネルを破壊できる",
-      "自身にかかるハッキングを無効化する",
-      "スモーキング・ガンズ",
-      "ヘビースモーキング・ガンズ",
-      "キング・ドライグ",
-      "緋王 キング・ドライグ",
-      "キングブレイズブレス",
-      "ダメパネブレイク&ハッキング無効"
-    ]
-  },
-  {
     "canonical": "キング・ドライグ",
     "target": "多莱格王",
     "ambiguous_reason": "",
@@ -6782,6 +6758,9 @@
     "contexts": [
       "仮想的因謀 クラウゼヴィッツ-REV",
       "クラウゼヴィッツ-REVの"
+    ],
+    "related": [
+      "クラウゼヴィッツ"
     ]
   },
   {
@@ -7469,6 +7448,9 @@
       "ユニット 【グリム・ザ・ダンディ】 を 30 体ゲットしよう！",
       "ユニット 【グリム・ザ・ダンディ】 を 50 体ゲットしよう！",
       "ユニット 【グリム・ザ・ダンディ】 を 70 体ゲットしよう！"
+    ],
+    "related": [
+      "グリム"
     ]
   },
   {
@@ -8505,17 +8487,23 @@
       "鋭器裂天使 サキエル・アサルト",
       "サキエル・アサルトはHP50%以下で",
       "| 鋭器裂天使 サキエル・アサルト | E | 155 |"
+    ],
+    "related": [
+      "サキエル"
     ]
   },
   {
     "canonical": "サキエル・ティア",
-    "target": "帝亚",
+    "target": "萨基尔·蒂亚",
+    "related": [
+      "サキエル"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved",
     "contexts": [
       "裂爪の天使 サキエル・ティア"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "サキエル・パラディソ",
@@ -8525,17 +8513,23 @@
     "status": "approved",
     "contexts": [
       "熱唆の天使 サキエル・パラディソ"
+    ],
+    "related": [
+      "サキエル"
     ]
   },
   {
     "canonical": "サキエル・フェア",
-    "target": "菲亚",
+    "target": "萨基尔·菲亚",
+    "related": [
+      "サキエル"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved",
     "contexts": [
       "誘灯の天使 サキエル・フェア"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "サキエル・ボム",
@@ -8548,6 +8542,9 @@
       "バスアロマフラワー交換所で【芳爆香天使 サキエル・ボム】を1回交換しよう！",
       "【芳爆香天使 サキエル・ボム】をレベル99に強化しよう！",
       "【芳爆香天使 サキエル・ボム】をバグMAXにしよう！"
+    ],
+    "related": [
+      "サキエル"
     ]
   },
   {
@@ -9819,6 +9816,9 @@
       "仮想的賢異 ジェファーソン-REV",
       "ジェファーソン-REVの",
       "ユニット【ジェファーソン-REV】をLV99にしよう！"
+    ],
+    "related": [
+      "ジェファーソン"
     ]
   },
   {
@@ -12058,6 +12058,9 @@
       "・健約看天使 チャミュエル・リラクス",
       "チャミュエル・リラクスメモリ",
       "健約看天使 チャミュエル・リラクスのユニットスキル「献身健診♥スーパーセラピィ」"
+    ],
+    "related": [
+      "チャミュエル"
     ]
   },
   {
@@ -13963,6 +13966,9 @@
     "status": "approved",
     "contexts": [
       "軟派なる准人 ヌルポン・イエロー"
+    ],
+    "related": [
+      "ヌルポン"
     ]
   },
   {
@@ -13973,6 +13979,9 @@
     "status": "approved",
     "contexts": [
       "聡明なる准人 ヌルポン・グリーン"
+    ],
+    "related": [
+      "ヌルポン"
     ]
   },
   {
@@ -13983,6 +13992,9 @@
     "status": "approved",
     "contexts": [
       "端正なる准人 ヌルポン・ブルー"
+    ],
+    "related": [
+      "ヌルポン"
     ]
   },
   {
@@ -13994,6 +14006,9 @@
     "contexts": [
       "激情なる准人 ヌルポン・レッド",
       "俺がヌルポン・レッド様だ！"
+    ],
+    "related": [
+      "ヌルポン"
     ]
   },
   {
@@ -16345,9 +16360,9 @@
   },
   {
     "canonical": "ファン",
-    "target": "胡安",
-    "ambiguous_reason": "条件1（角色名，参考表角色）⇒ 胡安；条件2（日常词 fan，指支持者/观众）⇒ 粉丝。",
-    "translation_note": "",
+    "target": "芬",
+    "ambiguous_reason": "条件1：一般名词，指爱好者、粉丝（「ファンの皆」「全員ファンにしてあげる」）→ 译「粉丝」；条件2：机体卡名（「熱級の眩放機 ファン」「海鬨の巨宝穫 ファン」，academia/machine）→ 译「芬」，不作普通名词解。",
+    "translation_note": "机械系女性口吻角色，名字统一用「芬」；普通名词义（粉丝）不得套用此译名。",
     "status": "approved",
     "contexts": [
       "食欲ファンタズム",
@@ -16900,26 +16915,16 @@
     ]
   },
   {
-    "canonical": "フクトクセイシン2017",
+    "canonical": "フクトクセイシン",
     "target": "福德正神",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved",
     "contexts": [
       "フクトクセイシン2017",
       "守護聖神 フクトクセイシン2017"
-    ]
-  },
-  {
-    "canonical": "フクトクセイシン2020",
-    "target": "福德正神",
-    "ambiguous_reason": "",
-    "translation_note": "",
-    "status": "approved",
-    "contexts": [
-      "春慈の団欒宴 フクトクセイシン2020",
-      "その衣装の制作にはフクトクセイシン2020も尽力していたようで、アイドル・司馬遷のライブステージが大成功したことを喜んでいる姿が確認された。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "フタカド",
@@ -22172,10 +22177,10 @@
   },
   {
     "canonical": "ラビット・ユキネ",
-    "target": "Yukine",
+    "target": "雪音兔",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved",
     "contexts": [
       "雪ミク&ラビット・ユキネ2016",
       "ラビット・ユキネ",
@@ -22184,7 +22189,8 @@
       "星空の舞奏 ラビット・ユキネ",
       "星々駆ける乱奏 ラビット・ユキネ",
       "期間中にログインしていただいたユーザー様に【星々駆ける乱奏 ラビット・ユキネ】をプレゼント！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ラフちゃん",
@@ -23058,25 +23064,6 @@
     ]
   },
   {
-    "canonical": "リー",
-    "target": "李",
-    "ambiguous_reason": "",
-    "translation_note": "",
-    "status": "approved",
-    "contexts": [
-      "ジェリー",
-      "イレギュラー・ジェリー",
-      "拾って下さい ジェリー",
-      "リトルリーフ",
-      "パトドッグリーダー ポチ",
-      "ブレイブリーチアリング",
-      "ライトグリーンアタック",
-      "ディープグリーンアタック",
-      "グリーンブレイカー",
-      "グリーンクラッシャー"
-    ]
-  },
-  {
     "canonical": "リーシア",
     "target": "莉西亚",
     "ambiguous_reason": "",
@@ -23841,6 +23828,9 @@
     "contexts": [
       "仮想的軋歴 レプリカトラヴァー-REV",
       "レプリカトラヴァー-REVの"
+    ],
+    "related": [
+      "レプリカトラヴァー"
     ]
   },
   {
@@ -25646,27 +25636,33 @@
   {
     "canonical": "初音ミクV3",
     "target": "初音未来V3",
+    "related": [
+      "初音ミク"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved",
     "contexts": [
       "初音ミクV3",
       "新世の歌姫 初音ミクV3",
       "覚世の楽聖姫 初音ミクV3",
       "初音ミクV3 をクリアしよう！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "初音ミクV4X",
     "target": "初音未来V4X",
+    "related": [
+      "初音ミク"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
-    "status": "approved",
     "contexts": [
       "初音ミクV4X",
       "進歌する声域 初音ミクV4X",
       "初音ミクV4X…"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "初音ミク・アペンド",
@@ -25972,25 +25968,6 @@
       "呂布は部下である赤兎馬の力を",
       "呂布はふとした瞬間に憂いを見せる",
       "呂布はあなたの活躍で停止しました"
-    ]
-  },
-  {
-    "canonical": "命",
-    "target": "命",
-    "ambiguous_reason": "",
-    "translation_note": "",
-    "status": "approved",
-    "contexts": [
-      "生命の果実",
-      "命力の親環",
-      "海は生命の揺りかご…！",
-      "生命のスープ",
-      "私の全生命力、託しますわ",
-      "これは命令よ！",
-      "命動の砲撃",
-      "…これも宿命か",
-      "リミッター解除命令ダ",
-      "命のやりとり…面白い"
     ]
   },
   {
@@ -27791,22 +27768,6 @@
     ]
   },
   {
-    "canonical": "法神",
-    "target": "法神姬氏",
-    "ambiguous_reason": "",
-    "translation_note": "",
-    "status": "approved",
-    "contexts": [
-      "強請の謀法神 ネフティス",
-      "エノクタワー再臨 法神_氏",
-      "世界的平衡 _ 法神_氏のユニット強化の素材に使用するとバグをUPすることができる",
-      "世界的平衡 _ 法神_氏スキル",
-      "法神姫氏BUG上げ素材（BUG5）",
-      "世界的平衡 _ 法神_氏×1",
-      "| 強請の謀法神 ネフティス | E | 151 |"
-    ]
-  },
-  {
     "canonical": "活字",
     "target": "活字·AI",
     "ambiguous_reason": "",
@@ -28600,25 +28561,6 @@
     ]
   },
   {
-    "canonical": "紙",
-    "target": "纸·AI",
-    "ambiguous_reason": "条件1（角色名语境，如「伝搬する文明 紙」）⇒ 紙；条件2（普通名词，指纸张材料）⇒ 纸。",
-    "translation_note": "",
-    "status": "approved",
-    "contexts": [
-      "凶運と強運は紙一重でね！",
-      "鳶一折紙",
-      "復讐の誓霊 鳶一折紙",
-      "鳶一折紙＆メタトロン",
-      "輝滅天霊 鳶一折紙＆メタトロン",
-      "輝恋天霊 鳶一折紙＆メタトロン",
-      "紙",
-      "伝搬する文明 紙",
-      "毒と薬は紙一重だよ！",
-      "好纏の反転体 鳶一折紙"
-    ]
-  },
-  {
     "canonical": "紫式部",
     "target": "紫式部",
     "ambiguous_reason": "",
@@ -28684,25 +28626,6 @@
     "contexts": [
       "超高校級の“保健委員” 罪木蜜柑",
       "罪木蜜柑"
-    ]
-  },
-  {
-    "canonical": "羅",
-    "target": "罗刹女",
-    "ambiguous_reason": "",
-    "translation_note": "",
-    "status": "approved",
-    "contexts": [
-      "森羅万象の神母 イザナミ",
-      "森羅躍動の神風",
-      "森羅呑む大波",
-      "岸谷新羅",
-      "愛月撤灯の闇医者 岸谷新羅",
-      "望羅の発神 ヘルメス",
-      "綺羅星スペクトル",
-      "羅生の鬼我 芥川龍之介",
-      "この季節は修羅場ですわ",
-      "綺羅☆オーケストラ"
     ]
   },
   {
@@ -37847,7 +37770,9 @@
   {
     "canonical": "予選ターゲットD＜CL＞",
     "target": "预赛目标D＜CL＞",
-    "related": [],
+    "related": [
+      "予選ターゲットD"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
     "contexts": [
@@ -38554,7 +38479,7 @@
   },
   {
     "canonical": "カスタムパーツ：ボディ",
-    "target": "狮王伽利亚的躯干",
+    "target": "自定义零件：躯干",
     "related": [],
     "ambiguous_reason": "",
     "translation_note": "",
@@ -38763,7 +38688,9 @@
   {
     "canonical": "チャミュエル・リゾート",
     "target": "查缪尔·度假",
-    "related": [],
+    "related": [
+      "チャミュエル"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
     "contexts": [
@@ -40750,12 +40677,12 @@
   },
   {
     "canonical": "雪ミク2025",
-    "target": "雪初音2025",
+    "target": "雪未来2025",
     "related": [
       "雪ミク"
     ],
     "ambiguous_reason": "",
-    "translation_note": "年度版本型：沿用「雪ミク→雪初音」＋年份数字原样连写，不加空格与连字符。",
+    "translation_note": "年度版本型：沿用「雪ミク→雪未来」＋年份数字原样连写，不加空格与连字符。",
     "contexts": [
       "雪晶の綺羅姫 雪ミク2025",
       "雪晶の綺羅姫 雪ミク2025 × 1"
@@ -41403,17 +41330,6 @@
     "status": "approved"
   },
   {
-    "canonical": "ドムス",
-    "target": "多姆斯",
-    "related": [],
-    "ambiguous_reason": "",
-    "translation_note": "",
-    "contexts": [
-      "ドムス・アウレア"
-    ],
-    "status": "approved"
-  },
-  {
     "canonical": "キッド",
     "target": "基德",
     "related": [],
@@ -42006,7 +41922,9 @@
   {
     "canonical": "ヌルポン・チョコ",
     "target": "鲁鲁碰·巧克力",
-    "related": [],
+    "related": [
+      "ヌルポン"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
     "contexts": [
@@ -42039,7 +41957,9 @@
   {
     "canonical": "ヌルポン・ハロウィン",
     "target": "鲁鲁碰·万圣节",
-    "related": [],
+    "related": [
+      "ヌルポン"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
     "contexts": [
@@ -42059,7 +41979,9 @@
   {
     "canonical": "ヌルポン・さくら",
     "target": "鲁鲁碰·樱花",
-    "related": [],
+    "related": [
+      "ヌルポン"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
     "contexts": [
@@ -42079,7 +42001,9 @@
   {
     "canonical": "ヌルポン・ワンダー",
     "target": "鲁鲁碰·奇境",
-    "related": [],
+    "related": [
+      "ヌルポン"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
     "contexts": [
@@ -42108,7 +42032,9 @@
   {
     "canonical": "ヌルポン・サンタ",
     "target": "鲁鲁碰·圣诞",
-    "related": [],
+    "related": [
+      "ヌルポン"
+    ],
     "ambiguous_reason": "",
     "translation_note": "",
     "contexts": [
@@ -45634,66 +45560,6 @@
     "status": "approved"
   },
   {
-    "canonical": "寅",
-    "target": "寅",
-    "related": [],
-    "ambiguous_reason": "",
-    "translation_note": "干支篇的生肖角色名，汉字沿用「寅」。",
-    "contexts": [
-      "寅",
-      "疾風寅式・異爪連撃",
-      "祝祭襲う寅娘の失敗",
-      "【極ディザスター級】祝祭襲う寅娘の失敗",
-      "子 丑 寅 卯 辰 巳 午 未 申 酉 戌 亥",
-      "<font color=\"red\">祝祭襲う寅娘の失敗</font>で",
-      "クエスト【祝祭襲う寅娘の失敗】を1回クリアしよう！",
-      "クエスト【祝祭襲う寅娘の失敗】を3回クリアしよう！",
-      "クエスト【祝祭襲う寅娘の失敗】を7回クリアしよう！",
-      "クエスト【祝祭襲う寅娘の失敗】を10回クリアしよう！"
-    ],
-    "status": "approved"
-  },
-  {
-    "canonical": "辰",
-    "target": "辰",
-    "related": [],
-    "ambiguous_reason": "",
-    "translation_note": "干支篇的生肖角色名，汉字沿用「辰」。",
-    "contexts": [
-      "辰",
-      "俊廻の辰星  マーキュリー",
-      "四辰邪剣・無法斬",
-      "四辰邪剣・痕鳴乱世斬",
-      "辰心気栄のファーマシスト",
-      "辰年…つまり我の年…！",
-      "年が明け、迎えた「辰年」。",
-      "「今年は辰年…我の年だ！",
-      "辰年最初のイベントで実装された",
-      "【討伐難度：S】辰星の侵攻"
-    ],
-    "status": "approved"
-  },
-  {
-    "canonical": "午",
-    "target": "午",
-    "related": [],
-    "ambiguous_reason": "",
-    "translation_note": "干支篇的生肖角色名，汉字沿用「午」。",
-    "contexts": [
-      "午",
-      "純真な午睡",
-      "展描『ALICEの日曜日の午後』",
-      "水曜日の午前",
-      "水曜日の午前限定！",
-      "【初級】水曜日の午前",
-      "水曜日の午後",
-      "水曜日の午後限定！",
-      "【初級】水曜日の午後",
-      "子 丑 寅 卯 辰 巳 午 未 申 酉 戌 亥"
-    ],
-    "status": "approved"
-  },
-  {
     "canonical": "ヒツジ",
     "target": "羊",
     "related": [],
@@ -45951,12 +45817,12 @@
   },
   {
     "canonical": "ヌルポン・ゴールド",
-    "target": "鲁鲁茺·GD",
+    "target": "鲁鲁碰·GD",
     "related": [
       "ヌルポン"
     ],
     "ambiguous_reason": "",
-    "translation_note": "版本型：与已收录「ヌルポン・ホワイト→鲁鲁茺·WH」同构，颜色后缀取英文缩写（ゴールド→GD）；括号参数（バグ5/バグ10）原样保留。",
+    "translation_note": "版本型：与「ヌルポン・ホワイト→鲁鲁碰·WH」同构，颜色后缀取英文缩写（ゴールド→GD）；括号参数（バグ5/バグ10）原样保留。",
     "contexts": [
       "ヌルポン・ゴールド(バグ10)",
       "こちらよりヌルポン・ゴールド(バグ10)×1 をお受けとりください。",
@@ -46867,26 +46733,6 @@
       "薔花",
       "姉・薔花は動けない紅蓮と共に残り",
       "旧正月薔花★６スキル"
-    ],
-    "status": "approved"
-  },
-  {
-    "canonical": "京",
-    "target": "京",
-    "related": [],
-    "ambiguous_reason": "",
-    "translation_note": "格斗联动剧情中的人名，汉字沿用「京」；与地名「キョウ→京」区分。",
-    "contexts": [
-      "これは俺と京の問題だ…邪魔だては許さんぞ！",
-      "京のライバル…？",
-      "京の炎華夕霧",
-      "京速射絶 ユヅル",
-      "京天の愛覇 大天狗",
-      "護京結界の陰陽師 安倍晴明",
-      "京陣なる才凛 安倍晴明＆牛若丸",
-      "京極裏権の妄像 安倍晴明",
-      "京異の超法種 安倍晴明-EX",
-      "京駆する戦妖狐 玉藻御前"
     ],
     "status": "approved"
   },
@@ -48015,12 +47861,12 @@
   },
   {
     "canonical": "ヌルポン・ゴールド(バグMAX)",
-    "target": "鲁鲁茺·GD(Bug值MAX)",
+    "target": "鲁鲁碰·GD(Bug值MAX)",
     "related": [
       "ヌルポン"
     ],
     "ambiguous_reason": "",
-    "translation_note": "沿用「ヌルポン・ゴールド→鲁鲁茺·GD」与「バグMAX→Bug值MAX」；括号参数原样半角括注。",
+    "translation_note": "沿用「ヌルポン・ゴールド→鲁鲁碰·GD」与「バグMAX→Bug值MAX」；括号参数原样半角括注。",
     "contexts": [
       "ヌルポン・ゴールド(バグMAX)",
       "こちらよりヌルポン・ゴールド(バグMAX)×1 をお受けとりください。"
@@ -48820,20 +48666,6 @@
     "status": "approved"
   },
   {
-    "canonical": "ノイマンⅡ",
-    "target": "诺伊曼Ⅱ",
-    "related": [
-      "ノイマン"
-    ],
-    "ambiguous_reason": "",
-    "translation_note": "角色「ノイマン」的第二形态编号，沿用本名译「诺伊曼」＋罗马数字Ⅱ（全角，不加空格）；不适用「II→福德正神」的同名消歧条件（此处为编号非角色别名）。",
-    "contexts": [
-      "ノイマンⅡ × 1",
-      "ノイマンⅡ"
-    ],
-    "status": "approved"
-  },
-  {
     "canonical": "蔡倫",
     "target": "蔡伦",
     "related": [],
@@ -48980,12 +48812,12 @@
   },
   {
     "canonical": "ヌルポン・ハロウィン(バグ15)",
-    "target": "鲁鲁碰·万圣节(バグ15)",
+    "target": "鲁鲁碰·万圣节(Bug值15)",
     "related": [
       "ヌルポン"
     ],
     "ambiguous_reason": "",
-    "translation_note": "沿用「ヌルポン・ハロウィン→鲁鲁碰·万圣节」；括号内养成参数保持原文「バグ15」（道具名中的参数不译，与「バグ→Bug值」的正文译法区分）。",
+    "translation_note": "沿用「ヌルポン・ハロウィン→鲁鲁碰·万圣节」；括号内养成参数按「バグ→Bug值」译「Bug值15」。",
     "contexts": [
       "ヌルポン・ハロウィン(バグ15)",
       "こちらよりヌルポン・ハロウィン(バグ15)×1 をお受けとりください。"
@@ -49083,21 +48915,6 @@
     "status": "approved"
   },
   {
-    "canonical": "？？？？",
-    "target": "？？？？",
-    "related": [],
-    "ambiguous_reason": "",
-    "translation_note": "",
-    "contexts": [
-      "これでどうDEATHか〜？",
-      "すっごい癇に障るんですけど〜〜〜？",
-      "クエストで？",
-      "ユニットを？",
-      "だめだよ？"
-    ],
-    "status": "approved"
-  },
-  {
     "canonical": "オネア",
     "target": "奥内亚",
     "related": [],
@@ -49110,7 +48927,8 @@
       "ユニット【黄金宮殿『ちびオネア』】をレベル99に強化しよう！",
       "ユニット【黄金宮殿『ちびオネア』】をバグMAXにしよう！"
     ],
-    "status": "approved"
+    "status": "approved",
+    "_conflict": true
   },
   {
     "canonical": "ザード",
@@ -49130,7 +48948,8 @@
       "ウィザードピックアップ",
       "ユニット【おせち重箱『ちびザード』】のバグを40以上にしよう！"
     ],
-    "status": "approved"
+    "status": "approved",
+    "_conflict": true
   },
   {
     "canonical": "タクロース",
@@ -49150,7 +48969,8 @@
       "ちびタクロース7号 ちび織姫",
       "【ちびタクロース 7☆S必須】サンタントラム顕現"
     ],
-    "status": "approved"
+    "status": "approved",
+    "_conflict": true
   },
   {
     "canonical": "タクロース5号",
@@ -49164,7 +48984,8 @@
       "ユニット【ちびタクロース5号 ちびローレンス】をLV80にしよう！",
       "ユニット【ちびタクロース5号 ちびローレンス】をバグMAXにしよう！"
     ],
-    "status": "approved"
+    "status": "approved",
+    "_conflict": true
   },
   {
     "canonical": "デミア",
@@ -49182,7 +49003,8 @@
       "ユニット【おせち重箱『ちびデミア』】のバグを99にしよう！",
       "| 【Ep.3】PRAY | アインシュタインとキャロル | アインシュタインはデミアの一人でした 現実世界のキャロルと会ったことがある数少ないアカデミアの一人でした 彼女はキャロルの友人だったのでしょうか |"
     ],
-    "status": "approved"
+    "status": "approved",
+    "_conflict": true
   },
   {
     "canonical": "福神",
@@ -49202,6 +49024,7 @@
       "ユニット 【招福船 ちび福神<ベンジュダイビ>】 を15体ゲットしよう！",
       "ユニット 【招福船 ちび福神<ベンジュダイビ>】 を21体ゲットしよう！"
     ],
-    "status": "approved"
+    "status": "approved",
+    "_conflict": true
   }
 ]

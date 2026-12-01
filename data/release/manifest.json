@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
-  "updated_at": "2026-12-01T19:58:35+08:00",
-  "character_count": 3024,
-  "term_count": 2256,
-  "notes": "删除被更长词覆盖的 ALICE実装記念；补回 おこた/タクロースの靴下 语境",
-  "last_operation": "修复：词库清理",
-  "mechanism_count": 847,
-  "proper_noun_count": 1410,
-  "related_count": 493
+  "updated_at": "2026-12-01T23:59:06+08:00",
+  "character_count": 3009,
+  "term_count": 1857,
+  "notes": "并入：新增角色 0、术语 0；跳过 10 条",
+  "last_operation": "恢复误删并转草稿删除",
+  "mechanism_count": 732,
+  "proper_noun_count": 1125,
+  "related_count": 519
 }
