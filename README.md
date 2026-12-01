@@ -72,7 +72,7 @@ git pull --ff-only
 git switch -c feat/xxx        # 或 fix/xxx、data/xxx
 
 # 修改后
-uv run pytest -q
+uv run pytest -q tests/test_xxx.py   # 按需运行相关用例
 git add <具体文件>
 git commit -m "说明"
 git push -u origin feat/xxx

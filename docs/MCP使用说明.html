@@ -54,7 +54,7 @@ footer.page{max-width:1240px;margin:0 auto;padding:0 24px 36px;color:var(--muted
     <p>cf-extract-mcp 与 cf-translate-mcp 的极简工具契约：提炼线 4 个纯状态机工具，翻译线 4 个状态机工具 + 1 个无状态快速翻译工具，合计 9 个。AI 只负责「取当前步骤 → 提交本步结果」，草稿审定、词库发布、手动导入与 Git 同步全部在 Web 管理台完成。</p>
     <div class="meta">
       <span class="pill">cf-extract-mcp · 4 个工具</span>
-      <span class="pill">cf-translate-mcp · 4 个工具</span>
+      <span class="pill">cf-translate-mcp · 5 个工具</span>
       <span class="pill">状态机 8 个 + 快速翻译 1 个</span>
       <span class="pill">两阶段统一提交</span>
     </div>
@@ -459,9 +459,9 @@ translating
 <ol>
 <li><strong>工具数量</strong>：extract 4 个、translate 5 个（4 状态机 + 1 无状态快速翻译），合计 9 个；新增状态机能力优先并入现有工具，只有<strong>不共享任务状态</strong>的能力才单独开工具。</li>
 <li><strong>输入字段</strong>：<code>TOOL_SPECS</code> 的 <code>properties</code>、<code>required</code>、<code>additionalProperties: false</code> 与本文表格一致；新增可选字段要写默认值和说明。</li>
-<li><strong>输出字段</strong>：提炼线 4 个工具均为精简返回，不含 <code>ok</code>；翻译线只有 <code>init_translate_task</code> 与 <code>submit_translate_step</code> 保留 <code>ok</code>，<code>next_translate_step</code> 不含。本文列出的顶层字段不能无故删除或改名；新增字段可以追加，但要同步本文。</li>
+<li><strong>输出字段</strong>：提炼线 4 个工具均为精简返回，不含 <code>ok</code>；翻译线只有 <code>init_translate_task</code>、<code>submit_translate_step</code> 与 <code>quick_translate</code> 保留 <code>ok</code>，<code>next_translate_step</code> 不含。本文列出的顶层字段不能无故删除或改名；新增字段可以追加，但要同步本文。</li>
 <li><strong>状态机</strong>：任务状态、<code>claim_token</code>、<code>step_index</code>、<code>progress</code>、两阶段路由语义变化必须同步 <code>tasks.py</code>、MCP wrapper、UI 和本文。</li>
-<li><strong>测试</strong>：回归用例按需编写（<code>tests/</code> 只保留 <code>conftest.py</code> 夹具，不维护全量测试集）；改动契约后须用真实客户端或临时脚本，对受影响的工具做一次入参/出参冒烟。</li>
+<li><strong>测试</strong>：用例按需编写、跑完即删（<code>tests/</code> 只保留 <code>conftest.py</code> 夹具：临时项目根、词库与 <code>Matcher</code>）；改动契约后须用真实客户端或临时脚本，对受影响的工具做一次入参/出参冒烟，验证通过即移除。</li>
 <li><strong>文档入口</strong>：<code>README.md</code> 的 MCP 章节与 <code>docs/架构与使用规范.html</code> 如提到工具名/数量，也要一起改。</li>
 <li><strong>错误形态</strong>：新增的失败路径必须返回 <code>isError: true</code> 的文本（前缀 <code>错误：</code>），不要抛异常。异常会变成 JSON-RPC error，客户端容易误判成传输层故障。</li>
 <li><strong>参数描述</strong>：<code>TOOL_SPECS</code> 里每个参数都必须有 <code>description</code>。模型靠它判断填什么，缺描述等于让它猜；提交前逐条自查。</li>

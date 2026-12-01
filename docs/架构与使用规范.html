@@ -320,7 +320,7 @@ uv run cf-ui
 
 # 冒烟验证：两个 MCP 均能导入
 uv run python -c "import mcp, sudachipy; print('deps ok')"</code></pre>
-        <p><strong>测试策略：按需编写，不维护全量测试集。</strong><code>tests/</code> 目前只保留 <code>conftest.py</code>（临时项目根、词库夹具、<code>Matcher</code> 夹具）。改动高风险模块（词库写入与发布、QA 判定、切词边界、状态机迁移）时，再补单点用例并以 <code>uv run pytest -q tests/test_xxx.py</code> 运行；不要求跑全库回归。</p>
+        <p><strong>测试策略：按需编写、按需运行、跑完即删。</strong><code>tests/</code> 只保留 <code>conftest.py</code> 夹具（临时项目根、词库夹具、<code>Matcher</code> 夹具），不维护测试集。改动高风险模块（词库写入与发布、QA 判定、切词边界、状态机迁移）时，写临时用例跑一次（<code>uv run pytest -q tests/test_xxx.py</code>），验证通过后删除。</p>
       </section>
     </article>
   </main>
