@@ -484,6 +484,11 @@ code,.mono{font-family:var(--mono)}
 .compare-body{border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.14);overflow:hidden}
 .cmp-group+.cmp-group{border-top:1px solid var(--line)}
 .cmp-group-head{font-size:10.5px;color:var(--muted);padding:6px 10px;background:rgba(255,255,255,.025)}
+.cmp-group>summary.cmp-group-head{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
+.cmp-group>summary.cmp-group-head:hover{color:#dbe3f2}
+.cmp-group>summary.cmp-group-head::-webkit-details-marker{display:none}
+.cmp-group>summary.cmp-group-head::before{content:'▶';font-size:8px;color:var(--faint)}
+.cmp-group[open]>summary.cmp-group-head::before{content:'▼'}
 .cmp-row{border-top:1px dashed rgba(148,163,184,.08)}
 .cmp-row:first-of-type{border-top:0}
 .cmp-cell{padding:5px 10px;font-size:11.5px;line-height:1.7;color:#c6d1e4;min-width:0;display:flex;gap:6px;align-items:baseline}
@@ -512,6 +517,15 @@ code,.mono{font-family:var(--mono)}
 .group-head-row .g-title{font-size:11.5px;color:#c3cee2;font-weight:600}
 .group-head-row .g-sub{font-size:10px;color:var(--faint);font-family:var(--mono)}
 .group-head-row .grow{flex:1}
+.group-head-row .g-hint{font-size:10px;color:var(--faint)}
+.unit-group{margin:0 0 10px;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.1);padding:0 10px 8px}
+.unit-group>summary.group-head-row{cursor:pointer;list-style:none;margin:0;padding:9px 0 7px}
+.unit-group>summary.group-head-row:hover .g-title{color:#e8edfb}
+.unit-group>summary.group-head-row::-webkit-details-marker{display:none}
+.unit-group>summary.group-head-row::before{content:'▶';font-size:8px;color:var(--muted);transition:transform .15s}
+.unit-group[open]>summary.group-head-row::before{content:'▼'}
+.unit-group>.group-body>.group-actions{display:flex;justify-content:flex-end;padding:2px 0 6px}
+.unit-group .group-units{display:flex;flex-direction:column;gap:8px}
 .unit-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;background:rgba(21,27,40,.6);border:1px solid var(--line);border-radius:10px;padding:10px}
 .unit-row.warn{border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.035)}
 .unit-row.confirmed{border-color:rgba(52,211,153,.22)}
@@ -828,9 +842,15 @@ code,.mono{font-family:var(--mono)}
 .report-table td.num{font-family:var(--mono);color:#c7d2fe;white-space:nowrap}
 .report-table td.note{max-width:240px;white-space:pre-wrap;word-break:break-word;color:#7dd3fc}
 .report-count{font-size:10px;color:var(--faint);margin-top:4px}
-.report-doc{margin-bottom:8px}
-.report-doc-head{font-size:10px;color:#a5b4fc;font-family:var(--mono);margin:0 0 4px;word-break:break-all}
-.report-doc-text{white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:10.5px;line-height:1.65;color:#c3cee2;margin:0;padding:10px;overflow:visible;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.18)}
+.report-doc{margin-bottom:6px}
+.report-doc-head{font-size:10px;color:#a5b4fc;font-family:var(--mono);margin:0;word-break:break-all}
+.report-doc>summary.report-doc-head{cursor:pointer;list-style:none;display:block;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.16)}
+.report-doc>summary.report-doc-head:hover{color:#e8edfb;border-color:#3b4a66}
+.report-doc>summary.report-doc-head::-webkit-details-marker{display:none}
+.report-doc>summary.report-doc-head::before{content:'▸';display:inline-block;width:12px;color:var(--faint)}
+.report-doc[open]>summary.report-doc-head::before{content:'▾'}
+.report-doc[open] .report-doc-text{margin-top:5px}
+.report-doc-text{white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:10.5px;line-height:1.65;color:#c3cee2;margin:0;padding:10px;max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.18)}
 
 /* ---------- sync & status ---------- */
 .sync-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
@@ -1764,7 +1784,7 @@ const S = {
   dirty: new Set(),
   selected: new Set(),
   release: { category: '角色', keyword: '', page: 1, pageSize: 100, sort: 'literal', desc: false, onlyPending: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, hasNote: false, data: null },
-  trans: { docs: null, doc: null, docName: '', panel: 'audit', onlyWarn: false, loading: false, docFilter: 'all', tallyCollapsed: true, compareCollapsed: true },
+  trans: { docs: null, doc: null, docName: '', panel: 'audit', onlyWarn: false, loading: false, docFilter: 'all', tallyCollapsed: true, compareCollapsed: true, openGroups: new Set() },
   prompts: null,
   promptKey: '',
   promptNode: '',
@@ -2767,18 +2787,33 @@ function renderReport(d) {
     parts.push('<div class="hint">原稿：' + esc(rep.source_files.join('、')) + '</div>');
   }
 
-  const documents = (rep.documents || []).filter((doc) => String((doc && doc.text) || '').trim());
-  const docChars = documents.reduce((n, doc) => n + String(doc.text || '').length, 0);
-  parts.push('<div class="card-title" style="margin-top:4px"><h3 style="font-size:12px">原稿内容</h3>' +
-    '<span class="muted tiny">' + fmt(documents.length) + ' 段 · ' + fmt(docChars) + ' 字</span></div>');
-  if (!documents.length) {
-    parts.push('<div class="empty compact">报告中没有原稿内容。</div>');
+  const isTranslate = rep.kind === 'translate';
+  const blocks = ((isTranslate ? rep.groups : rep.documents) || [])
+    .filter((item) => String((item && item.text) || '').trim());
+  const blockChars = blocks.reduce((n, item) => n + Number(item.char_count || String(item.text || '').length), 0);
+  const blockLabel = isTranslate ? '原文分组' : '原文切块';
+  parts.push('<div class="card-title" style="margin-top:4px"><h3 style="font-size:12px">' + blockLabel + '</h3>' +
+    '<span class="muted tiny">' + fmt(blocks.length) + (isTranslate ? ' 组 · ' : ' 块 · ') + fmt(blockChars) + ' 字</span></div>');
+  if (!blocks.length) {
+    parts.push('<div class="empty compact">' + (isTranslate ? '报告中没有翻译分组内容。' : '报告中没有原稿切块内容。') + '</div>');
   } else {
-    documents.forEach((doc) => {
-      const head = [doc.source_file, doc.chunk_id].filter(Boolean).map((v) => esc(v)).join(' · ');
-      parts.push('<div class="report-doc">' +
-        (head ? '<div class="report-doc-head">' + head + '</div>' : '') +
-        '<pre class="report-doc-text">' + esc(doc.text || '') + '</pre></div>');
+    blocks.forEach((block, i) => {
+      let head;
+      if (isTranslate) {
+        const part = Number(block.part || block.index + 1 || i + 1);
+        const total = Number(block.part_count || blocks.length);
+        head = [
+          block.group_id || ('组 ' + String(i + 1)),
+          '第 ' + fmt(part) + ' / ' + fmt(total) + ' 组',
+          fmt(block.unit_count) + ' 条',
+          fmt(block.char_count || String(block.text || '').length) + ' 字'
+        ];
+      } else {
+        head = [block.chunk_id, block.source_file, fmt(String(block.text || '').length) + ' 字'];
+      }
+      parts.push('<details class="report-doc">' +
+        '<summary class="report-doc-head">' + head.filter(Boolean).map((v) => esc(v)).join(' · ') + '</summary>' +
+        '<pre class="report-doc-text">' + esc(block.text || '') + '</pre></details>');
     });
   }
 
@@ -4682,6 +4717,7 @@ async function openDoc(name, panel, opts) {
   S.trans.loading = true;
   try {
     const doc = await api('/api/translations/' + enc(name));
+    if (S.trans.docName !== name) S.trans.openGroups = new Set();
     S.trans.doc = doc;
     S.trans.docName = name;
     S.trans.taskDetail = null;
@@ -4768,26 +4804,50 @@ function renderDoc() {
   renderProfile();
 }
 
+function bindFoldKeys(root) {
+  $$('details[data-fold-key]', root).forEach((el) => {
+    el.addEventListener('toggle', () => {
+      if (!S.trans.openGroups) S.trans.openGroups = new Set();
+      const hint = el.querySelector('.g-hint');
+      if (hint) hint.textContent = el.open ? '收起' : '展开';
+      if (el.open) {
+        S.trans.openGroups.add(el.dataset.foldKey);
+        autoSizeAll(el);
+      } else {
+        S.trans.openGroups.delete(el.dataset.foldKey);
+      }
+    });
+  });
+}
+
 function renderUnits() {
   const doc = S.trans.doc;
   const box = $('#unitList');
   if (!doc) { box.innerHTML = ''; return; }
   const onlyWarn = !!S.trans.onlyWarn;
+  const open = S.trans.openGroups || new Set();
   const html = docGroups(doc).map((g) => {
     const list = g.units.filter((u) => !onlyWarn || u.status === 'warning' ||
       Number((u.qa || {}).warning_count) > 0);
     if (!list.length) return '';
-    const head = '<div class="group-head-row">' +
+    const key = 'unit:' + g.group_id;
+    const head = '<summary class="group-head-row">' +
       '<span class="g-title">第 ' + (Number(g.index) + 1) + ' 组</span>' +
       '<span class="g-sub">' + list.length + ' 句 · ' + fmt(g.char_count) + ' 字</span>' +
       '<span class="grow"></span>' +
-      (g.group_id ? '<button class="btn sm ghost" type="button" data-act="group-confirm" data-group="' +
-        esc(g.group_id) + '">✓ 整组标为已确认</button>' : '') +
-    '</div>';
-    return head + '<div class="group-units">' + list.map(unitHtml).join('') + '</div>';
+      '<span class="g-hint">' + (open.has(key) ? '收起' : '展开') + '</span>' +
+    '</summary>';
+    const actions = g.group_id
+      ? '<div class="group-actions"><button class="btn sm ghost" type="button" data-act="group-confirm" data-group="' +
+        esc(g.group_id) + '">✓ 整组标为已确认</button></div>'
+      : '';
+    return '<details class="unit-group" data-fold-key="' + esc(key) + '"' + (open.has(key) ? ' open' : '') + '>' +
+      head + '<div class="group-body">' + actions +
+      '<div class="group-units">' + list.map(unitHtml).join('') + '</div></div></details>';
   }).join('');
   box.innerHTML = html || '<div class="empty compact">' +
     (onlyWarn ? '没有告警句子。' : '文档里还没有句子。') + '</div>';
+  bindFoldKeys(box);
   autoSizeAll(box);
 }
 
@@ -5137,6 +5197,7 @@ function renderAudit() {
   groups.forEach((g) => g.units.forEach((u) => { byId[String(u.unit_id)] = u; }));
   const transTotal = Object.keys(byId).filter((k) => (byId[k].translation || '').trim()).length;
   const cmpOpen = !S.trans.compareCollapsed;
+  const openGroups = S.trans.openGroups || new Set();
   html += '<div class="field compare-block"><div class="fold-head" data-act="toggle-compare" role="button" tabindex="0">' +
     '<span class="fold-caret' + (cmpOpen ? ' open' : '') + '">▶</span>' +
     '<span class="f-label" style="margin:0">原文 / 译文整体对比</span>' +
@@ -5148,8 +5209,9 @@ function renderAudit() {
     '<div class="compare-body">' + groupRows.map((g) => {
       const rows = (g.units || []);
       if (!rows.length) return '';
-      return '<div class="cmp-group">' +
-        '<div class="cmp-group-head">第 ' + (Number(g.index) + 1) + ' 组 · ' + rows.length + ' 句</div>' +
+      const key = 'cmp:' + (g.group_id || g.index);
+      return '<details class="cmp-group" data-fold-key="' + esc(key) + '"' + (openGroups.has(key) ? ' open' : '') + '>' +
+        '<summary class="cmp-group-head">第 ' + (Number(g.index) + 1) + ' 组 · ' + rows.length + ' 句</summary>' +
         rows.map((u) => {
           const src = byId[String(u.unit_id)] || {};
           const matches = u.matches || src.matched_terms || [];
@@ -5165,10 +5227,11 @@ function renderAudit() {
                    : '<span class="cmp-text faint">（未译）</span>') +
             '</div>' +
           '</div>';
-        }).join('') + '</div>';
+        }).join('') + '</details>';
     }).join('') + '</div></div></div>';
 
   box.innerHTML = html;
+  bindFoldKeys(box);
 }
 
 /** 按原文名在术语表里找对应条目，供角色卡片显示译名。 */

@@ -17,6 +17,7 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import contexts, importer, git_sync, store, tasks
+from .grouping import GROUP_MAX_CHARS, GROUP_TARGET_CHARS, GROUP_TARGET_UNITS
 from .locks import mcp_write_lock
 from .paths import (
     ensure_project_layout,
@@ -682,9 +683,9 @@ class ApiHandler(BaseHTTPRequestHandler):
             root = self.root
             args = {
                 "source_files": source_files,
-                "target_units": int(body.get("target_units") or 40),
-                "target_chars": int(body.get("target_chars") or 2500),
-                "max_chars": int(body.get("max_chars") or 3500),
+                "target_units": int(body.get("target_units") or GROUP_TARGET_UNITS),
+                "target_chars": int(body.get("target_chars") or GROUP_TARGET_CHARS),
+                "max_chars": int(body.get("max_chars") or GROUP_MAX_CHARS),
                 "task_name": str(body.get("task_name") or ""),
                 "output_report": _as_bool(body.get("output_report"), True),
             }

@@ -20,6 +20,7 @@ from mcp.server import Server
 from mcp.server.stdio import stdio_server
 
 from . import git_sync, tasks
+from .grouping import GROUP_MAX_CHARS, GROUP_TARGET_CHARS, GROUP_TARGET_UNITS
 from .locks import mcp_write_lock
 from .watchdog import start_parent_watchdog
 
@@ -144,25 +145,28 @@ TOOL_SPECS: list[dict[str, Any]] = [
                 },
                 "target_units": {
                     "type": "integer",
-                    "default": 40,
+                    "default": GROUP_TARGET_UNITS,
                     "minimum": 1,
                     "description": (
-                        "每组的理想待译单元数。越小每次任务越轻、上下文越聚焦；"
-                        "默认 40 适合剧情对话。"
+                        "每组待译单元数的安全阀，仅防止极短句把一组塞进上千条。"
+                        "默认 1000，正常文档不会由它触发。"
                     ),
                 },
                 "target_chars": {
                     "type": "integer",
-                    "default": 2500,
+                    "default": GROUP_TARGET_CHARS,
                     "minimum": 100,
-                    "description": "每组的目标字符数，与 target_units 共同决定分组大小。",
+                    "description": (
+                        "每组的目标字符数，决定分组大小的主参数。默认 8000。"
+                    ),
                 },
                 "max_chars": {
                     "type": "integer",
-                    "default": 3500,
+                    "default": GROUP_MAX_CHARS,
                     "minimum": 100,
                     "description": (
                         "单组字符数硬上限。超过会强制切组，防止单次请求过大。"
+                        "默认 12000。"
                     ),
                 },
                 "task_name": {
@@ -521,9 +525,9 @@ def _parse_cursor(value: str) -> tuple[str, str] | None:
 
 def init_translate_task(
     source_files: list[str] | str | None = None,
-    target_units: int = 40,
-    target_chars: int = 2500,
-    max_chars: int = 3500,
+    target_units: int = GROUP_TARGET_UNITS,
+    target_chars: int = GROUP_TARGET_CHARS,
+    max_chars: int = GROUP_MAX_CHARS,
     task_name: str = "",
     output_report: bool = True,
     root: str | None = None,

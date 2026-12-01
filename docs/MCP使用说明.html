@@ -266,9 +266,9 @@ list_extract_tasks(limit=100, after="2026-11-30T04:20:01+08:00|ext-...")  → �
 <p>输入：</p>
 <table><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>默认</th><th>说明</th></tr></thead><tbody>
 <tr><td><code>source_files</code></td><td>string 或 string[]</td><td>否</td><td><code>""</code></td><td>空值扫描 <code>input/to_translate</code>；<strong>每个文件各建一个任务</strong></td></tr>
-<tr><td><code>target_units</code></td><td>integer</td><td>否</td><td><code>40</code></td><td>每组目标单元数</td></tr>
-<tr><td><code>target_chars</code></td><td>integer</td><td>否</td><td><code>2500</code></td><td>每组目标字符数</td></tr>
-<tr><td><code>max_chars</code></td><td>integer</td><td>否</td><td><code>3500</code></td><td>每组最大字符数</td></tr>
+<tr><td><code>target_units</code></td><td>integer</td><td>否</td><td><code>1000</code></td><td>每组单元数安全阀（仅防极短句塞入过多条）</td></tr>
+<tr><td><code>target_chars</code></td><td>integer</td><td>否</td><td><code>8000</code></td><td>每组目标字符数（主参数）</td></tr>
+<tr><td><code>max_chars</code></td><td>integer</td><td>否</td><td><code>12000</code></td><td>每组最大字符数</td></tr>
 <tr><td><code>task_name</code></td><td>string</td><td>否</td><td><code>""</code></td><td>任务显示名</td></tr>
 <tr><td><code>output_report</code></td><td>boolean</td><td>否</td><td><code>true</code></td><td>是否生成 JSON 命中报告</td></tr>
 </tbody></table>

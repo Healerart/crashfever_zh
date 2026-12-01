@@ -27,7 +27,14 @@ from .extractor import (
     render_extraction_prompt,
     tolerant_json_loads,
 )
-from .grouping import ANALYSIS_CHUNK_CHARS, build_analysis_chunks, plan_document_flow
+from .grouping import (
+    ANALYSIS_CHUNK_CHARS,
+    GROUP_MAX_CHARS,
+    GROUP_TARGET_CHARS,
+    GROUP_TARGET_UNITS,
+    build_analysis_chunks,
+    plan_document_flow,
+)
 from .matcher import Matcher, format_constraints
 from .parser import extract_clean_chunks, parse_document
 from .paths import (
@@ -494,22 +501,35 @@ def _build_translate_report(
         for row in approved
         if row["translation_note"]
     ]
-    documents: list[dict[str, Any]] = []
-    by_doc: dict[str, list[str]] = {}
-    for unit in task.get("units") or []:
-        source = str(unit.get("source") or "")
-        if not source:
+    # 报告只带翻译分组，不再塞整篇原文：同组内容与翻译阶段看到的上下文一致，
+    # 页面也能按组折叠，避免一打开就是几十万字。
+    groups: list[dict[str, Any]] = []
+    group_total = len(task.get("groups") or [])
+    for index, group in enumerate(task.get("groups") or []):
+        text = str(group.get("text") or "").strip()
+        if not text:
             continue
-        by_doc.setdefault(str(unit.get("source_doc") or ""), []).append(source)
-    for source_doc, sources in by_doc.items():
-        documents.append({"source_file": source_doc, "text": "\n".join(sources)})
+        groups.append(
+            {
+                "group_id": str(group.get("group_id") or ""),
+                "index": int(group.get("index", index)),
+                "part": int(group.get("part") or index + 1),
+                "part_count": int(group.get("part_count") or group_total),
+                "unit_count": int(
+                    group.get("unit_count") or len(group.get("unit_ids") or [])
+                ),
+                "char_count": int(group.get("char_count") or len(text)),
+                "source_file": str(group.get("source_doc") or ""),
+                "text": text,
+            }
+        )
     return {
         "task_id": task.get("task_id"),
         "kind": "translate",
         "task_name": task.get("task_name") or task.get("document_name") or "",
         "document_name": task.get("document_name") or task.get("task_name") or "",
         "source_files": task.get("source_files") or [],
-        "documents": documents,
+        "groups": groups,
         "generated_at": now_iso(),
         "match_summary": _match_summary(approved, []),
         "approved_terms": approved,
@@ -576,8 +596,14 @@ def get_task_report(
                 cached = loaded
         except (OSError, json.JSONDecodeError):
             cached = None
-    # 旧版报告没有 documents（原稿内容）字段，按当前任务数据重建一次。
-    if cached is None or "documents" not in cached:
+    # 旧版翻译报告只有整篇 documents、没有分组 groups：按当前任务数据重建。
+    # 提炼报告仍以 documents（切块）为原稿内容，保持不变。
+    stale = cached is None
+    if not stale and kind == "translate":
+        stale = "groups" not in cached or "documents" in cached
+    elif not stale:
+        stale = "documents" not in cached
+    if stale:
         if kind == "extract":
             texts = [str(chunk.get("text") or "") for chunk in task.get("chunks") or []]
             report = _build_extract_report(task, texts, base)
@@ -1539,9 +1565,9 @@ def _chunks_meta(task: dict[str, Any]) -> list[dict[str, Any]]:
 def init_translate_task(
     source_files: str | Iterable[str] | None = None,
     root: str | Path | None = None,
-    target_units: int = 40,
-    target_chars: int = 2500,
-    max_chars: int = 3500,
+    target_units: int = GROUP_TARGET_UNITS,
+    target_chars: int = GROUP_TARGET_CHARS,
+    max_chars: int = GROUP_MAX_CHARS,
     task_name: str = "",
     output_report: bool = True,
 ) -> dict[str, Any]:
@@ -1631,7 +1657,7 @@ def _init_single_translate_task(
         item["qa_rejected"] = False
         _clear_claim(item)
         groups.append(item)
-    # 分析块与翻译组解耦：分析按字数粗切（约 4 万字/块），翻译仍按 40 句/组。
+    # 分析块与翻译组解耦：分析按字数粗切（约 4 万字/块），翻译组按字数均衡切分。
     analysis_chunks = build_analysis_chunks(units, ANALYSIS_CHUNK_CHARS)
     for item in analysis_chunks:
         item["profile_done"] = not flow["document_profile_enabled"]
