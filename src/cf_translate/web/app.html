@@ -383,6 +383,7 @@ code,.mono{font-family:var(--mono)}
 .amb-box{border-left:2px solid rgba(251,191,36,.55);background:rgba(251,191,36,.045);border-radius:0 8px 8px 0;padding:7px 9px}
 .amb-box .f-label{color:#d9b64a;margin-bottom:5px}
 .amb-reason{font-size:11.5px;min-height:46px}
+.amb-warn{margin-left:6px;font-size:10.5px;font-style:normal;color:#fbbf24;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.28);border-radius:6px;padding:1px 6px}
 .term-foot{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding-top:8px;border-top:1px solid rgba(148,163,184,.1);margin-top:2px}
 .cat-switch{display:inline-flex;padding:2px;gap:2px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px}
 .cat-btn{font-size:10.5px;padding:3px 7px;border-radius:6px;border:0;background:transparent;color:var(--faint);cursor:pointer}
@@ -3666,7 +3667,9 @@ function renderTermCard(seed) {
       '<span class="f-label">⚖️ 多义消歧' +
       (changedFields.ambiguous_reason
         ? '<em class="chg-old">原 ' + esc(String(changedFields.ambiguous_reason.old || '空')) + '</em>'
-        : '') + '</span>' +
+        : '') +
+      '<em class="amb-warn"' + (ambFormatIncomplete(w.ambiguous_reason) ? '' : ' hidden') +
+      '>需同时写「条件1」「条件2」，否则按普通备注保存</em></span>' +
       '<textarea class="textarea amb-reason" data-field="ambiguous_reason" placeholder="条件1（语境A）⇒ 译名X；条件2（语境B）⇒ 译名Y">' +
       esc(w.ambiguous_reason || '') + '</textarea></div>';
   }
@@ -4083,6 +4086,9 @@ async function saveCard(key, opts) {
     status: seed.status || w.status || 'pending',
     related: Array.isArray(w.related) ? w.related : []
   };
+  // 多义说明必须成对写「条件1」「条件2」，否则后端会当作普通备注并入 translation_note。
+  const ambText = String(payload.ambiguous_reason || '').trim();
+  const ambIncomplete = !!ambText && !(/条件\s*1/.test(ambText) && /条件\s*2/.test(ambText));
   const res = await post('/api/review/save', { item: payload });
   if (res.errors && res.errors.length) throw new Error(res.errors.join('；'));
   markDirty(key, false);
@@ -4090,10 +4096,11 @@ async function saveCard(key, opts) {
   S.ui.delete(key);
   if (silent) {
     // 自动保存：只刷新计数，不重建页面（重建会丢焦点、打断输入）。
-    setCardSaveHint(key, '已自动保存');
+    setCardSaveHint(key, ambIncomplete ? '已保存 · 多义说明格式不完整' : '已自动保存');
     await syncRevision();
     return res;
   }
+
   if (res.migrated) {
     toast('已转换分类：' + res.migrated.from + ' → ' + res.migrated.to, 'ok');
   } else {
@@ -4118,6 +4125,17 @@ function scheduleCardSave(key) {
       toast('自动保存失败：' + e.message, 'err');
     }
   }, 700));
+}
+
+function ambFormatIncomplete(value) {
+  const text = String(value || '').trim();
+  return !!text && !(/条件\s*1/.test(text) && /条件\s*2/.test(text));
+}
+
+function updateAmbWarn(el) {
+  const box = el.closest('.amb-box');
+  const warn = box ? box.querySelector('.amb-warn') : null;
+  if (warn) warn.hidden = !ambFormatIncomplete(el.value);
 }
 
 function setCardSaveHint(key, text) {
@@ -6768,6 +6786,7 @@ function bindEvents() {
       if (seed) {
         const w = workFor(key, seed);
         w[fieldEl.dataset.field] = fieldEl.value;
+        if (fieldEl.dataset.field === 'ambiguous_reason') updateAmbWarn(fieldEl);
         markDirty(key, true);
         // 改动已隔离在草稿/edits，无需手动保存：停手片刻就自动落盘。
         scheduleCardSave(key);

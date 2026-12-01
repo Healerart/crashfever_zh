@@ -47,7 +47,7 @@ from .schema import (
     clean_text,
     empty_manifest,
     empty_staging,
-    has_ambiguous_note,
+    is_ambiguous,
     merge_contexts,
     now_iso,
     normalize_candidate,
@@ -218,8 +218,8 @@ def release_summary(root: str | Path | None = None) -> dict[str, Any]:
         "term_count": len(terms),
         "mechanism_count": sum(1 for item in terms if item.get("domain") == "机制"),
         "proper_noun_count": sum(1 for item in terms if item.get("domain") == "专名"),
-        "ambiguous_character_count": sum(1 for item in characters if has_ambiguous_note(item)),
-        "ambiguous_term_count": sum(1 for item in terms if has_ambiguous_note(item)),
+        "ambiguous_character_count": sum(1 for item in characters if is_ambiguous(item)),
+        "ambiguous_term_count": sum(1 for item in terms if is_ambiguous(item)),
         "revision": current_revision(root),
     }
 
@@ -446,7 +446,7 @@ def list_release_items(
         ]
     if ambiguous:
         # 只看标记了多义、需要按语境消歧的条目。
-        rows = [row for row in rows if has_ambiguous_note(row)]
+        rows = [row for row in rows if is_ambiguous(row)]
     if has_note:
         # 只看填了翻译备注的条目：备注会随命中注入翻译提示词。
         rows = [row for row in rows if clean_text(row.get("translation_note"))]
@@ -505,7 +505,7 @@ def list_release_items(
         "pending_total": sum(
             1 for row in all_rows if str(row.get("status") or "approved") != "approved"
         ),
-        "ambiguous_total": sum(1 for row in all_rows if has_ambiguous_note(row)),
+        "ambiguous_total": sum(1 for row in all_rows if is_ambiguous(row)),
         "note_total": sum(
             1 for row in all_rows if clean_text(row.get("translation_note"))
         ),
@@ -2457,7 +2457,7 @@ def list_review_items(
         if _missing_related(row):
             missing_related_count += 1
         # 多义：标记了需要按语境消歧的条目。
-        if has_ambiguous_note(row):
+        if is_ambiguous(row):
             ambiguous_count += 1
         # 翻译备注：填了就计入，翻译命中时会注入提示词。
         if clean_text(row.get("translation_note")):
@@ -2485,7 +2485,7 @@ def list_review_items(
             or clean_text(row.get("src")) in referenced
         )
         and (not has_missing or _missing_related(row))
-        and (not ambiguous or has_ambiguous_note(row))
+        and (not ambiguous or is_ambiguous(row))
         and (not has_note or bool(clean_text(row.get("translation_note"))))
         and (not conflict_only or bool(row.get("_conflict")))
         and (
