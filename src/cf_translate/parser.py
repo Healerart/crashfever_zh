@@ -22,7 +22,13 @@ _PROTECT_RE = re.compile(
     r"|(?P<url>(?:https?|ftp)://[^\s<>\"')\]}]+)"
     r"|(?P<placeholder>\{\{[^{}\n]+\}\}|\{[^{}\n]+\}|%\([^)]+\)[sdifr]|%\d+\$[sdifr]|%[sdifr])"
 )
-_SENTENCE_RE = re.compile(r"[^。！？!?；;\n]+[。！？!?；;]?")
+# 句界：**连续标点算一个整体**（``!!``、``！？``、``!?``），不在标点串中间断开。
+# 用 split 而不是 findall：findall 会跳过匹配不到的字符，像 ``デュラララ!!`` 里
+# 第二个 ``!`` 就被吃掉；split 只切位置、不丢字符。
+# 后接收尾符号（``」』）】`` 等）时也不切，避免把引号单独甩到下一句。
+_SENTENCE_BOUNDARY_RE = re.compile(
+    r"(?<=[。！？!?；;])(?=[^。！？!?；;」』）】〉》〕］”’])"
+)
 _SKIP_KEYS = {
     "id",
     "uuid",
@@ -153,7 +159,9 @@ def split_sentences(text: str, max_chars: int = MAX_UNIT_CHARS) -> list[str]:
     text = text or ""
     if len(text) <= max_chars:
         return [text] if text.strip() else []
-    pieces = [piece for piece in _SENTENCE_RE.findall(text) if piece.strip()]
+    pieces = [
+        piece for piece in _SENTENCE_BOUNDARY_RE.split(text) if piece.strip()
+    ]
     result: list[str] = []
     for piece in pieces:
         if len(piece) <= max_chars:
@@ -224,7 +232,7 @@ def _split_balanced(text: str, max_chars: int) -> list[str]:
     """按句号类标点均衡切块，尽量不把一个句子劈成两半。"""
     if len(text) <= max_chars:
         return [text] if text.strip() else []
-    parts = re.split(r"(?<=[。！？!?；;])", text)
+    parts = [piece for piece in _SENTENCE_BOUNDARY_RE.split(text) if piece]
     chunks: list[str] = []
     current = ""
     for part in parts:
@@ -253,7 +261,11 @@ def _sentences_for_chunking(text: str, max_chars: int) -> list[str]:
     与 ``_split_balanced`` 的区别：后者会把整段提前切成 ``max_chars`` 的片段，
     那样每个片段自身就顶到上限，后续再怎么分配也均不出来。
     """
-    parts = [piece for piece in re.split(r"(?<=[。！？!?；;])", text) if piece.strip()]
+    parts = [
+        piece
+        for piece in _SENTENCE_BOUNDARY_RE.split(text)
+        if piece.strip()
+    ]
     result: list[str] = []
     for part in parts:
         if len(part) <= max_chars:
