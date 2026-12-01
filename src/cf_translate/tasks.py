@@ -432,7 +432,8 @@ def _write_report_files(
 def _build_extract_report(
     task: dict[str, Any], texts: list[str], base: Path
 ) -> dict[str, Any]:
-    matcher = Matcher.load(base)
+    # 提炼报告与参考词库同口径：按原文半角/全角区分。
+    matcher = Matcher.load(base, fold_width=False)
     approved = _approved_hit_rows(texts, matcher)
     staging = _staging_hit_rows(texts, base)
     ambiguous = [
@@ -898,7 +899,8 @@ def _extraction_matcher(base: Path) -> Matcher:
             entry["src"] = clean_text(entry.get("src"))
             entry["domain"] = category or "专名"
             terms.append(entry)
-    return Matcher(characters=characters, terms=terms)
+    # 提炼阶段：参考词库按原文半角/全角区分，不折叠宽度。
+    return Matcher(characters=characters, terms=terms, fold_width=False)
 
 
 def _init_single_extract_task(

@@ -20,7 +20,10 @@ from .schema import is_ambiguous, is_standalone_span, related_of
 
 
 SUPPORTED_INPUT_SUFFIXES = {".json", ".md", ".markdown", ".txt"}
-CONTEXT_SENTENCE_RE = re.compile(r"[^。！？!?\n]+[。！？!?]?")
+# 切句：连续标点（``!!``、``！？``）算一个整体，不在串中间断开——
+# 否则 ``デュラララ!!タイプ`` 会被切成 ``デュラララ!`` + ``タイプ``，
+# 种族名被拆成作品名形态。
+CONTEXT_SENTENCE_RE = re.compile(r"[^。！？!?\n]+(?:[。！？!?]+)?")
 
 
 def read_rule(name: str, root: str | Path | None = None) -> str:
@@ -240,7 +243,7 @@ def extract_contexts_for_source(
 
 def reference_for_text(text: str, matcher: Matcher | None = None) -> list[dict[str, Any]]:
     """返回切块命中的已发布参考词（去重、按首次出现排序）。"""
-    matcher = matcher or Matcher.load()
+    matcher = matcher or Matcher.load(fold_width=False)
     seen: set[tuple[str, str]] = set()
     result: list[dict[str, Any]] = []
     for match in matcher.match(text or ""):
@@ -269,39 +272,56 @@ def _staging_reference_rows(
     text: str,
     root: str | Path | None = None,
 ) -> list[dict[str, Any]]:
-    """把**草稿区已存在**的词条按当前切块命中情况挑出来。
+    """把草稿区里**还没进发布词库**的条目按当前切块命中情况挑出来。
 
-    草稿（pending / approved 之外的中间态）不进 ``Matcher``，所以同一词在
-    多个文件里会被反复提炼。这里在渲染提示词时补一份，让模型知道
-    「这些词已在待处理队列，不要重复输出」。
+    命中判定与翻译阶段共用同一个 ``Matcher``（归一化 / 长词优先 / 短词独立），
+    不再用裸子串：半角片假名、短词粘连、长短重叠都按词库口径处理，
+    否则同一词会重复提炼、或者本该提炼的词被误判为已存在。
+    已在发布词库里的条目由 :func:`reference_for_text` 负责，这里只补差集。
     """
     from .store import load_staging
 
     source = str(text or "")
     if not source:
         return []
-    rows: list[dict[str, Any]] = []
+    release_sources = Matcher.load(root, fold_width=False).known_sources()
+    candidates: list[dict[str, Any]] = []
     seen: set[str] = set()
     for item in load_staging(root).get("candidates") or []:
         if not isinstance(item, dict):
             continue
         src = str(item.get("src") or "").strip()
         target = str(item.get("target") or "").strip()
-        if len(src) < 2 or not target or src in seen:
+        if not src or not target or src in seen or src in release_sources:
             continue
-        if src not in source:
+        if str(item.get("status") or "pending") == "ignored":
             continue
         seen.add(src)
+        candidates.append(item)
+    if not candidates:
+        return []
+    statuses = {str(item.get("status") or "pending") for item in candidates}
+    staged = Matcher(
+        terms=candidates,
+        statuses=statuses | {"pending", "approved"},
+        fold_width=False,
+    )
+    by_src = {str(item.get("src") or "").strip(): item for item in candidates}
+    rows: list[dict[str, Any]] = []
+    for match in staged.match(source):
+        item = by_src.get(str(match.get("src") or ""))
+        if item is None:
+            continue
         row = {
-            "src": src,
-            "target": target,
-            "category": item.get("category") or "",
+            "src": match.get("src"),
+            "target": match.get("target"),
+            "category": match.get("category") or "",
             "kind": "staging",
-            "ambiguous": is_ambiguous(item),
-            "ambiguous_reason": item.get("ambiguous_reason", ""),
-            "related_characters": item.get("related") or [],
+            "ambiguous": is_ambiguous(match),
+            "ambiguous_reason": match.get("ambiguous_reason", ""),
+            "related_characters": match.get("related") or [],
         }
-        note = str(item.get("translation_note") or "").strip()
+        note = str(match.get("translation_note") or "").strip()
         if note:
             row["translation_note"] = note
         rows.append(row)
@@ -427,7 +447,8 @@ def prepare_extraction_payload(
         files = [resolve_source_path(source_path, folder, base)]
     else:
         files = iter_source_files(folder)
-    matcher = Matcher.load(base)
+    # 提炼阶段的参考词库按原文半角/全角区分，不折叠宽度。
+    matcher = Matcher.load(base, fold_width=False)
     chunks: list[dict[str, Any]] = []
     for path in files:
         relative = relative_source_name(path, folder)

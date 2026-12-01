@@ -1,15 +1,22 @@
 """基于 SudachiPy 的 CrashFever 术语切词匹配引擎。
 
-关键约束：
+匹配规则：
 
+* 归一化：翻译阶段 NFKC 折叠全半角（``ﾎﾟｲｽﾞﾝ`` = ``ポイズン``）；提炼阶段
+  ``fold_width=False``，按原文半角/全角区分（词条按原文写法登记）；
+  ``・`` / ``ー`` 两个阶段都是术语身份的一部分。
+* 长词优先：全局最长命中优先，命中之间互不重叠。
+* 短词独立出现：1~2 字词条必须独立出现，不能被更长的片假名词吞掉
+  （``ユニット`` 不算 ``ユニ``）。
 * SplitMode.C 形态学切词，并记录全部合法词边界；
 * 片假名原子词边界放行：``ハートパネル`` / ``プロテクトブレイク`` 等即使
   被 Sudachi 切成多个 token，也能按完整词条命中；
 * 自造片假名连写无缝拆分：``ボムドロップ`` / ``ダメパネブレイク``
-  只有在整个 token 能被词表完整覆盖时才允许内部命中；
+  只有在整条连续片假名块能被词表完整覆盖时才允许内部命中；
 * 严防腰斩误伤：``ハイドミラージュ`` 不误中 ``ラー``、``ユニット`` 不误中
   ``ユニ``；
-* 只读取 ``data/release/`` 中 ``status=approved`` 的已确认词库。
+* 默认只读取 ``data/release/`` 中 ``status=approved`` 的已确认词库；提炼阶段
+  通过 ``statuses`` 把待确认（pending）条目也纳入参考词库。
 """
 
 from __future__ import annotations
@@ -29,7 +36,7 @@ from .paths import release_dir
 from .schema import is_ambiguous
 
 
-_KATAKANA_RE = re.compile(r"^[\u30a0-\u30ff\u3099\u309a]+$")
+_ATOM_RE = re.compile(r"[\u30a0-\u30ff\u3099\u309a\uff01!]")
 _CATEGORY_LABELS = {"character": "角色", "term": "术语"}
 
 
@@ -83,10 +90,6 @@ def normalize_term_key(text: str) -> str:
     return _normalize_variant(text)
 
 
-def _is_katakana_token(surface: str) -> bool:
-    return bool(surface) and bool(_KATAKANA_RE.fullmatch(surface))
-
-
 @dataclass
 class _Entry:
     src: str
@@ -103,8 +106,6 @@ class _Entry:
     priority: int = 0
     # 归一化键（NFKC + 去 ・ 等分隔符，保留 ー），用于索引与切分判断。
     norm_src: str = ""
-    # 仅 NFKC、保留 ・ 与 ー 的形态，用于在归一化文本上定位真实结束位置。
-    norm_full: str = ""
     # 归一化后的键长，以及是否允许“省略 ・”的宽松匹配。
     # 短词条（如 リー/ムー/トール）归一化后只剩 1~2 个假名，
     # 绝不能把它们当成任意片假名词的一部分去命中，否则
@@ -126,7 +127,15 @@ class Matcher:
         self,
         characters: Iterable[dict[str, Any]] | None = None,
         terms: Iterable[dict[str, Any]] | None = None,
+        statuses: Iterable[str] | None = None,
+        fold_width: bool = True,
     ) -> None:
+        # 参与匹配的条目状态：翻译阶段只认 approved（默认）；
+        # 提炼阶段的参考词库要把待确认（pending）也算进来。
+        self.statuses = {str(item) for item in statuses or ()} or {"approved"}
+        # 是否折叠全角/半角：翻译阶段折叠（ﾎﾟｲｽﾞﾝ 与 ポイズン 同一个词），
+        # 提炼阶段不折叠——词条按原文实际写法登记，宽度是原文的一部分。
+        self.fold_width = bool(fold_width)
         self.characters = [item for item in characters or [] if isinstance(item, dict)]
         self.terms = [item for item in terms or [] if isinstance(item, dict)]
         self._root = _Node()
@@ -136,25 +145,47 @@ class Matcher:
         self._build_index()
 
     @classmethod
-    def load(cls, root: str | Path | None = None) -> "Matcher":
+    def load(
+        cls,
+        root: str | Path | None = None,
+        statuses: Iterable[str] | None = None,
+        fold_width: bool = True,
+    ) -> "Matcher":
         base = release_dir(root)
         characters = _read_release_list(base / "characters.json", "characters")
         terms = _read_release_list(base / "terms.json", "terms")
         return cls(
-            characters=[item for item in characters if _is_approved(item)],
-            terms=[item for item in terms if _is_approved(item)],
+            characters=characters,
+            terms=terms,
+            statuses=statuses,
+            fold_width=fold_width,
         )
+
+    def _key(self, text: str) -> str:
+        """词条键与文本的归一化口径（fold_width=False 时原样保留宽度）。"""
+        return _normalize_variant(text) if self.fold_width else (text or "")
+
+    def _prepare(self, text: str) -> tuple[str, list[tuple[int, int]]]:
+        """返回扫描用的文本和「归一化字符 → 原文区间」映射。"""
+        if self.fold_width:
+            return _nfkc_stream(text)
+        return text, [(index, index + 1) for index in range(len(text))]
+
+    def _status_ok(self, item: dict[str, Any]) -> bool:
+        return str(item.get("status") or "approved") in self.statuses
+
+    def known_sources(self) -> set[str]:
+        """已进索引的词条原文集合（用于去重）。"""
+        return {entry.src for entry in self._entries}
 
     # -- 索引 -------------------------------------------------------------
     def _add_entry(self, entry: _Entry) -> None:
         if not entry.src:
             return
-        key = _normalize_variant(entry.src)
+        key = self._key(entry.src)
         if not key:
             return
         entry.norm_src = key
-        # 仅 NFKC 的原文形态：用于定位结束位置与完整形态比较。
-        entry.norm_full = unicodedata.normalize("NFKC", entry.src)
         entry.key_len = len(key)
         # 短词条只接受与原文完全一致的整词命中，避免腰斩误伤。
         entry.loose_ok = len(key) >= 3
@@ -169,7 +200,7 @@ class Matcher:
 
     def _build_index(self) -> None:
         for character in self.characters:
-            if not _is_approved(character):
+            if not self._status_ok(character):
                 continue
             canonical = str(character.get("canonical") or "").strip()
             target = str(character.get("target") or canonical).strip()
@@ -200,24 +231,35 @@ class Matcher:
                 )
             )
         for term in self.terms:
-            if not _is_approved(term):
+            if not self._status_ok(term):
                 continue
             src = str(term.get("src") or "").strip()
             if not src:
                 continue
-            domain = str(term.get("domain") or "机制").strip()
-            if domain not in {"机制", "专名"}:
-                domain = "机制"
+            # 发布词库用 domain，草稿 / 待确认用 category；两种键都接受。
+            label = str(term.get("category") or term.get("domain") or "机制").strip()
+            if label not in {"角色", "机制", "专名"}:
+                label = "机制"
+            domain = "专名" if label == "角色" else label
             ambiguous = is_ambiguous(term)
             reason = str(term.get("ambiguous_reason") or "").strip()
+            related = [
+                str(value).strip()
+                for value in term.get("related") or []
+                if str(value).strip()
+            ]
             self._add_entry(
                 _Entry(
                     src=src,
                     target=str(term.get("target") or "").strip(),
-                    kind="term",
-                    category=domain,
+                    kind="character" if label == "角色" else "term",
+                    category=label,
                     domain=domain,
                     canonical=src,
+                    character_target=str(term.get("target") or "").strip()
+                    if label == "角色"
+                    else "",
+                    related=related,
                     ambiguous=ambiguous,
                     ambiguous_reason=reason if ambiguous else "",
                     translation_note=str(term.get("translation_note") or "").strip(),
@@ -239,7 +281,7 @@ class Matcher:
 
     def _segmentable(self, token_surface: str) -> bool:
         """动态规划判断 token 能否被已知词完整覆盖。"""
-        text = _normalize_variant(token_surface)
+        text = self._key(token_surface)
         if not text:
             return False
         if text in self._keys:
@@ -254,38 +296,36 @@ class Matcher:
                     break
         return reachable[length]
 
+    def _atom_run(self, text: str, start: int, end: int) -> tuple[int, int] | None:
+        """命中所在的最大连续「词内字符」段（片假名块 + 词内感叹号）。"""
+        if not (_ATOM_RE.match(text[start]) and _ATOM_RE.match(text[end - 1])):
+            return None
+        left = start
+        while left > 0 and _ATOM_RE.match(text[left - 1]):
+            left -= 1
+        right = end
+        while right < len(text) and _ATOM_RE.match(text[right]):
+            right += 1
+        return left, right
+
     def _allowed(
-        self, start: int, end: int, boundaries: set[int], morphs: list[Any]
+        self, text: str, start: int, end: int, boundaries: set[int]
     ) -> tuple[bool, str]:
         if start in boundaries and end in boundaries:
             return True, "boundary"
-        # 未对齐 Sudachi 边界时，只允许发生在单个连续片假名 token 内的原子词，
-        # 且整个 token 必须能被词表完整覆盖（防腰斩）。
-        for morph in morphs:
-            if morph.begin() <= start and end <= morph.end():
-                if _is_katakana_token(morph.surface()):
-                    if self._segmentable(morph.surface()):
-                        return True, "katakana_seamless"
-                    return False, ""
-                return False, ""
+        # 未对齐 Sudachi 边界时，只允许发生在整条连续片假名块内的命中，
+        # 且整块必须能被词表完整覆盖（防腰斩：フレイ 不得命中 リトルフレイム）。
+        run = self._atom_run(text, start, end)
+        if run is not None and self._segmentable(text[run[0]:run[1]]):
+            return True, "katakana_seamless"
         return False, ""
-
-    @staticmethod
-    def _entry_end(text: str, start: int, pattern: str) -> int | None:
-        """按 NFKC 后的词条原文逐字符定位结束位置。"""
-        source_pos = start
-        for pattern_char in pattern:
-            if source_pos >= len(text) or text[source_pos] != pattern_char:
-                return None
-            source_pos += 1
-        return source_pos
 
     def _scan(self, text: str) -> list[dict[str, Any]]:
         if not text:
             return []
         # 统一在 NFKC 归一化后的文本上切词与扫描，半角片假名因此能与全角词条对齐；
         # spans 负责把归一化坐标映射回原文，返回的 surface 仍是原文切片。
-        norm, spans = _nfkc_stream(text)
+        norm, spans = self._prepare(text)
         if not norm:
             return []
         morphs = self._tokenize(norm)
@@ -312,36 +352,16 @@ class Matcher:
                 if not node.entries:
                     continue
                 for entry in node.entries:
-                    norm_end = self._entry_end(norm, start, entry.norm_full)
-                    if norm_end is None:
-                        continue
+                    norm_end = pos
                     src_start, src_end = to_source(start, norm_end)
                     surface = text[src_start:src_end]
-                    norm_surface = _normalize_variant(norm[start:norm_end])
-                    if not entry.loose_ok:
-                        # 短词条只认完整形态：连 ・ 与长音都必须原样出现。
-                        # 否则 リー 会退化成 リ，命中 独リ / 置き去リ 的词尾；
-                        # アーサー 也会被 アサ 这种两字片段顶掉。
-                        if norm[start:norm_end] != entry.norm_full:
-                            continue
-                        if norm_surface != entry.norm_src:
-                            continue
-                        if start not in boundaries or norm_end not in boundaries:
-                            continue
-                    allowed, method = self._allowed(
-                        start, norm_end, boundaries, morphs
-                    )
-                    if not allowed:
-                        continue
-                    # 极短片假名角色名（如 サン / ルル / ベル）必须独立出现：
-                    # 「ルルベル」这类未收录复合词曾被「片假名无缝拆分」切成
-                    # ルル + ベル 两个假命中，进而强制套用不相干译名。
-                    if (
-                        method != "boundary"
-                        and entry.kind == "character"
-                        and _KATAKANA_RE.match(entry.src or "")
-                        and entry.key_len <= 2
+                    # 短词条（1~2 字）必须落在词边界上，避免被更长的词吞掉。
+                    if not entry.loose_ok and (
+                        start not in boundaries or norm_end not in boundaries
                     ):
+                        continue
+                    allowed, method = self._allowed(norm, start, norm_end, boundaries)
+                    if not allowed:
                         continue
                     raw_matches.append(
                         {
@@ -366,16 +386,12 @@ class Matcher:
                                 else "片假名无缝拆分"
                             ),
                             "_priority": entry.priority,
-                            # 归一化后（含 ー/・）完全一致：区分 ケーター 与 ケータ 这类
-                            # 去掉长音后同形的词条，避免本名抢走别称的命中。
-                            "_exact_full": norm[start:norm_end] == entry.norm_full,
-                            "_exact": norm_surface == entry.norm_src,
                             "_pattern_len": len(entry.src),
                         }
                     )
 
         # 同一个 span 只保留最合适的一个条目：
-        # 完整形态（含 ー/・）一致者优先，其次本名优先于别名/术语。
+        # 原文写法一致者优先，其次本名优先于别名/术语。
         grouped: dict[tuple[int, int], list[dict[str, Any]]] = defaultdict(list)
         for match in raw_matches:
             grouped[(match["start"], match["end"])].append(match)
@@ -383,8 +399,9 @@ class Matcher:
         for items in grouped.values():
             items.sort(
                 key=lambda item: (
-                    not item["_exact_full"],
-                    not item["_exact"],
+                    # 同一归一化键下可能并存半角/全角两条（提炼按原文登记），
+                    # 优先返回与原文写法一致的那条，另一条只作兜底。
+                    item["surface"] != item["src"],
                     item["_priority"],
                     -item["_pattern_len"],
                     item["src"],
@@ -462,10 +479,6 @@ def _read_release_list(path: Path, key: str) -> list[dict[str, Any]]:
         if isinstance(value, list):
             return [item for item in value if isinstance(item, dict)]
     return []
-
-
-def _is_approved(item: dict[str, Any]) -> bool:
-    return str(item.get("status") or "approved") == "approved"
 
 
 def format_constraints(matched: list[dict[str, Any]] | None) -> str:
