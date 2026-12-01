@@ -1,11 +1,11 @@
 {
-  "version": "1.0.0",
-  "updated_at": "2026-12-02T00:47:49+08:00",
+  "version": "1.1.0",
+  "updated_at": "2026-12-02T03:46:12+08:00",
   "character_count": 3006,
-  "term_count": 1857,
-  "notes": "并入：新增角色 0、术语 0；跳过 10 条",
-  "last_operation": "恢复误删并转草稿删除",
+  "term_count": 1859,
+  "notes": "庆典口径统一：フェス／フェスタ／フェスティバル ⇒ 庆典；补齐超/極フィーバーフェス全称条目",
+  "last_operation": "术语保存：アリチューヴ★フェスタ記念",
   "mechanism_count": 732,
-  "proper_noun_count": 1125,
+  "proper_noun_count": 1127,
   "related_count": 525
 }
