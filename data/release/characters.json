@@ -49007,5 +49007,325 @@
     ],
     "status": "approved",
     "_conflict": true
+  },
+  {
+    "canonical": "ﾊﾞﾚﾝﾀｲﾝ",
+    "target": "情人节哈皮",
+    "related": [],
+    "ambiguous_reason": "条件1（角色名，参考表角色）⇒ 情人节哈皮；条件2（节日/活动，如「バレンタインイベント」）⇒ 情人节。",
+    "translation_note": "",
+    "contexts": [
+      "\\nﾊﾞﾚﾝﾀｲﾝver.財神排出率UP！"
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾇﾙﾎﾟﾝ",
+    "target": "鲁鲁碰",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"title\": \"ﾇﾙﾎﾟﾝ(ｺｽﾄ50)[ﾊﾞｸﾞ99]×1\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾊﾛｳｨﾝ",
+    "target": "万圣节",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"character_name\": \"ホーエンツォレルン (ﾊﾛｳｨﾝver.)\",",
+      "\\nﾊﾛｳｨﾝver.フーコー1体確定！"
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾊﾟｯｸ",
+    "target": "帕克",
+    "related": [],
+    "ambiguous_reason": "条件1（角色名，Re:Zero 大精灵 パック）⇒ 帕克；条件2（商品词，XXパック 礼包）⇒ 礼包。按上下文判断：前接祭典/赛季/周年等商品名时为礼包，独立作人名或与角色并列时为帕克。",
+    "translation_note": "商品名后缀「XXパック」统一译作「XX礼包」，与角色名连写时（コナン・ドイルパック）同样译「礼包」；单独作人名译「帕克」。",
+    "contexts": [
+      "ﾁｹｯﾄﾋﾟｰｽ(月額ﾊﾟｯｸ特典)1枚をお受けとりください。",
+      "ﾁｹｯﾄﾋﾟｰｽ(月額ﾊﾟｯｸ特典)5枚をお受けとりください。"
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ｴｷｿﾞﾃｨｯｸ･ｽﾘｰ",
+    "target": "奇幻三人组",
+    "related": [
+      "ミライ",
+      "ユニヴァース",
+      "パンドラ"
+    ],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"name\": \"エフェクト\\nｴｷｿﾞﾃｨｯｸ･ｽﾘｰ\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾚｲ",
+    "target": "雷伊",
+    "related": [],
+    "ambiguous_reason": "条件1（角色名或简称，参考表角色）⇒ 雷伊；条件2（英语 ray，如「サマー・レイ・オブシディアン」）⇒ 光线/射线。",
+    "translation_note": "",
+    "contexts": [
+      "\"name\": \"ﾀﾞﾒｰｼﾞ&ﾎﾟｲｽﾞﾝﾌﾞﾚｲｸ&ｳｨﾙｽ無効\",",
+      "\"name\": \"お邪魔&ﾎﾟｲｽﾞﾝﾌﾞﾚｲｸ&ｳｨﾙｽ無効\",",
+      "\"name\": \"ﾌﾟﾛﾃｸﾄ&ﾎﾟｲｽﾞﾝﾌﾞﾚｲｸ&ｳｨﾙｽ無効\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ｲｽﾞﾝ",
+    "target": "伊登",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"name\": \"ﾀﾞﾒｰｼﾞ&ﾎﾟｲｽﾞﾝﾌﾞﾚｲｸ&ｳｨﾙｽ無効\",",
+      "\"name\": \"お邪魔&ﾎﾟｲｽﾞﾝﾌﾞﾚｲｸ&ｳｨﾙｽ無効\",",
+      "\"name\": \"ﾌﾟﾛﾃｸﾄ&ﾎﾟｲｽﾞﾝﾌﾞﾚｲｸ&ｳｨﾙｽ無効\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾕﾆ",
+    "target": "幽妮",
+    "related": [
+      "ユニヴァース"
+    ],
+    "ambiguous_reason": "",
+    "translation_note": "ユニヴァース的缩写ユニ",
+    "contexts": [
+      "\"name\": \"開始・最終フロア 特定ﾕﾆｯﾄｽｷﾙﾀｰﾝ短縮\",",
+      "\"comment\": \"ﾗﾝﾀﾞﾑで3個緑ﾎﾞﾑ(大),SCP(大)･緑CBPに各1個変換+ﾊｰﾄ無効解除+2ﾀｰﾝ全ﾕﾆｯﾄのﾀｯﾌﾟ回数1UP,確率で赤･青･黄を緑ﾎﾞﾑでﾄﾞﾛｯﾌﾟ\"",
+      "\"name\": \"特定ﾕﾆｯﾄ HP UP･ｲﾝｻｲﾄ\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾘｱ",
+    "target": "莉亚",
+    "related": [
+      "カロン"
+    ],
+    "ambiguous_reason": "",
+    "translation_note": "卡戎之女，固定译【莉亚】；「リアの願い」→「莉亚的心愿」",
+    "contexts": [
+      "\"name\": \"開始･最終ﾌﾛｱ ｽｷﾙﾀｰﾝ短縮･ﾊﾞﾘｱ\",",
+      "\"name\": \"各ﾌﾛｱ ﾊﾞﾘｱ･ｽｷﾙﾀｰﾝ短縮･ﾌｨｰﾊﾞｰｹﾞｰｼﾞUP\",",
+      "\"name\": \"ｸｴｽﾄ開始時 ｽｷﾙﾀｰﾝ短縮･ﾊﾞﾘｱ\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾄﾎ",
+    "target": "杜甫",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"name\": \"ﾊｰﾄﾎﾞﾑ(大)ﾄﾞﾛｯﾌﾟ5･ﾊｰﾄﾊﾟﾈﾙﾄﾞﾛｯﾌﾟ･赤色ﾏﾙﾁﾁｪｲﾝ\",",
+      "\"name\": \"ﾊｰﾄﾎﾞﾑ(大)ﾄﾞﾛｯﾌﾟ1･ﾊｰﾄﾊﾟﾈﾙﾄﾞﾛｯﾌﾟ\",",
+      "\"name\": \"毎ターン ｵｰﾊﾞｰﾋｰﾙ10000･赤･ﾊｰﾄﾎﾞﾑ(大)ﾄﾞﾛｯﾌﾟ2\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾄﾄ",
+    "target": "多特",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"name\": \"ｽｷﾙ発動 ｽｷﾙ短縮･緑ﾊｲﾊﾟｰﾏｸﾞﾈｯﾄﾄﾞﾛｯﾌﾟ1\",",
+      "\"name\": \"ｽｷﾙ発動 ﾊｰﾄﾄﾞﾛｯﾌﾟ・回復→青ｱｸｾﾙﾁｪｲﾝ\",",
+      "\"name\": \"ｽｷﾙ発動 ｽｷﾙ短縮･黄ﾊｲﾊﾟｰﾏｸﾞﾈｯﾄﾄﾞﾛｯﾌﾟ1\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾅｲ",
+    "target": "妮伊",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"私ﾉ目ｦ見ﾃ、逸ﾗｻﾅｲﾃﾞ…？",
+      "\"name\": \"ｷｴﾀｸﾅｲ\",",
+      "\"ｷｴﾀｸﾅｲ\""
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ｶﾙ",
+    "target": "卡尔",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"name\": \"対ﾃｸﾆｶﾙﾀｲﾌﾟ CP(大)･SCP(大)ﾄﾞﾛｯﾌﾟ\",",
+      "\"name\": \"対ﾃｸﾆｶﾙﾀｲﾌﾟ 攻撃力UP･CP(大)ﾄﾞﾛｯﾌﾟ\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾌｧﾝ",
+    "target": "芬",
+    "related": [],
+    "ambiguous_reason": "条件1：一般名词，指爱好者、粉丝（「ファンの皆」「全員ファンにしてあげる」）→ 译「粉丝」；条件2：机体卡名（「熱級の眩放機 ファン」「海鬨の巨宝穫 ファン」，academia/machine）→ 译「芬」，不作普通名词解。",
+    "translation_note": "机械系女性口吻角色，名字统一用「芬」；普通名词义（粉丝）不得套用此译名。",
+    "contexts": [
+      "\"name\": \"対種族ﾌｧﾝﾀｼﾞｰ 青ボム(特大)ﾄﾞﾛｯﾌﾟ･爆風強化\",",
+      "\"name\": \"対種族ﾌｧﾝﾀｼﾞｰ 黄･ﾊｰﾄ･CP(大)ﾄﾞﾛｯﾌﾟ\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ｱｶ",
+    "target": "阿卡",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"name\": \"青ｱｶﾃﾞﾐｱ編成  ﾀｯﾌﾟ数UP・お邪魔ﾏﾙﾁﾁｪｲﾝ\",",
+      "\"name\": \"対種族ｱｶﾃﾞﾐｱ ﾊﾟﾈﾙﾌﾞﾚｲｸ100 SCP(大)変換\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾃﾞﾐｱ",
+    "target": "德米亚",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "「ちび」形态的本名，用于拼出 ちびデミア；前缀「ちび」统一译「小小」。",
+    "contexts": [
+      "\"name\": \"青ｱｶﾃﾞﾐｱ編成  ﾀｯﾌﾟ数UP・お邪魔ﾏﾙﾁﾁｪｲﾝ\",",
+      "\"name\": \"対種族ｱｶﾃﾞﾐｱ ﾊﾟﾈﾙﾌﾞﾚｲｸ100 SCP(大)変換\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾆｹ",
+    "target": "妮姬",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"name\": \"ｹｻﾚﾙﾏｴﾆｹｽ\",",
+      "\"ｹｻﾚﾙﾏｴﾆｹｽ\"",
+      "\"serif\": \"ｹｻﾚﾙﾏｴﾆｹｽ\""
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾚｲﾝ",
+    "target": "蕾茵",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"name\": \"3.5th ﾄﾞﾘｰﾑﾁｬﾝｽ ﾚｲﾝﾎﾞｰ賞\",",
+      "\"serif\": \"3.5th ﾄﾞﾘｰﾑﾁｬﾝｽ ﾚｲﾝﾎﾞｰ賞\""
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾐｰ",
+    "target": "小咪",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"name\": \"対特定ｴﾈﾐｰ 攻撃･防御力UP･ｲﾝｻｲﾄ･ｶｳﾝﾀｰ\",",
+      "\"name\": \"対特定ｴﾈﾐｰ ﾏﾙﾁﾁｪｲﾝ･CP(大)ﾄﾞﾛｯﾌﾟ\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾀﾞﾑ",
+    "target": "达姆",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"comment\": \"ﾗﾝﾀﾞﾑで3個緑ﾎﾞﾑ(大),SCP(大)･緑CBPに各1個変換+ﾊｰﾄ無効解除+2ﾀｰﾝ全ﾕﾆｯﾄのﾀｯﾌﾟ回数1UP,確率で赤･青･黄を緑ﾎﾞﾑでﾄﾞﾛｯﾌﾟ\""
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾌﾞﾛﾝ",
+    "target": "布隆",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"name\": \"3.5th ﾄﾞﾘｰﾑﾁｬﾝｽ ﾌﾞﾛﾝｽﾞ賞\",",
+      "\"serif\": \"3.5th ﾄﾞﾘｰﾑﾁｬﾝｽ ﾌﾞﾛﾝｽﾞ賞\""
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ｺﾏ",
+    "target": "阿驹",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"serif\": \"ｺﾏｶｸ…♪\""
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ｾﾞﾝ",
+    "target": "赛恩",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"serif\": \"ｾﾞﾝﾌﾞ…ｾﾞﾝﾌﾞ…\""
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾀｵ",
+    "target": "陶",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "《莱莎的炼金工坊》联动角色。",
+    "contexts": [
+      "\"title\": \"ﾀｵﾙ･ｵﾌﾞ･ｼﾞｬｽﾃｨｽ(バグ4)\",",
+      "\"title\": \"ﾀｵﾙ･ｵﾌﾞ･ｼﾞｬｽﾃｨｽ(バグ8)\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾊﾞｸ",
+    "target": "巴库",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "",
+    "contexts": [
+      "\"title\": \"ﾇﾙﾎﾟﾝ(ｺｽﾄ50)[ﾊﾞｸﾞ99]×1\","
+    ],
+    "status": "approved"
+  },
+  {
+    "canonical": "ﾚﾝ",
+    "target": "连",
+    "related": [],
+    "ambiguous_reason": "",
+    "translation_note": "初音联动中的镜音连简称，译「连」；「レンくん」按敬称拆出核心名。",
+    "contexts": [
+      "\\nﾊﾞﾚﾝﾀｲﾝver.財神排出率UP！"
+    ],
+    "status": "approved"
   }
 ]
