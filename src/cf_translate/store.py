@@ -2130,8 +2130,6 @@ def _mark_history_row(
     baseline: dict[str, tuple[str, dict[str, Any]]],
 ) -> None:
     """给发布层镜像行打上「相对发布词库改了什么」的标记。"""
-    if item.get("_conflict"):
-        row["_conflict"] = True
     if item.get("_deleted"):
         row["_edit_action"] = "delete"
         row["_edit_deleted"] = True
@@ -2142,6 +2140,8 @@ def _mark_history_row(
         # 改分类或从词库外新增的历史行。
         row["_edit_action"] = "update"
         row["_is_new"] = True
+        if item.get("_conflict"):
+            row["_conflict"] = True
         return
     base_category, base = hit
     changed = False
@@ -2158,8 +2158,16 @@ def _mark_history_row(
         base.get("related") or []
     ):
         changed = True
+    if normalize_contexts(row.get("contexts")) != normalize_contexts(
+        base.get("contexts")
+    ):
+        changed = True
     if changed:
         row["_edit_action"] = "update"
+    # 三方合并留下的 _conflict 只是标记位：发布之后两边值可能已经一致。
+    # 值一致就不该再提示冲突，否则用户会看到「数据已统一但仍报冲突」。
+    if item.get("_conflict") and changed:
+        row["_conflict"] = True
 
 
 def _sort_key_literal(text: str) -> tuple[str, str]:
