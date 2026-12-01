@@ -1000,8 +1000,8 @@ code,.mono{font-family:var(--mono)}
       </div>
     </div>
     <nav class="tabs" role="tablist" aria-label="工作台主导航">
-      <button class="tab on" type="button" data-tab="progress" role="tab" aria-selected="true">进度管理</button>
-      <button class="tab" type="button" data-tab="staging" role="tab" aria-selected="false">提炼审定</button>
+      <button class="tab" type="button" data-tab="progress" role="tab" aria-selected="false">进度管理</button>
+      <button class="tab on" type="button" data-tab="staging" role="tab" aria-selected="true">提炼审定</button>
       <button class="tab" type="button" data-tab="release" role="tab" aria-selected="false">翻译词库</button>
       <button class="tab" type="button" data-tab="translations" role="tab" aria-selected="false">翻译对照</button>
       <button class="tab" type="button" data-tab="prompts" role="tab" aria-selected="false">流程与提示词</button>
@@ -1024,7 +1024,7 @@ code,.mono{font-family:var(--mono)}
       </span>
     </div>
 
-    <section id="view-progress" class="view on" role="tabpanel" aria-label="进度管理">
+    <section id="view-progress" class="view" role="tabpanel" aria-label="进度管理">
       <div class="section-head">
         <div>
           <h2>进度管理</h2>
@@ -1118,7 +1118,7 @@ code,.mono{font-family:var(--mono)}
       </div>
     </section>
 
-    <section id="view-staging" class="view" role="tabpanel" aria-label="提炼审定">
+    <section id="view-staging" class="view on" role="tabpanel" aria-label="提炼审定">
       <div class="section-head">
         <div>
           <h2>提炼审定</h2>
@@ -1198,6 +1198,7 @@ code,.mono{font-family:var(--mono)}
             <button class="seg-btn" type="button" data-act="st-sort" data-value="literal">字面顺序<span class="sort-arrow"></span></button>
           </div>
           <input class="inp search rf-search" id="stSearch" type="search" placeholder="搜索原词 / 译名 / 备注 / 多义 / 关联角色 / 语境…" aria-label="搜索词条">
+          <button class="btn sm ghost" type="button" data-act="st-search-scope" id="stSearchScope" title="仅搜索译名 / 备注 / 语境 / 多义；不含原词和关联角色">仅搜索</button>
         </div>
         <div class="rf-active" id="stActiveFilters" hidden></div>
       </div>
@@ -1309,6 +1310,7 @@ code,.mono{font-family:var(--mono)}
             title="只看待审定条目：已入词库但未批准，翻译不会采用">只看未审定 <b id="relN-pending">0</b></button>
         </div>
         <input class="inp search" id="relSearch" type="search" placeholder="搜索原词 / 译名 / 备注 / 多义 / 关联角色 / 语境…" aria-label="搜索翻译词库">
+        <button class="btn sm ghost" type="button" data-act="rel-search-scope" id="relSearchScope" title="仅搜索译名 / 备注 / 语境 / 多义；不含原词和关联角色">仅搜索</button>
         <span class="rf-label">排序</span>
         <div class="seg-switch" id="relSortSeg" role="group" aria-label="词库排序方式">
           <button class="seg-btn" type="button" data-act="rel-sort" data-value="literal">五十音<span class="sort-arrow"></span></button>
@@ -1825,7 +1827,7 @@ const STATUS_UI = {
   ignored: { cls: 'ignored', label: '已忽略' }
 };
 const S = {
-  tab: 'progress',
+  tab: 'staging',
   qRender: {},
   tabLoaded: {},
   revision: null,
@@ -1839,13 +1841,13 @@ const S = {
   qSel: { extract: new Set(), translate: new Set() },
   staging: null,
   releaseTargets: {},
-  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', desc: false, keyword: '', page: 1, pageSize: 100, diff: 'all', noContext: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, hasNote: false, conflict: false },
+  stFilter: { status: 'all', origin: 'all', category: 'all', sort: 'extract', desc: false, keyword: '', contentOnly: false, page: 1, pageSize: 100, diff: 'all', noContext: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, hasNote: false, conflict: false },
   stBusy: false,
   seeds: new Map(),
   cards: new Map(),
   dirty: new Set(),
   selected: new Set(),
-  release: { category: '角色', keyword: '', page: 1, pageSize: 100, sort: 'literal', desc: false, onlyPending: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, hasNote: false, data: null },
+  release: { category: '角色', keyword: '', contentOnly: false, page: 1, pageSize: 100, sort: 'literal', desc: false, onlyPending: false, hasRelated: false, hasReferenced: false, hasMissing: false, ambiguous: false, hasNote: false, data: null },
   trans: { docs: null, doc: null, docName: '', panel: 'audit', onlyWarn: false, loading: false, docFilter: 'all', tallyCollapsed: true, compareCollapsed: true, openGroups: new Set() },
   prompts: null,
   promptKey: '',
@@ -3713,6 +3715,7 @@ async function loadStaging() {
   if (f.origin !== 'all') qs.set('origin', f.origin);
   if (f.category !== 'all') qs.set('category', f.category);
   if (f.keyword) qs.set('keyword', f.keyword);
+  if (f.contentOnly) qs.set('content_only', '1');
   // 变更筛选交给后端：前端只筛当前页会漏掉排在后面的改动。
   if (f.diff && f.diff !== 'all') qs.set('diff', f.diff);
   // 默认空串 = 不限；'any' = 只看有变更的。
@@ -3852,7 +3855,8 @@ function renderReviewFilterState(d) {
   if (f.category && f.category !== 'all') {
     chips.push({ label: '分类：' + f.category, key: 'category' });
   }
-  if (f.keyword) chips.push({ label: '搜索：' + f.keyword, key: 'keyword' });
+  if (f.keyword) chips.push({ label: '搜索：' + f.keyword + (f.contentOnly ? '（仅内容）' : ''), key: 'keyword' });
+  if (f.contentOnly) chips.push({ label: '仅搜索：译名/备注/语境/多义', key: 'contentOnly' });
   const box = $('#stActiveFilters');
   if (!box) return;
   if (!chips.length) { box.hidden = true; box.innerHTML = ''; return; }
@@ -4461,6 +4465,7 @@ async function loadRelease() {
     category: r.category, page: String(r.page), page_size: String(r.pageSize)
   });
   if (r.keyword) qs.set('keyword', r.keyword);
+  if (r.contentOnly) qs.set('content_only', '1');
   qs.set('sort', r.sort || 'literal');
   if (r.desc) qs.set('desc', '1');
   if (r.onlyPending) qs.set('status', 'pending');
@@ -5531,7 +5536,7 @@ const FLOW_NODES = {
   extract_inbox: {
     title: '待提炼原稿 · input/to_extract/',
     desc: '放入待挖掘新词的日文原文（.json / .md / .txt），由 MCP 工具 init_extract_task 初始化提炼任务。',
-    tab: 'progress',
+    tab: 'staging',
     edges: ['extract_inbox>chunk']
   },
   chunk: {
@@ -5560,7 +5565,7 @@ const FLOW_NODES = {
   translate_inbox: {
     title: '待翻译原稿 · input/to_translate/',
     desc: '放入待翻译的剧情、技能或 UI 原稿，由 MCP 工具 init_translate_task 自动建立 tr_* 翻译任务。',
-    tab: 'progress',
+    tab: 'staging',
     edges: ['translate_inbox>group']
   },
   group: {
@@ -6293,6 +6298,15 @@ function bindEvents() {
       return;
     }
 
+    if (e.target.closest('[data-act="rel-search-scope"]')) {
+      S.release.contentOnly = !S.release.contentOnly;
+      S.release.page = 1;
+      const b = $('#relSearchScope');
+      if (b) b.classList.toggle('on', S.release.contentOnly);
+      loadRelease();
+      return;
+    }
+
     if (e.target.closest('[data-act="rel-sort"]')) {
       const btn = e.target.closest('[data-act="rel-sort"]');
       const want = btn.dataset.value || 'literal';
@@ -6529,6 +6543,12 @@ function bindEvents() {
         S.stFilter.page = 1;
         loadStaging();
         break;
+      case 'st-search-scope':
+        S.stFilter.contentOnly = !S.stFilter.contentOnly;
+        S.stFilter.page = 1;
+        btn.classList.toggle('on', S.stFilter.contentOnly);
+        loadStaging();
+        break;
       case 'st-sort': {
         // 点同一项切换正序/倒序；换项则用该项默认（正序）。
         const want = btn.dataset.value || 'extract';
@@ -6557,6 +6577,7 @@ function bindEvents() {
         else if (k === 'hasMissing') S.stFilter.hasMissing = false;
         else if (k === 'ambiguous') S.stFilter.ambiguous = false;
         else if (k === 'hasNote') S.stFilter.hasNote = false;
+        else if (k === 'contentOnly') { S.stFilter.contentOnly = false; const b = $('#stSearchScope'); if (b) b.classList.remove('on'); }
         S.stFilter.page = 1;
         loadStaging();
         break;
@@ -6567,6 +6588,8 @@ function bindEvents() {
         S.stFilter.category = 'all';
         S.stFilter.diff = 'all';
         S.stFilter.keyword = '';
+        S.stFilter.contentOnly = false;
+        { const b = $('#stSearchScope'); if (b) b.classList.remove('on'); }
         S.stFilter.conflict = false;
         S.stFilter.noContext = false;
         S.stFilter.hasRelated = false;
@@ -6859,15 +6882,13 @@ async function loadImportFormats() {
 function init() {
   bindEvents();
   loadImportFormats();
+  switchTab(S.tab);
   const onResize = debounce(() => autoSizeAll(document.getElementById('view-' + S.tab)), 160);
   window.addEventListener('resize', onResize);
   pollRevision(false);
   setInterval(() => { pollRevision(false); }, 2500);
 }
 
-setTimeout(function(){var b=document.querySelector('[data-tab="release"]');if(b)b.click();},500);
-setTimeout(function(){var b=document.querySelector('[data-tab="release"]');if(b)b.click();},600);
-setTimeout(function(){var b=document.querySelector('[data-tab="release"]');if(b)b.click();},700);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
 

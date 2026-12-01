@@ -386,6 +386,7 @@ def list_release_items(
     has_missing: bool = False,
     ambiguous: bool = False,
     has_note: bool = False,
+    content_only: bool = False,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
     """翻译词库列表。
@@ -450,8 +451,14 @@ def list_release_items(
         rows = [row for row in rows if clean_text(row.get("translation_note"))]
     needle = clean_text(keyword).casefold()
     if needle:
-        rows = [row for row in rows if _row_matches(row, needle)]
+        rows = [row for row in rows if _row_matches(row, needle, content_only=content_only)]
     rows = _sort_release_rows(rows, sort, desc)
+    if needle:
+        # 搜索时先按命中字段排序：原文 > 译名 > 备注/多义/语境。
+        rows.sort(
+            key=lambda row: _search_score(row, needle, content_only=content_only),
+            reverse=True,
+        )
     page = max(1, int(page or 1))
     page_size = min(500, max(1, int(page_size or 100)))
     total = len(rows)
@@ -1989,6 +1996,7 @@ def list_staging(
     status: str = "",
     category: str = "",
     keyword: str = "",
+    content_only: bool = False,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
     items = load_staging(root)["candidates"]
@@ -2000,8 +2008,13 @@ def list_staging(
         for item in items
         if (not status or item.get("status") == status)
         and (not category or item.get("category") == category)
-        and _row_matches(item, needle)
+        and _row_matches(item, needle, content_only=content_only)
     ]
+    if needle:
+        filtered.sort(
+            key=lambda item: _search_score(item, needle, content_only=content_only),
+            reverse=True,
+        )
     return {
         "ok": True,
         "items": filtered,
@@ -2204,23 +2217,75 @@ def _sort_key_literal(text: str) -> tuple[str, str]:
 
 # 搜索覆盖的字段：原文 / 译名 / 翻译备注 / 多义消歧 / 别称 / 语境。
 # 三处列表（词库页、草稿页、审定页）共用这一份，避免口径不一致。
-def _row_matches(row: dict[str, Any], needle: str) -> bool:
+def _row_matches(
+    row: dict[str, Any], needle: str, *, content_only: bool = False
+) -> bool:
     """关键字是否命中该行。
 
-    ``needle`` 需已 casefold。别称同时比原文与译名，多义条目按消歧说明也能搜到。
+    ``needle`` 需已 casefold。默认搜原文 / 译名 / 备注 / 多义 / 关联角色 / 语境；
+    ``content_only=True`` 时只搜译名 / 备注 / 多义 / 语境，不搜原文和关联角色。
     """
     if not needle:
         return True
-    for field in ("src", "canonical", "target", "translation_note", "ambiguous_reason"):
+    fields = (
+        ("target", "translation_note", "ambiguous_reason")
+        if content_only
+        else ("src", "canonical", "target", "translation_note", "ambiguous_reason")
+    )
+    for field in fields:
         if needle in str(row.get(field) or "").casefold():
             return True
-    for name in row.get("related") or []:
-        if needle in str(name or "").casefold():
-            return True
+    if not content_only:
+        for name in row.get("related") or []:
+            if needle in str(name or "").casefold():
+                return True
     for context in row.get("contexts") or []:
         if needle in str(context).casefold():
             return True
     return False
+
+
+def _search_score(
+    row: dict[str, Any], needle: str, *, content_only: bool = False
+) -> int:
+    """搜索结果排序权重：原文 > 译名 > 备注/多义/关联/语境。
+
+    只影响有关键字时的排序；没有关键字仍按用户选定的字面/提取顺序。
+    """
+    if not needle:
+        return 0
+
+    def field_score(value: Any, exact: int, prefix: int, contains: int) -> int:
+        text = str(value or "").casefold()
+        if not text:
+            return 0
+        if text == needle:
+            return exact
+        if text.startswith(needle):
+            return prefix
+        if needle in text:
+            return contains
+        return 0
+
+    score = 0
+    if not content_only:
+        score = max(
+            score,
+            field_score(row.get("src"), 100, 95, 90),
+            field_score(row.get("canonical"), 100, 95, 90),
+        )
+    score = max(
+        score,
+        field_score(row.get("target"), 80, 75, 70),
+        field_score(row.get("translation_note"), 45, 42, 40),
+        field_score(row.get("ambiguous_reason"), 35, 32, 30),
+    )
+    if not content_only:
+        for name in row.get("related") or []:
+            score = max(score, field_score(name, 25, 22, 20))
+    for context in row.get("contexts") or []:
+        score = max(score, field_score(context, 15, 12, 10))
+    return score
 
 
 def _match_diff(row: dict[str, Any], diff: str) -> bool:
@@ -2261,6 +2326,7 @@ def list_review_items(
     ambiguous: bool = False,
     conflict_only: bool = False,
     has_note: bool = False,
+    content_only: bool = False,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
     """提炼审定统一视图：历史词库（release）+ 新提炼（staging）。
@@ -2352,7 +2418,7 @@ def list_review_items(
         and (not ambiguous or is_ambiguous(row))
         and (not has_note or bool(clean_text(row.get("translation_note"))))
         and (not conflict_only or bool(row.get("_conflict")))
-        and (not needle or _row_matches(row, needle))
+        and (not needle or _row_matches(row, needle, content_only=content_only))
     ]
 
     staging_status = Counter(str(row.get("status") or "") for row in staging_items)
@@ -2363,6 +2429,12 @@ def list_review_items(
         filtered.sort(key=lambda row: _sort_key_literal(str(row.get("src") or "")), reverse=desc)
     else:
         filtered.sort(key=lambda row: int(row.get("seq") or 0), reverse=desc)
+    if needle:
+        # 搜索相关性优先，同一权重内保持用户选择的字面/提取顺序。
+        filtered.sort(
+            key=lambda row: _search_score(row, needle, content_only=content_only),
+            reverse=True,
+        )
 
     page = max(1, int(page or 1))
     page_size = min(500, max(1, int(page_size or 100)))
