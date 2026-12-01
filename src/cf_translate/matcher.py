@@ -30,11 +30,6 @@ from .schema import is_ambiguous
 
 
 _KATAKANA_RE = re.compile(r"^[\u30a0-\u30ff\u3099\u309a]+$")
-# 只折叠分隔类符号；长音符「ー」是语义字符，不能当作可省略符号。
-_VARIANT_DROP = {
-    "・", "･", "−", "—",
-    "•", "·", "‧", "∙", "⋅",
-}
 _CATEGORY_LABELS = {"character": "角色", "term": "术语"}
 
 
@@ -74,20 +69,17 @@ def _nfkc_stream(text: str) -> tuple[str, list[tuple[int, int]]]:
 
 
 def _normalize_variant(text: str) -> str:
-    """归一化词条键：NFKC 折叠半角片假名，再去掉 ・ 等分隔符号。
+    """只做 NFKC 全半角折叠，不删除任何原文符号。
 
     NFKC 会把半角片假名（``ﾎﾟｲｽﾞﾝ``）折成全角（``ポイズン``），
-    否则词库里写全角、原文写半角时永远匹配不上。
-
-    长音符 ``ー`` 不折叠：``ルール`` 与 ``ルル``、``ケーター`` 与 ``ケータ``
-    是不同的词，删掉长音会把「规则」和角色「露露」合成同一个键。
+    否则词库里写全角、原文写半角时匹配不上。``・`` / ``ー`` / ``−``
+    等符号保留原样：它们是原文的一部分，删掉会改变词条身份。
     """
-    folded = unicodedata.normalize("NFKC", text or "")
-    return "".join(ch for ch in folded if ch not in _VARIANT_DROP)
+    return unicodedata.normalize("NFKC", text or "")
 
 
 def normalize_term_key(text: str) -> str:
-    """公开的归一化键：与匹配索引使用同一套分隔符折叠，保留长音。"""
+    """公开的归一化键：只折叠全角/半角，保留原文术语的所有符号。"""
     return _normalize_variant(text)
 
 
@@ -161,12 +153,11 @@ class Matcher:
         if not key:
             return
         entry.norm_src = key
-        # 保留 ・ー 的 NFKC 形态：扫描流里长音符仍在，定位结束位置要用它。
+        # 仅 NFKC 的原文形态：用于定位结束位置与完整形态比较。
         entry.norm_full = unicodedata.normalize("NFKC", entry.src)
         entry.key_len = len(key)
-        # 只对“去掉分隔符后仍然足够长”的词条开放宽松匹配；
         # 短词条只接受与原文完全一致的整词命中，避免腰斩误伤。
-        entry.loose_ok = len(key) >= 3 or not any(ch in _VARIANT_DROP for ch in entry.src)
+        entry.loose_ok = len(key) >= 3
         node = self._root
         for char in key:
             node = node.children.setdefault(char, _Node())
@@ -281,22 +272,12 @@ class Matcher:
 
     @staticmethod
     def _entry_end(text: str, start: int, pattern: str) -> int | None:
-        """按词条原文计算含 ``・`` / ``ー`` 的实际结束位置。"""
+        """按 NFKC 后的词条原文逐字符定位结束位置。"""
         source_pos = start
-        pattern_pos = 0
-        while pattern_pos < len(pattern):
-            pattern_char = pattern[pattern_pos]
-            if pattern_char in _VARIANT_DROP:
-                if source_pos < len(text) and text[source_pos] in _VARIANT_DROP:
-                    source_pos += 1
-                pattern_pos += 1
-                continue
-            while source_pos < len(text) and text[source_pos] in _VARIANT_DROP:
-                source_pos += 1
+        for pattern_char in pattern:
             if source_pos >= len(text) or text[source_pos] != pattern_char:
                 return None
             source_pos += 1
-            pattern_pos += 1
         return source_pos
 
     def _scan(self, text: str) -> list[dict[str, Any]]:
@@ -309,14 +290,6 @@ class Matcher:
             return []
         morphs = self._tokenize(norm)
         boundaries = self._boundaries(morphs, len(norm))
-        stream: list[tuple[str, int]] = []
-        for index, char in enumerate(norm):
-            if char in _VARIANT_DROP:
-                continue
-            stream.append((char, index))
-        stream_index_of_normalized: dict[int, int] = {
-            original: stream_pos for stream_pos, (_, original) in enumerate(stream)
-        }
 
         def to_source(norm_start: int, norm_end: int) -> tuple[int, int]:
             """归一化区间 → 原文区间（取首字符起点到末字符终点）。"""
@@ -326,14 +299,11 @@ class Matcher:
 
         raw_matches: list[dict[str, Any]] = []
         for start in range(len(norm)):
-            stream_pos = stream_index_of_normalized.get(start)
-            if stream_pos is None:
-                continue
             node = self._root
-            pos = stream_pos
+            pos = start
             consumed = 0
-            while pos < len(stream) and consumed < self._max_key_len:
-                char, _norm_index = stream[pos]
+            while pos < len(norm) and consumed < self._max_key_len:
+                char = norm[pos]
                 node = node.children.get(char)
                 if node is None:
                     break

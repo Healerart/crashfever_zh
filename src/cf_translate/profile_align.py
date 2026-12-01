@@ -25,15 +25,9 @@ from typing import Any, Iterable
 # 关系条目里的方括号实体：[角色名]
 _BRACKET_RE = re.compile(r"\[([^\[\]]+)\]")
 
-# 与 matcher 保持一致：这些符号在归一化时可省略，全角/半角差异不影响词条身份。
-# `・` 全角中点、`･` 半角中点、`ー` 长音符、各种减号/破折号。
-_VARIANT_DROP = {"・", "ー", "･", "−", "—"}
-
-
 def _fold(text: str) -> str:
-    """NFKC 折叠全半角，再去掉可省略符号，用于「是否同一词条」的判断。"""
-    folded = unicodedata.normalize("NFKC", str(text or ""))
-    return "".join(ch for ch in folded if ch not in _VARIANT_DROP)
+    """只做 NFKC 全半角折叠；原文符号（・ー 等）保留，用于词条身份判断。"""
+    return unicodedata.normalize("NFKC", str(text or ""))
 
 
 def _is_combining_mark(char: str) -> bool:
@@ -58,8 +52,6 @@ def _fold_with_spans(text: str) -> tuple[str, list[tuple[int, int]]]:
         while end < length and _is_combining_mark(source[end]):
             end += 1
         for char in unicodedata.normalize("NFKC", source[index:end]):
-            if char in _VARIANT_DROP:
-                continue
             chars.append(char)
             spans.append((index, end))
         index = end
