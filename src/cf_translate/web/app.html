@@ -3048,7 +3048,9 @@ const GIT_STATUS_LABEL = {
 };
 
 // 协作主仓库：远端不是它时必须显式警告，避免推到个人仓库还以为同步成功。
-const COLLAB_REMOTE_KEY = 'github.com/healerart/crashfever_zh';
+// 仓库已于 2026-12 从个人账号 Healerart 转移到组织 crashfever-tools，旧地址会被 GitHub 重定向。
+const COLLAB_REMOTE_KEY = 'github.com/crashfever-tools/crashfever_zh';
+const COLLAB_REMOTE_URL = 'https://' + COLLAB_REMOTE_KEY;
 
 function remoteWebUrl(url) {
   let text = String(url || '').trim();
@@ -3133,7 +3135,7 @@ function renderGit() {
       ? '未配置 origin，无法拉取或上传。先执行 git remote add origin <仓库地址>。'
       : (isCollabRemote
         ? '「提交并上传」只会推送到这个仓库；多人协作请推分支并发起 PR，不要直接推 main。'
-        : '⚠ 当前 origin 不是协作主仓库（github.com/Healerart/crashfever_zh）。上传只会进入上面这个仓库，不会进入主仓库；多人协作请先改 origin，或从主仓库 fork 后开 PR。');
+        : '⚠ 当前 origin 不是协作主仓库（' + COLLAB_REMOTE_URL + '）。上传只会进入上面这个仓库，不会进入主仓库；多人协作请先改 origin，或从主仓库 fork 后开 PR。');
     meta.innerHTML =
       '<div class="git-meta-row"><span>分支</span><b>' + esc(g.branch || '—') + '</b>' +
         '<span>上游</span><b class="mono">' + esc(g.upstream || '未设置 upstream') + '</b>' +
