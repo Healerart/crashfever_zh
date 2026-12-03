@@ -1,11 +1,11 @@
 {
   "version": "1.5.0",
-  "updated_at": "2026-12-02T05:24:17+08:00",
-  "character_count": 3032,
-  "term_count": 1935,
-  "notes": "按提炼规则拆解长条目：删除 61 条可由原子词拼出译名的机制/专名条目（20 机制 + 41 专名）",
+  "updated_at": "2026-12-04T01:13:00+08:00",
+  "character_count": 3025,
+  "term_count": 1943,
+  "notes": "并入：新增角色 0、术语 0；跳过 9 条",
   "last_operation": "术语删除：SCPﾄﾞﾛｯﾌﾟ",
-  "mechanism_count": 835,
-  "proper_noun_count": 1100,
-  "related_count": 528
+  "mechanism_count": 842,
+  "proper_noun_count": 1101,
+  "related_count": 527
 }

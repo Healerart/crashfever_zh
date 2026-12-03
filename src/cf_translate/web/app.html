@@ -3537,14 +3537,22 @@ function renderTermCard(seed) {
   const isEdited = !isNew && seed._edit_action === 'update' && !!before;
   const catFrom = seed._edit_category_from || '';
   const changedFields = {};
+  const norm = (v) => (Array.isArray(v) ? JSON.stringify(v) : (v == null ? '' : String(v)));
   if (isEdited) {
     for (const field of ['target', 'translation_note', 'ambiguous_reason', 'status', 'related']) {
       if (!(field in before)) continue;
       const oldV = before[field];
       const newV = w[field];
-      const norm = (v) => (Array.isArray(v) ? JSON.stringify(v) : (v == null ? '' : String(v)));
       if (norm(oldV) !== norm(newV)) changedFields[field] = { old: oldV, new: newV };
     }
+    // 语境单独记：只改了语境时，卡片也要能看出「这条改过」，并给出条数对比。
+    if ('contexts' in before) {
+      const oldCtx = Array.isArray(before.contexts) ? before.contexts : [];
+      const newCtx = Array.isArray(w.contexts) ? w.contexts : [];
+      if (norm(oldCtx) !== norm(newCtx)) changedFields.contexts = { old: oldCtx, new: newCtx };
+    }
+    // 改过原文：在原文栏上显示「原词 旧 → 新」。
+    if ('src' in before) changedFields.src = { old: before.src, new: w.src };
   }
   const hasChanges = Object.keys(changedFields).length > 0 || !!catFrom;
   const chip = (label, oldV) =>
@@ -3576,11 +3584,22 @@ function renderTermCard(seed) {
   } else if (isNew) {
     head += '<span class="chg-chip new" title="词库中没有这条，写入后新增">＋ 词库无此条</span>';
   } else if (hasChanges) {
-    head += '<span class="chg-chip on">✎ 已改动</span>';
+    // 直接点名改了哪些字段：只显示「已改动」时，用户还得自己翻卡片找差异。
+    const labels = {
+      target: '译名', translation_note: '备注', ambiguous_reason: '多义',
+      status: '状态', related: '关联', contexts: '语境', src: '原文'
+    };
+    const parts = Object.keys(changedFields).map((k) => labels[k]).filter(Boolean);
+    head += '<span class="chg-chip on" title="相对词库基线改动的字段">✎ 已改动' +
+      (parts.length ? '：' + esc(parts.join('·')) : '') + '</span>';
   }
   head += '</div><span class="card-key" title="' + esc(seed.row_id || seed.id || '') + '">' + esc(shortKey(seed)) + '</span></div>';
 
   let srcBox = '<div class="src-box">';
+  if (changedFields.src) {
+    srcBox += '<em class="chg-old" title="改动前的日文原文">原词 ' +
+      esc(String(changedFields.src.old || '—')) + '</em>';
+  }
   if (u.editSrc) {
     srcBox += '<input class="inp src-input" data-field="src" value="' + esc(w.src) + '" aria-label="编辑日文原词">' +
       '<button class="src-edit" type="button" data-act="edit-src">✓ 完成</button>';
@@ -3622,11 +3641,15 @@ function renderTermCard(seed) {
       '</div></div>';
   }
   // 语境区常驻：没有语境时也留一个入口，方便单独为这一条补抓。
+  const ctxChg = changedFields.contexts;
   let ctxZone = '<div class="ctx-drawer"><div class="ctx-head">' +
     (contexts.length
       ? '<button class="ctx-toggle" type="button" data-act="toggle-ctx">' +
         (u.ctxOpen ? '▼' : '▶') + ' 查看真实语境 (' + contexts.length + ')</button>'
       : '<span class="ctx-empty">📖 暂无语境</span>') +
+    (ctxChg
+      ? '<em class="chg-old">原 ' + ctxChg.old.length + ' 条</em>'
+      : '') +
     '<button class="ctx-refresh" type="button" data-act="ctx-refresh" ' +
     'title="只重抓这一条：按原文精确形态扫描 input/ 下的原稿，替换本条语境">🔄 刷新语境</button>' +
     '</div>';

@@ -177,11 +177,10 @@ def _release_manifest(
 
 
 def _strip_context_sources(item: dict[str, Any]) -> dict[str, Any]:
-    """正式词库只保留翻译字段：审核期的 context_sources 不落盘。"""
+    """正式词库只保留翻译字段：审核期标记不落盘。"""
     clean = dict(item)
-    clean.pop("context_sources", None)
-    clean.pop("alias_count", None)
-    clean.pop("related_count", None)
+    for key in ("context_sources", "alias_count", "related_count", "_src_from", "_deleted"):
+        clean.pop(key, None)
     return clean
 
 
@@ -966,6 +965,14 @@ def _save_history_item(
             normalized = normalize_character({"canonical": src, **fields})
         else:
             normalized = normalize_term({"src": src, "domain": category, **fields})
+        # 改过原文时记下最初的写法：镜像里只剩新原文，审定页要靠它显示
+        # 「原词 旧 → 新」。重复改名保留最早的那次，不跟着一路改写。
+        if old_src and old_src != src:
+            normalized["_src_from"] = clean_text(
+                (row or {}).get("_src_from")
+            ) or old_src
+        elif row and row.get("_src_from"):
+            normalized["_src_from"] = clean_text(row["_src_from"])
         if bucket is not None and row is not None and old_category == category:
             bucket[bucket.index(row)] = normalized
         else:
@@ -1627,12 +1634,23 @@ def _sync_draft_with_release(
             for item in other_rows
             if clean_text(item.get(other_key))
         }
+        # 本地改过原文的行：外部词库里仍是旧原文，按旧键回填会把改名结果
+        # 复活成第二条（「暴走」与「暴走Z」并存）。这里先把旧原文登记出来，
+        # 让下面的补行逻辑认得「它只是改了名，不是没了」。
+        renamed_from = {
+            clean_text(item.get("_src_from")): item
+            for item in rows
+            if clean_text(item.get("_src_from"))
+        }
         base_map = base.get(kind) or {}
         for key, rel_row in rel_rows.items():
             row = index.get(key)
             if row is None:
                 if other_index.get(key) is not None:
                     # 本地已把它改到另一个分类，不要按外部旧分类复活。
+                    continue
+                if key in renamed_from:
+                    # 本地把它改名了：不是缺失，是换了键，别补回旧原文。
                     continue
                 rows.append(dict(rel_row))
                 changed = True
@@ -2338,6 +2356,11 @@ def _mark_history_row(
         return
     key = clean_text(item.get("canonical") or item.get("src"))
     hit = baseline.get(key)
+    # 改过原文的条目：镜像里只剩新写法，基线要用改名前的原文去找，
+    # 否则会被当成「词库没有这条」而显示成新增，改名的对比就丢了。
+    src_from = clean_text(item.get("_src_from"))
+    if hit is None and src_from and src_from != key:
+        hit = baseline.get(src_from)
     if hit is None:
         # 改分类或从词库外新增的历史行。
         row["_edit_action"] = "update"
@@ -2346,26 +2369,39 @@ def _mark_history_row(
             row["_conflict"] = True
         return
     base_category, base = hit
-    changed = False
+    # 用同一套归一化字段生成基线行，避免「词库存 translation_note、镜像存
+    # note」这类别名差异被误判成改动。
+    base_row = (
+        _character_row(base) if base_category == "角色" else _term_row(base)
+    )
+    # 逐字段记录改动前的值：前端靠 ``_edit_before`` 渲染「原 … → …」对比。
+    # 只记录确实变化的字段，前端据此判断该给哪张卡挂「已改动」标记。
+    before: dict[str, Any] = {}
     if base_category != clean_text(row.get("category")):
         row["_edit_category_from"] = base_category
-        changed = True
+        before["category"] = base_category
+    # 原文改名单独记：前端在原文栏上显示「原词 旧 → 新」。
+    if src_from and src_from != key:
+        before["src"] = src_from
     for field in ("target", "translation_note", "status", "ambiguous", "ambiguous_reason"):
-        if clean_text(str(row.get(field) or "")) != clean_text(
-            str(base.get(field) or "")
-        ):
-            changed = True
-            break
+        current = clean_text(str(row.get(field) or ""))
+        original = clean_text(str(base_row.get(field) or ""))
+        if current != original:
+            before[field] = original
     if row.get("category") == "角色" and list(row.get("related") or []) != list(
-        base.get("related") or []
+        base_row.get("related") or []
     ):
-        changed = True
-    if normalize_contexts(row.get("contexts")) != normalize_contexts(
-        base.get("contexts")
-    ):
-        changed = True
-    if changed:
+        before["related"] = list(base_row.get("related") or [])
+    current_contexts = normalize_contexts(row.get("contexts"))
+    base_contexts = normalize_contexts(base_row.get("contexts"))
+    if current_contexts != base_contexts:
+        before["contexts"] = base_contexts
+    if before:
         row["_edit_action"] = "update"
+        row["_edit_before"] = before
+        changed = True
+    else:
+        changed = False
     # 三方合并留下的 _conflict 只是标记位：发布之后两边值可能已经一致。
     # 值一致就不该再提示冲突，否则用户会看到「数据已统一但仍报冲突」。
     if item.get("_conflict") and changed:
@@ -4406,7 +4442,12 @@ def _row_changed(base: dict[str, Any], row: dict[str, Any]) -> bool:
 def _diff_draft_vs_release(
     release: dict[str, Any], draft: dict[str, Any]
 ) -> dict[str, list[dict[str, Any]]]:
-    """发布层镜像相对发布词库的差异，结构同 ``_apply_pending_edits``。"""
+    """发布层镜像相对发布词库的差异，结构同 ``_apply_pending_edits``。
+
+    改过原文的行（带 ``_src_from``）在新旧两边键不同，按「改名」记成一条
+    ``updated``，不再拆成「新增 + 删除」——否则「待写入」会把改个名说成
+    动了两条，和审定页「变更 1」的口径也对不上。
+    """
     diff: dict[str, list[dict[str, Any]]] = {
         "added": [],
         "updated": [],
@@ -4429,15 +4470,32 @@ def _diff_draft_vs_release(
             for item in draft_items
             if clean_text(item.get(key_field))
         }
+        # 本地改过原文的行：新键在 draft、旧键在 base，两者要配成一条「改名」。
+        # 已删除的行不进这个映射：改名后又删掉，旧原文必须照样算删除。
+        renamed = {
+            clean_text(row.get("_src_from")): key
+            for key, row in draft_map.items()
+            if clean_text(row.get("_src_from"))
+            and not row.get("_deleted")
+            and clean_text(row.get("_src_from")) in base
+            and clean_text(row.get("_src_from")) not in draft_map
+        }
         for key, row in draft_map.items():
             if row.get("_deleted"):
                 continue
             old = base.get(key)
+            renamed_key = True
+            if old is None:
+                # 改名的新键 → 用旧原文的基线比差异。
+                old = base.get(clean_text(row.get("_src_from")))
+            else:
+                renamed_key = False
             if old is None:
                 diff["added"].append(
                     {"category": category_of(row), "src": key, "new": row}
                 )
-            elif _row_changed(old, row):
+            elif renamed_key or _row_changed(old, row):
+                # 只改了原文（其余字段没动）也算一条改动，不能被当成无事发生。
                 diff["updated"].append(
                     {
                         "category": category_of(row),
@@ -4448,6 +4506,9 @@ def _diff_draft_vs_release(
                 )
         for key, old in base.items():
             row = draft_map.get(key)
+            if key in renamed and row is None:
+                # 旧原文已改名为新键（且新行仍在），不算删除。
+                continue
             if row is None or row.get("_deleted"):
                 diff["deleted"].append(
                     {"category": category_of(old), "src": key, "old": old}
