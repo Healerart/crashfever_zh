@@ -16,13 +16,14 @@ echo ============================================================
 echo.
 
 set "VENV=%~dp0.venv"
-set "CFUI=%VENV%\Scripts\cf-ui.exe"
+set "PY=%VENV%\Scripts\python.exe"
+set "GUARD=%~dp0scripts\serve_ui.ps1"
 set "HOST=127.0.0.1"
 set "PORT=8765"
 
-if exist "%CFUI%" goto run_server
+if exist "%PY%" goto pick_shell
 
-echo [INFO] 未找到 .venv\Scripts\cf-ui.exe，先执行 uv sync 安装依赖...
+echo [INFO] 未找到 .venv\Scripts\python.exe，先执行 uv sync 安装依赖...
 where uv >nul 2>nul
 if errorlevel 1 (
     echo [ERROR] 未找到 uv 命令，请先安装 uv，或在 .venv 里执行 pip install -e ".[dev]"
@@ -38,26 +39,43 @@ if errorlevel 1 (
     exit /b 1
 )
 
-:run_server
+if not exist "%PY%" (
+    echo [ERROR] uv sync 之后仍然没有 .venv\Scripts\python.exe，请检查虚拟环境。
+    pause
+    exit /b 1
+)
+
+:pick_shell
+rem 优先用 PowerShell 7；没有就退回系统自带的 Windows PowerShell。
+set "PS=pwsh.exe"
+where pwsh.exe >nul 2>nul
+if errorlevel 1 set "PS=powershell.exe"
+
+if not exist "%GUARD%" (
+    echo [ERROR] 缺少守护脚本：%GUARD%
+    pause
+    exit /b 1
+)
+
 echo [INFO] 启动服务：绑定 %HOST%，端口 %PORT%。
-echo [INFO] 启动后请在浏览器打开 http://%HOST%:%PORT%/ ；关闭本窗口或按 Ctrl+C 停止服务。
+echo [INFO] 关闭本窗口或按 Ctrl+C，服务进程会被一并结束，不会残留。
 echo.
 
-if exist "%CFUI%" goto run_exe
-
-echo [INFO] 仍未见 cf-ui.exe，改用模块方式启动...
-"%VENV%\Scripts\python.exe" -m cf_translate.ui_server --host %HOST% --port %PORT%
-set "RC=%ERRORLEVEL%"
-goto done
-
-:run_exe
-"%CFUI%" --host %HOST% --port %PORT%
+rem 注意：-WorkDir 必须写成 "%~dp0."（末尾加点），不能写 "%~dp0"。
+rem %~dp0 展开后以反斜杠结尾，拼进引号就变成 "F:\path\"——结尾的 \" 会被
+rem Windows 命令行解析器当成转义引号，导致后续 -BindHost/-Port 参数被整个
+rem 吞进 WorkDir 字符串里，守护脚本于是静默使用默认端口。
+"%PS%" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%GUARD%" -Python "%PY%" -WorkDir "%~dp0." -BindHost %HOST% -Port %PORT%
 set "RC=%ERRORLEVEL%"
 
-:done
 echo.
-if not "%RC%"=="0" echo [ERROR] 服务异常退出（退出码 %RC%），请结合上面的报错信息排查。
-echo 服务已退出。
+if not "%RC%"=="0" (
+    echo [ERROR] 服务未能正常运行（退出码 %RC%），请结合上面的提示排查。
+    echo.
+    pause
+    exit /b %RC%
+)
+
+echo 服务已正常退出。
 echo.
-pause
-exit /b %RC%
+exit /b 0
