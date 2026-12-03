@@ -80,14 +80,20 @@ git commit -m "说明"
 git push -u origin feat/xxx
 ```
 
-然后在 GitHub 开 PR → 审查 → 合并 → 删除分支。
+然后在 GitHub 开 PR → 审查 → 合并 → 删除分支（仓库已开 `delete_branch_on_merge`，合并后远端分支自动删除）。
+
+**分支要短命**：一个改动一个分支，当天开、当天合，不要在个人分支上攒几天改动再合并。
 
 约定：
 
+- 分支命名 `<人员>/<主题>`，例如 `healerart/serve-ui-guard`、`lin/qa-digits`，主题沿用 `feat/`、`fix/`、`data/` 的语义。
 - 合作者权限：日常贡献者给 **Write**；需要管分支保护、合并设置、仓库描述的人给 **Maintain**；**Admin** 仅限仓库所有者。`main` 已开启 Ruleset（`protect-main`）。
-- 共享词库 `data/release/` 由一个人最终合并；`data/staging/`、`edits.json` 只在本地，不共享。
+- **合并权限**：Ruleset 要求 1 个有写权限者批准，但给 `Repository admin` 配了 `pull_request` 模式的 bypass —— **Admin 可自行合并自己的 PR，不必等第二人批准；但仍必须走 PR，不能直接 push `main`**。Maintain / Write 提交的 PR 仍需 1 次批准。
+- 合并统一用 **squash**，`main` 保持线性历史。
+- 共享词库 `data/release/` 由一个人最终合并；`data/staging/`、`edits.json` 只在本地，不共享。`terms.json` / `characters.json` 是整份重新生成的，两人同一天都要动词库时先排个先后，别各改一份等着合并。
 - 冲突在自己的分支 `git rebase origin/main` 解决；`--force-with-lease` 只能用于自己的分支，绝不对 `main` 使用。
 - 管理台的「提交并上传」只做 commit + push，不会自动创建 PR。
+- 备份分支（如历史重写前留下的 `backup/...`）例外：验证稳定后再删，不要当长期分支用。
 
 ---
 
