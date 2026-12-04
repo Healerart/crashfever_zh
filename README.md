@@ -63,57 +63,6 @@ uv sync --extra dev
 
 ---
 
-## 多人维护
-
-`main` 是正式版，只接受 PR，不直接 push。
-
-```bash
-# 每次改动
-git switch main
-git pull --ff-only
-git switch -c feat/xxx        # 或 fix/xxx、data/xxx
-
-# 修改后
-uv run pytest -q tests/test_xxx.py   # 按需运行相关用例
-git add <具体文件>
-git commit -m "说明"
-git push -u origin feat/xxx
-```
-
-然后在 GitHub 开 PR → 审查 → 合并 → 删除分支（仓库已开 `delete_branch_on_merge`，合并后远端分支自动删除）。
-
-**分支要短命**：一个改动一个分支，当天开、当天合，不要在个人分支上攒几天改动再合并。
-
-约定：
-
-- 分支命名 `<人员>/<主题>`，例如 `healerart/serve-ui-guard`、`lin/qa-digits`，主题沿用 `feat/`、`fix/`、`data/` 的语义。
-- 合作者权限：日常贡献者给 **Write**；需要管分支保护、合并设置、仓库描述的人给 **Maintain**；**Admin** 仅限仓库所有者。`main` 已开启 Ruleset（`protect-main`）。
-- **合并权限**：Ruleset 要求 1 个有写权限者批准，但给 `Repository admin` 配了 `pull_request` 模式的 bypass —— **Admin 可自行合并自己的 PR，不必等第二人批准；但仍必须走 PR，不能直接 push `main`**。Maintain / Write 提交的 PR 仍需 1 次批准。
-- 合并统一用 **squash**，`main` 保持线性历史。
-- 共享词库 `data/release/` 由一个人最终合并；`data/staging/`、`edits.json` 只在本地，不共享。`terms.json` / `characters.json` 是整份重新生成的，两人同一天都要动词库时先排个先后，别各改一份等着合并。
-- 冲突在自己的分支 `git rebase origin/main` 解决；`--force-with-lease` 只能用于自己的分支，绝不对 `main` 使用。
-- 管理台的「提交并上传」只做 commit + push，不会自动创建 PR。
-- 备份分支（如历史重写前留下的 `backup/...`）例外：验证稳定后再删，不要当长期分支用。
-
-### 外部贡献（未加入协作者）
-
-没被加为协作者的人**不能往本仓库推送任何分支**，但可以走 fork 提 PR，这条路当前对公众开放（仓库 public、`allow_forking` 开启、PR 创建策略为 `all`）：
-
-1. fork `crashfever-tools/crashfever_zh` 到自己名下；
-2. 在自己的 fork 里建分支、修改、`push`；
-3. 向上游开 PR：`base` 选 `crashfever-tools/crashfever_zh:main`，`head` 选自己 fork 里的分支；
-4. 维护者审阅、批准后合并。
-
-要点：
-
-- 外部 PR 的 `head` 会显示成 `<用户名>:<分支名>`，便于分辨来源。
-- 外部人没有写权限，点不了 Approve，**最终合并权在维护者手上**，外部 PR 无法自行进入 `main`。
-- 外部 PR 默认勾选「Allow edits by maintainers」，维护者可以直接修正其分支，不必退回让人重提。
-- 要收紧这条通道：Settings 关闭 fork，或把 PR 创建策略限制为 `collaborators_only`。
-- 本仓库未配置 CI；日后若启用 Actions，注意 fork 来的 PR 默认拿不到仓库 secrets。
-
----
-
 ## 目录
 
 | 目录 / 文件             | 说明                     |
@@ -132,3 +81,4 @@ git push -u origin feat/xxx
 
 - 工具输入输出与状态机：[`docs/MCP使用说明.html`](docs/MCP使用说明.html)
 - 架构与数据流：[`docs/架构与使用规范.html`](docs/架构与使用规范.html)
+- 维护与协作约定：[`CONTRIBUTING.md`](CONTRIBUTING.md)
