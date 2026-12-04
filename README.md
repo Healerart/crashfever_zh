@@ -95,6 +95,23 @@ git push -u origin feat/xxx
 - 管理台的「提交并上传」只做 commit + push，不会自动创建 PR。
 - 备份分支（如历史重写前留下的 `backup/...`）例外：验证稳定后再删，不要当长期分支用。
 
+### 外部贡献（未加入协作者）
+
+没被加为协作者的人**不能往本仓库推送任何分支**，但可以走 fork 提 PR，这条路当前对公众开放（仓库 public、`allow_forking` 开启、PR 创建策略为 `all`）：
+
+1. fork `crashfever-tools/crashfever_zh` 到自己名下；
+2. 在自己的 fork 里建分支、修改、`push`；
+3. 向上游开 PR：`base` 选 `crashfever-tools/crashfever_zh:main`，`head` 选自己 fork 里的分支；
+4. 维护者审阅、批准后合并。
+
+要点：
+
+- 外部 PR 的 `head` 会显示成 `<用户名>:<分支名>`，便于分辨来源。
+- 外部人没有写权限，点不了 Approve，**最终合并权在维护者手上**，外部 PR 无法自行进入 `main`。
+- 外部 PR 默认勾选「Allow edits by maintainers」，维护者可以直接修正其分支，不必退回让人重提。
+- 要收紧这条通道：Settings 关闭 fork，或把 PR 创建策略限制为 `collaborators_only`。
+- 本仓库未配置 CI；日后若启用 Actions，注意 fork 来的 PR 默认拿不到仓库 secrets。
+
 ---
 
 ## 目录
