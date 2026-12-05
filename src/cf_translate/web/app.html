@@ -3748,7 +3748,8 @@ async function loadReleaseTargets(data) {
   }
 }
 
-async function loadStaging() {
+async function loadStaging(opts) {
+  const force = !!(opts && opts.force);
   const f = S.stFilter;
   const qs = new URLSearchParams();
   if (f.status !== 'all') qs.set('status', f.status);
@@ -3770,18 +3771,25 @@ async function loadStaging() {
   if (f.desc) qs.set('desc', '1');
   qs.set('page', String(f.page || 1));
   qs.set('page_size', String(f.pageSize || 100));
-  if (S.stBusy) { S.stQueued = true; return; }
+  if (S.stBusy && !force) { S.stQueued = true; return; }
   S.stBusy = true;
+  // 请求序号：写回数据后可能有多份请求在飞，只让最后发出的那份落盘，
+  // 否则先发出的旧快照晚回来，会把刚写好的新语境盖回旧值。
+  const seq = (S.stSeq = (S.stSeq || 0) + 1);
   try {
     const data = await api('/api/review?' + qs.toString());
+    if (seq !== S.stSeq) return;
     S.staging = data;
     renderConflictBanner(data);
     await loadReleaseTargets(data);
+    if (seq !== S.stSeq) return;
     renderStaging();
   } finally {
-    S.stBusy = false;
-    // 请求在飞时用户又改了筛选：补跑一次，否则那次点击会被静默丢弃。
-    if (S.stQueued) { S.stQueued = false; loadStaging(); }
+    if (seq === S.stSeq) {
+      S.stBusy = false;
+      // 请求在飞时用户又改了筛选：补跑一次，否则那次点击会被静默丢弃。
+      if (S.stQueued) { S.stQueued = false; loadStaging(); }
+    }
   }
 }
 
@@ -4244,9 +4252,26 @@ async function performDelete(key) {
 }
 
 /* 保存/删除后只刷新当前所在页，避免两边数据源不一致。 */
-async function refreshCurrentTermView() {
-  if (S.tab === 'staging') { S.tabLoaded.staging = true; await loadStaging(); }
+async function refreshCurrentTermView(opts) {
+  const force = !!(opts && opts.force);
+  // 重绘会整块替换卡片 DOM，滚动位置与焦点要手动接回来，否则像被甩回顶部。
+  const scrollY = window.scrollY;
+  const active = document.activeElement;
+  let cardKey = '';
+  if (active && active.closest) {
+    const card = active.closest('[data-card]');
+    if (card) cardKey = card.dataset.card || '';
+  }
+  const field = active && active.dataset ? active.dataset.field || '' : '';
+  if (S.tab === 'staging') { S.tabLoaded.staging = true; await loadStaging({ force }); }
   else if (S.tab === 'release') await loadRelease();
+  window.scrollTo(0, scrollY);
+  if (cardKey && field) {
+    const next = document.querySelector(
+      '[data-card="' + cardKey + '"] [data-field="' + field + '"]'
+    );
+    if (next) next.focus({ preventScroll: true });
+  }
 }
 
 async function batchSetStatus(status) {
@@ -6210,12 +6235,22 @@ async function refreshCardContexts(key, seed, btn) {
         })
       : started;
     if (res && res.ok === false) throw new Error(res.error || '刷新语境失败');
-    const n = res.matched_terms || 0;
-    if (n) {
-      toast('已刷新「' + src + '」：' + (res.total_contexts || 0) + ' 条语境', 'ok');
-      await loadStaging();
-    } else {
+    const n = Number(res.matched_terms || 0);
+    const saved = Number(res.updated || 0);
+    const errs = Array.isArray(res.errors) ? res.errors : [];
+    if (!n) {
       toast('没找到「' + src + '」的原文语境：形态可能不一致，或它总被更长词条覆盖（如 A B 覆盖 A）', 'warn');
+    } else if (!saved) {
+      // 匹配到却没写回，两种可能：条目身份没对上（草稿按 id、历史行按 src），
+      // 或抓到的语境与现有记录完全一致（历史行无变化就不写）。
+      if (errs.length) {
+        toast('匹配到 ' + n + ' 条语境但没写回：' + errs[0], 'err');
+      } else {
+        toast('匹配到 ' + n + ' 条语境，与现有记录一致，无需改写', 'ok');
+      }
+    } else {
+      toast('已刷新「' + src + '」：写回 ' + saved + ' 条（共 ' + (res.total_contexts || 0) + ' 条语境）', 'ok');
+      await refreshCurrentTermView({ force: true });
     }
   } catch (err) {
     toast('刷新语境失败：' + (err && err.message ? err.message : err), 'err');

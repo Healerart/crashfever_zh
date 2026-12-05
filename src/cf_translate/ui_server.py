@@ -187,12 +187,16 @@ def _run_match_job(root: Path, rows: list[dict[str, Any]], refresh: bool) -> Non
 
         updated = 0
         applied: dict[str, Any] = {}
+        # 回写失败的原因要带回前端：旧逻辑只报 matched_terms，写回 0 条也照样
+        # 提示「已刷新」，页面停在旧语境，看起来像没刷新。
+        errors: list[str] = []
         if staging_updates or release_updates:
             with mcp_write_lock(root):
                 if staging_updates:
                     result = store.update_candidates(staging_updates, root=root)
                     # update_candidates 的计数键是 updated，不是 changed。
                     updated += int(result.get("updated") or 0)
+                    errors.extend(str(item) for item in (result.get("errors") or []))
                 if release_updates:
                     applied = store.apply_contexts(release_updates, root=root)
                     updated += int(applied.get("updated") or 0)
@@ -206,6 +210,7 @@ def _run_match_job(root: Path, rows: list[dict[str, Any]], refresh: bool) -> Non
             "skipped_full": matched.get("skipped_full", 0),
             "pending": applied.get("pending", 0),
             "updated": updated,
+            "errors": errors[:20],
             "refresh": refresh,
             "revision": current_revision(root),
         }
