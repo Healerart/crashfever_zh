@@ -509,6 +509,23 @@ def empty_translation_document(doc_name: str = "") -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+def _ambiguous_reason_errors(item: dict[str, Any], kind: str) -> list[str]:
+    """多义校验只看 ``ambiguous_reason`` 文本是否同时命中「条件1」「条件2」。
+
+    旧 ``ambiguous`` 布尔字段已废弃：布尔值与说明文本会脱节（标了 false
+    却写了完整多义说明），据此报错的校验会把正常条目误判。这里不读布尔
+    值，只用正则判定说明本身的格式。
+    """
+    reason = clean_text(item.get("ambiguous_reason") or item.get("disambiguation"))
+    if not reason or is_ambiguous(item):
+        return []
+    return [
+        f"{kind}的 ambiguous_reason 不符合多义格式：须同时含"
+        "「条件1（语境）⇒ 译名」与「条件2（语境）⇒ 译名」；"
+        "单一规范请改写到 translation_note"
+    ]
+
+
 def validate_character(item: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     canonical = clean_text(item.get("canonical"))
@@ -516,10 +533,7 @@ def validate_character(item: dict[str, Any]) -> list[str]:
         errors.append("canonical 不能为空")
     if not clean_text(item.get("target")):
         errors.append("target 不能为空")
-    if as_bool(item.get("ambiguous")) and not clean_text(item.get("ambiguous_reason")):
-        errors.append("多义角色必须提供 ambiguous_reason")
-    if not as_bool(item.get("ambiguous")) and clean_text(item.get("ambiguous_reason")):
-        errors.append("非多义角色不得保留 ambiguous_reason")
+    errors.extend(_ambiguous_reason_errors(item, "角色"))
     return errors
 
 
@@ -531,10 +545,7 @@ def validate_term(item: dict[str, Any]) -> list[str]:
         errors.append("target 不能为空")
     if clean_text(item.get("domain")) not in TERM_DOMAINS:
         errors.append("domain 必须为 机制 或 专名")
-    if as_bool(item.get("ambiguous")) and not clean_text(item.get("ambiguous_reason")):
-        errors.append("多义术语必须提供 ambiguous_reason")
-    if not as_bool(item.get("ambiguous")) and clean_text(item.get("ambiguous_reason")):
-        errors.append("非多义术语不得保留 ambiguous_reason")
+    errors.extend(_ambiguous_reason_errors(item, "术语"))
     return errors
 
 
@@ -550,8 +561,7 @@ def validate_candidate(item: dict[str, Any]) -> list[str]:
         errors.append("status 必须为 pending/approved/ignored")
     if clean_text(item.get("category")) != "角色" and item.get("related"):
         errors.append("非角色词不得挂关联角色")
-    if as_bool(item.get("ambiguous")) and not clean_text(item.get("ambiguous_reason")):
-        errors.append("多义词条必须提供 ambiguous_reason")
+    errors.extend(_ambiguous_reason_errors(item, "词条"))
     return errors
 
 
