@@ -138,9 +138,9 @@
   {
     "canonical": "D4",
     "target": "D4",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：无性别；第三人称：中性；灾害类机械龙，系统式台词，用「它」",
-    "status": "approved",
     "contexts": [
       "夥群の混竜機 D4",
       "D4はかつてALICEで猛威を振るった",
@@ -153,7 +153,7 @@
       "D4の群れが",
       "<font size=\"33\">破壊AI「D4」「アシュリー改」"
     ],
-    "source_doc": "01_角色图鉴/16560_夥群の混竜機 D4.json；01_角色图鉴/16559_D4.json"
+    "status": "approved"
   },
   {
     "canonical": "DEATH",
@@ -532,9 +532,9 @@
   {
     "canonical": "おず",
     "target": "欧兹",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：不明；第三人称：中性；第一人称：わたし；像素小怪，台词わたし但形象不明，建议中性",
-    "status": "approved",
     "contexts": [
       "きょせんをろうするごうりん おず",
       "おず",
@@ -546,14 +546,15 @@
       "おずおずと手を挙げた",
       "おずせんしゅです！",
       "おずせんしゅ　なんとか"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "お市",
     "target": "阿市",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：女；第三人称：她；阿市，用「她」；台词粗鲁反差，译作豪爽大姐口吻",
-    "status": "approved",
     "contexts": [
       "重押夢甚の恋情 お市",
       "<font color=\"red\">お市</font>…",
@@ -565,7 +566,8 @@
       "お市と柴田勝家は",
       "あっ…お市です…",
       "お市は放心したまま"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "お掃除",
@@ -1652,9 +1654,9 @@
   {
     "canonical": "アヌ",
     "target": "安努",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：男；第三人称：他；用「他」",
-    "status": "approved",
     "contexts": [
       "冥葬の黒狗神 アヌビス",
       "晴装の嬌礼神 アヌビス",
@@ -1666,7 +1668,8 @@
       "権継の壮総監神 アヌ",
       "…アヌが監督する",
       "騒忙の華担神 アヌビス"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "アヌビス",
@@ -2990,9 +2993,9 @@
   {
     "canonical": "イヨ",
     "target": "壹与",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：女；第三人称：她；无立绘，用「她」",
-    "status": "approved",
     "contexts": [
       "ケンカヨクナイヨー",
       "オカしハ渡さナイヨ？",
@@ -3004,7 +3007,8 @@
       "友望なる秀学徒 イヨ",
       "イヨにも責任があるもん…！",
       "イヨが解く！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "イリア",
@@ -3935,9 +3939,9 @@
   {
     "canonical": "エゾ",
     "target": "虾夷",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：男；第三人称：他；第一人称：俺；无立绘，俺为男性自称，判男",
-    "status": "approved",
     "contexts": [
       "猛狐 エゾ",
       "急尾の猛狐 エゾ",
@@ -3949,7 +3953,8 @@
       "生き残っていたのはエゾだけだった。",
       "それ以来、エゾは仲間を得ることに",
       "そう考えたエゾは今日も、孤独の中で"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "エットウ",
@@ -4657,9 +4662,9 @@
   {
     "canonical": "オズ",
     "target": "欧兹",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：男；第三人称：他；绘本内AI角色，有独立人格，非组织；一人称无台词可证。",
-    "status": "approved",
     "contexts": [
       "オズ",
       "大いなる虚像 オズ",
@@ -4671,14 +4676,15 @@
       "空管を奔る独創 オズ",
       "オズ！",
       "オズイチバン！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "オセ",
     "target": "欧榭",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：女；第三人称：她；第一人称：我／我们。",
-    "status": "approved",
     "contexts": [
       "オセ",
       "識徒 オセ",
@@ -4690,7 +4696,8 @@
       "神解の預欺皇 オセ",
       "聖宴の主彩 サンタクロース・オセ",
       "大役をオオセつかった！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "オニマルクニツナ",
@@ -7571,9 +7578,9 @@
   {
     "canonical": "ケイ",
     "target": "凯",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：不明；第三人称：中性；中性口吻，性别线索不足，用「其」",
-    "status": "approved",
     "contexts": [
       "エニグマ・エラディケイト",
       "ケアフル・ナリフィケイション",
@@ -7585,7 +7592,8 @@
       "ヴァケイション！",
       "還元主義的コンプリケイション",
       "ウィンター・セオレム・スケイト"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ケイシ",
@@ -8035,9 +8043,9 @@
   {
     "canonical": "コマ",
     "target": "阿驹",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：女；第三人称：她；第一人称：うち；うち为女性方言自称，用「她」；怯懦口吻",
-    "status": "approved",
     "contexts": [
       "キングス・コマンド",
       "インヤンコマンド<穢祓い>",
@@ -8049,7 +8057,8 @@
       "インヤンコマンド<幻算式神>",
       "インヤンコマンド<狐狗裏令>",
       "排除拒絶コマンドヘッド"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "コラプサー",
@@ -8925,9 +8934,9 @@
   {
     "canonical": "シア",
     "target": "希雅",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "《平凡职业造就世界最强》联动角色。性别：女；第三人称：她；第一人称：私；用「她」；大小姐口吻",
-    "status": "approved",
     "contexts": [
       "アナスタシア",
       "激流拳技を極めし者 アナスタシア",
@@ -8939,7 +8948,8 @@
       "ガウシアン・ブレーン",
       "超幾何級ガウシアン・ブレーン",
       "ガウシアン・トリックスター"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "シィクレット",
@@ -9020,9 +9030,9 @@
   {
     "canonical": "シズ",
     "target": "静",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "《关于我转生变成史莱姆这档事》联动角色。性别：女；第三人称：她；第一人称：私；用「她」；沉静口吻",
-    "status": "approved",
     "contexts": [
       "暴走・アクシズ教御神体",
       "爆炎の支配者 シズ",
@@ -9034,7 +9044,8 @@
       "ニューフェイシズ",
       "大仕事グラントウィッシズ",
       "想築リレイド・ウィッシズ"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "シトリー",
@@ -10888,9 +10899,9 @@
   {
     "canonical": "セト",
     "target": "赛特",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：男；第三人称：他；",
-    "status": "approved",
     "contexts": [
       "セト",
       "偉獰なる荒嵐神 セト",
@@ -10902,14 +10913,15 @@
       "これが最強セトリだ！",
       "協催の衛宴神 オシリス＆セト",
       "【バトル】セト-Linked"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "セナ",
     "target": "瑟娜",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：女；第三人称：她；女性角色，中文以「她」指代，自称按语气取「我」等",
-    "status": "approved",
     "contexts": [
       "破嘘の王国検察官 セナ",
       "「セナ」には全く歯が立ちませんでした",
@@ -10921,7 +10933,8 @@
       "ユニット【破嘘の王国検察官 セナ】をLV99にしよう！",
       "ユニット【破嘘の王国検察官 セナ】をバグMAXにしよう！",
       "破嘘の王国検察官 セナ × 1"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "セビアランス",
@@ -11155,16 +11168,17 @@
   {
     "canonical": "ゼナ",
     "target": "洁娜",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：女；第三人称：她；女性角色，中文以「她」指代，自称按语气取「我」等",
-    "status": "approved",
     "contexts": [
       "迅詠の魔法兵 ゼナ",
       "純心なる士爵家令嬢 ゼナ",
       "純心なる士爵家令嬢 ゼナのユニット強化の素材に使用するとバグをUPすることができる",
       "偉大なるゼナリス様！",
       "純心なる士爵家令嬢 ゼナ × 1"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ゼノビア",
@@ -11205,9 +11219,9 @@
   {
     "canonical": "ゼン",
     "target": "赛恩",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：无性别；第三人称：中性；AI、怪物或无固定形态，中文用角色名或「其」，避免他/她",
-    "status": "approved",
     "contexts": [
       "プレゼントボックス",
       "炎のプレゼントケロケロ",
@@ -11219,7 +11233,8 @@
       "雷のプレゼントケロケロ",
       "雷のプレゼントフロッグ",
       "ハイゼンベルク"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ゼーベック",
@@ -11352,9 +11367,9 @@
   {
     "canonical": "ソル",
     "target": "索卢",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：男；第三人称：他；男性角色，中文以「他」指代",
-    "status": "approved",
     "contexts": [
       "追命のソルヴェイブル",
       "剥命のソルヴェイブルグルゥプ",
@@ -11366,7 +11381,8 @@
       "メイク・ユー・ソルティ",
       "ソル",
       "神理両信パラレル・パラソル"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ソレムニティ",
@@ -11469,9 +11485,9 @@
   {
     "canonical": "タオ",
     "target": "陶",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "《莱莎的炼金工坊》联动角色。非角色/组织，不涉及人称代词；作为物件或概念名词处理，中文不加人称；非角色/组织，不涉及人称代词；作为物件或概念名词处理，中文不加人称",
-    "status": "approved",
     "contexts": [
       "タオル・オブ・ジャスティス",
       "董卓が自分のものと間違えたタオル",
@@ -11483,7 +11499,8 @@
       "タオ",
       "タオ！",
       "僕はタオ！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "タケル",
@@ -11526,9 +11543,9 @@
   {
     "canonical": "タマ",
     "target": "小玉",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：女；第三人称：她；女性角色，中文以「她」指代，自称按语气取「我」等",
-    "status": "approved",
     "contexts": [
       "秋祭のタマモ",
       "妖狐演舞 タマモ",
@@ -11540,7 +11557,8 @@
       "歌装の凛狐来舞 タマモ",
       "仲良し獣耳 ポチ＆タマ",
       "黄金染の祝飾狐 タマモ"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "タマモ",
@@ -12031,9 +12049,9 @@
   {
     "canonical": "チカ",
     "target": "千佳",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：女；第三人称：她；女性角色，中文以「她」指代，自称按语气取「我」等",
-    "status": "approved",
     "contexts": [
       "毒殺のチカ",
       "宿痾の葬送 チカ",
@@ -12045,7 +12063,8 @@
       "チカづけさせませんヨ…",
       "オレのチカラ、使え！",
       "チカラ！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "チハヤ",
@@ -12564,9 +12583,9 @@
   {
     "canonical": "テラ",
     "target": "泰拉",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：女；第三人称：她；女性角色，中文以「她」指代，自称按语气取「我」等；天照大神题材",
-    "status": "approved",
     "contexts": [
       "アマテラス",
       "統空大神 アマテラス",
@@ -12578,7 +12597,8 @@
       "ガデス・エレキテラ",
       "テラ攻めの果実",
       "テラ生命の果実"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "テラベル",
@@ -13161,9 +13181,9 @@
   {
     "canonical": "トト",
     "target": "多特",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：不明；第三人称：中性（用名字或「其」）。存疑。",
-    "status": "approved",
     "contexts": [
       "トト",
       "爆進の小兵 トト",
@@ -13175,7 +13195,8 @@
       "巌流粋撃 フジホトトギス累",
       "導猫のファストトラヴェル",
       "積菓スウィートトリック"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "トトリ",
@@ -13216,9 +13237,9 @@
   {
     "canonical": "トホ",
     "target": "杜甫",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：男；第三人称：他；男性角色，中文以「他」指代",
-    "status": "approved",
     "contexts": [
       "ライオットホーン",
       "ハトホル",
@@ -13230,7 +13251,8 @@
       "ソトホート・ラース",
       "アットホームナ職場デス",
       "ハトホルは本来オシリスの海の家で"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "トモエ",
@@ -13451,9 +13473,9 @@
   {
     "canonical": "ドガ",
     "target": "窦加",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：女；第三人称：她；女性角色，中文以「她」指代，自称按语气取「我」等",
-    "status": "approved",
     "contexts": [
       "コールドガン",
       "ドガ",
@@ -13465,7 +13487,8 @@
       "侵者圧嚇・ワールドガーディアン",
       "表舞台の大展身 ドガ",
       "愛恋の大展身 ドガ"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ドクター・ルドベック",
@@ -13649,9 +13672,9 @@
   {
     "canonical": "ナイ",
     "target": "妮伊",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：女；第三人称：她；女性角色，中文以「她」指代，自称按语气取「我」等",
-    "status": "approved",
     "contexts": [
       "エアナイフ",
       "スナイパー ロビンフッド",
@@ -13663,7 +13686,8 @@
       "聖歌独唱・ホーリーナイト",
       "ウィンターナイフ",
       "オレタチ…トマラナイ…！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ナイチンゲール",
@@ -13744,9 +13768,9 @@
   {
     "canonical": "ナナ",
     "target": "娜娜",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：女；第三人称：她；女性角色，中文以「她」指代，自称按语气取「我」等",
-    "status": "approved",
     "contexts": [
       "無垢の人造 ナナ",
       "チャイナナイトの電疾走",
@@ -13758,7 +13782,8 @@
       "バナナ",
       "バナナは森の奥に群生しています",
       "この島のバナナは"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ナナシ",
@@ -13801,9 +13826,9 @@
   {
     "canonical": "ナラ",
     "target": "娜拉",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别不明/无固定性别；第三人称用名字或「其」，避免「他／她」。",
-    "status": "approved",
     "contexts": [
       "解析分解・ポイントアナライズ",
       "サヨナラ場外よ！",
@@ -13815,7 +13840,8 @@
       "時代遅れはサヨナラだよ",
       "ナラ",
       "宇水発宙の神源 ナラ"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ナーガ",
@@ -29920,13 +29946,14 @@
   {
     "canonical": "鵺",
     "target": "奴延鸟",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "性别：无性别；第三人称：中性；怪兽，无性别；用名字或「其」，避免他/她",
-    "status": "approved",
     "contexts": [
       "鵺",
       "合雷獣 鵺"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "鶴一",
@@ -38552,7 +38579,7 @@
       "キャロル"
     ],
     "ambiguous_reason": "",
-    "translation_note": "性别：不明；第三人称：中性；卡罗尔，设定集性别为「？？」；台词用「僕」；按中性处理",
+    "translation_note": "性别：不明；第三人称：中性；卡罗，设定集性别为「？？」；台词用「僕」；按中性处理",
     "contexts": [
       "終憶団片 キャロル×フラグメント"
     ],
@@ -38758,7 +38785,7 @@
       "キャロル"
     ],
     "ambiguous_reason": "",
-    "translation_note": "性别：无性别；第三人称：中性；机器人卡罗尔；以名字或「它」指称",
+    "translation_note": "性别：无性别；第三人称：中性；机器人卡罗；以名字或「它」指称",
     "contexts": [
       "キャロルbotから",
       "キャロルbot",
@@ -49281,93 +49308,100 @@
   {
     "canonical": "G・モリス",
     "target": "G·莫里斯",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "角色名音写，译「G·莫里斯」；中点统一作「·」，拉丁字母 G 保留，不拆字。",
     "contexts": [
-      "[characters_i18n:11194:name] 原文：偽装増幅型G・モリス ｜ 译文：伪装增幅型G・莫里斯"
-    ]
+      "[characters_i18n:11194:name] 原文：偽装増幅型G・モリス ｜ 译文：伪装增幅型G·莫里斯"
+    ],
+    "status": "approved"
   },
   {
     "canonical": "M.I.R.R.O.R.",
     "target": "M.I.R.R.O.R.",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 3 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "全大写代号，译名原样保留；不拆点、不译字母、不改大小写。",
     "contexts": [
       "[characters_i18n:7338:name] 原文：リフレクト＆M.I.R.R.O.R. ｜ 译文：里弗莱克特＆M.I.R.R.O.R.",
       "[characters_i18n:856:name] 原文：リフレクト＆M.I.R.R.O.R. ｜ 译文：里弗莱克特＆M.I.R.R.O.R.",
       "[characters_i18n:857:name] 原文：嫉心のリフレクト＆M.I.R.R.O.R. ｜ 译文：嫉心的里弗莱克特＆M.I.R.R.O.R."
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "Usagi-chan-san",
     "target": "兔酱桑",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "原文为拉丁+罗马字混合名，译「兔酱桑」；语境旧译「UsagiChan先生」是偷懒写法，勿回灌。",
     "contexts": [
-      "[characters_i18n:17041:name] 原文：案内役 チュウニペンギン＆Usagi-chan-san ｜ 译文：向导 邱尼企鹅＆UsagiChan先生"
-    ]
+      "[characters_i18n:17041:name] 原文：案内役 チュウニペンギン＆Usagi-chan-san ｜ 译文：向导 邱尼企鹅＆兔酱桑"
+    ],
+    "status": "approved"
   },
   {
     "canonical": "W.o.F.",
     "target": "W.o.F.",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 5 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "缩写代号，译名原样保留；点号与大小写不动，不按字面拆译。",
     "contexts": [
       "[characters_i18n:11473:name] 原文：逢運の清輪歌 W.o.F. ｜ 译文：逢运的清轮歌 W.o.F.",
       "[characters_i18n:17222:name] 原文：抗運の射輪銃 W.o.F. ｜ 译文：抗运的射轮枪 W.o.F.",
       "[characters_i18n:3273:name] 原文：抗運の射輪銃 W.o.F. ｜ 译文：抗运的射轮枪 W.o.F."
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "いっちゃん",
-    "target": "小伊",
+    "target": "小市",
     "related": [
       "柴田勝家"
     ],
     "ambiguous_reason": "",
     "translation_note": "柴田胜家台词中提及的人物昵称",
-    "status": "pending",
     "contexts": [
       "[crash_skills_i18n:16870:name] 原文：いっちゃん特製♡五段重箱弁当 ｜ 译文：小市特制♡五层重箱便当",
-      "[unit_serifs_i18n:171650:serif] 原文：いっちゃんのためにも…！ ｜ 译文：也是为了小伊…！"
-    ]
+      "[unit_serifs_i18n:171650:serif] 原文：いっちゃんのためにも…！ ｜ 译文：也是为了小市…！"
+    ],
+    "status": "approved"
   },
   {
     "canonical": "うるず",
     "target": "乌尔德",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 2 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "北欧诺伦三女神 Urðr 的日文音写，译「乌尔德」；作角色名，不按字面译。",
     "contexts": [
       "[characters_i18n:1978:name] 原文：ぶとうか：うるず ｜ 译文：武斗家：乌尔德",
       "[characters_i18n:7049:name] 原文：ぶとうか：うるず ｜ 译文：武斗家：乌尔德"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ちょううん",
     "target": "赵云",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 2 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "三国武将赵云的日文音写，译「赵云」；汉字名，不音译。",
     "contexts": [
       "[characters_i18n:1976:name] 原文：まほうつかい：ちょううん ｜ 译文：魔法师：赵云",
       "[characters_i18n:7048:name] 原文：まほうつかい：ちょううん ｜ 译文：魔法师：赵云"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ぱんちょうタン",
     "target": "小潘乔",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "妮乌台词与技能中呼唤的伙伴昵称",
-    "status": "pending",
     "contexts": [
       "[unit_skills_i18n:15852:name] 原文：ぱんちょうタンの威光 ｜ 译文：小潘乔的威光",
       "[unit_serifs_i18n:158520:serif] 原文：断然ぱんちょうタン推しよ！ ｜ 译文：我当然最支持小潘乔啦！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ふぃ〜ちゃん",
@@ -49377,10 +49411,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "角色Φ的自称昵称",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:169400:serif] 原文：ふぃ〜ちゃんを信じるのです ｜ 译文：要相信小菲哦"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "みぁくぅ",
@@ -49390,12 +49424,12 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "角色米拉库儿（ミラクル）幼年形态的含混自称",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:156310:serif] 原文：みぁくぅおなかぺこー！！ ｜ 译文：米啊库肚肚饿啦！！",
       "[unit_serifs_i18n:156312:serif] 原文：みぁくぅがんばゆ！ ｜ 译文：米啊库会加油哒！",
       "[spine_unit_serifs_i18n:1563106:serif] 原文：んむぅ…みぁくぅ、むにゃ… ｜ 译文：嗯唔……米啊库，呼噜……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "むく",
@@ -49405,12 +49439,12 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "约会大作战联动星宫六喰的平假名自称",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:156104:serif] 原文：むくが手を貸してやるのじゃ ｜ 译文：六喰来助你一臂之力",
       "[unit_serifs_i18n:156106:serif] 原文：むくのことが好きか？ ｜ 译文：你喜欢六喰吗？",
       "[unit_skin_serifs_i18n:360:serif] 原文：むくが手を貸してやるのじゃ ｜ 译文：六喰来助你一臂之力。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "アイク",
@@ -49420,10 +49454,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "《约会大作战》联动艾伦对维斯考特的昵称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:59031001:1:22] 艾伦：あなた方はきっと / アイクの役に立ちます ｜ 译文：你们两位一定能 / 为艾克派上用场。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "アイゼンシュタイン",
@@ -49434,11 +49468,11 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "伊隆（阿尔贝蒂）借口听错爱因斯坦时提及的学者名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11363003:1:52] 伊隆：アイ…アイ… / アイゼンシュタインって / 聞こえてね！！ ｜ 译文：爱…艾… / 我听成 / 艾森斯坦了啦！！",
       "[stories_i18n:11363003:1:53] 伊隆：<font size=\"25\">アイゼンシュタインはわたしの / 古い友人でまさかアカデミアに / 入っていたのかと思って驚いたのさ！</font> ｜ 译文：<font size=\"25\">艾森斯坦是我的一位老朋友， / 我还以为连那家伙也加入学术了， / 所以才吓了一跳嘛！</font>"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "アッシュ",
@@ -49448,11 +49482,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "角色ASH:3-013的通称读音。指ASH:3-013通称时译「阿什」；灰烬双关技能名或其它同名角色按具体语境区分。",
-    "status": "pending",
     "contexts": [
-      "[crash_skills_i18n:616:name] 原文：アッシュボレアス ｜ 译文：灰烬北风",
       "[unit_serifs_i18n:162812:serif] 原文：アッシュって呼ばれてます ｜ 译文：大家叫我阿什"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "アノス・ヴォルディゴード",
@@ -49462,12 +49495,12 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "《魔王学院的不适任者》联动主角阿诺斯全名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:210305:1:2] （旁白）：「俺はアノス　　　　　　　　 / アノス・ヴォルディゴード / だ」　　　　　　　　　　 ｜ 译文：「我是阿诺斯， / 全名叫做 / 阿诺斯·波鲁迪戈乌多。」",
       "[stories_i18n:19024001:1:24] 阿诺斯：俺は / アノス・ヴォルディゴード ｜ 译文：我是 / 阿诺斯·波鲁迪戈乌多。",
       "[stories_i18n:19024002:2:33] 艾维斯：… / アノス・ヴォルディゴード… ｜ 译文：…… / 阿诺斯·波鲁迪戈乌多……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "アルル・アストリー",
@@ -49477,20 +49510,21 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "阿斯特里公司社长之子阿露露的全名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:57343001:4:4] 歌德：アストリーズ・カンパニーの / 社長のご子息… / アルル・アストリー君ね ｜ 译文：阿斯特里公司的 / 社长公子… / 阿露露·阿斯特里对吧"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "アンディー・ジン",
     "target": "安迪·金",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "音译人名，译「安迪·金」；中点统一作「·」，不拆成「安迪金」。",
     "contexts": [
-      "[unit_skins_i18n:121:unit_name] 原文：粋性の変別鬼 アンディー・ジン ｜ 译文：粹性的变别鬼 安迪・金"
-    ]
+      "[unit_skins_i18n:121:unit_name] 原文：粋性の変別鬼 アンディー・ジン ｜ 译文：粹性的变别鬼 安迪·金"
+    ],
+    "status": "approved"
   },
   {
     "canonical": "アヴォス・ディルへヴィア",
@@ -49500,10 +49534,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "《魔王学院的不适任者》联动反派虚伪魔王全名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:19024004:3:20] 阿诺斯：ああ、お前はお前でも / アヴォス・ディルへヴィア / として俺の前に立った時の ｜ 译文：不错，虽说是你， / 但那是曾作为阿伯斯·迪鲁黑比亚 / 站在我面前的——"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "イエサダ",
@@ -49513,24 +49547,25 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "WF公司社长名称（源自德川家定）",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:54012001:1:22] 胜海舟：…今回に限って言えば / WFカンパニーの<font color=\"red\">イエサダ社長</font> / も問題なんですがね… ｜ 译文：…不过单就这次而言， / WF公司的<font color=\"red\">家定社长</font> / 本身也有问题就是了…",
       "[stories_i18n:54012001:1:36] 哈里斯：ビジネスマンとして / 許されざるイエサダ社長の / 振る舞いに怒り心頭… ｜ 译文：家定社长那种身为商人 / 不可饶恕的行径， / 让他怒火中烧…",
       "[stories_i18n:54012001:1:38] 哈里斯：WFカンパニーの / イエサダ社長が煮え切らない / 態度を続けた結果… ｜ 译文：由于WF公司的 / 家定社长一直保持着 / 优柔寡断的态度…"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "イブ",
     "target": "伊芙",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 4 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "女性名 Eve 的音写，译「伊芙」；不译「夏娃」。",
     "contexts": [
       "[characters_i18n:11292:name] 原文：イブとトモダチ ｜ 译文：伊芙与朋友",
       "[characters_i18n:11293:name] 原文：イブとたったひとりのトモダチ ｜ 译文：伊芙与唯一的朋友",
       "[characters_i18n:164:name] 原文：イブとトモダチ ｜ 译文：伊芙与朋友"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ウルタール",
@@ -49540,12 +49575,12 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "西维亚台词与技能中呼唤的伙伴名",
-    "status": "pending",
     "contexts": [
       "[crash_skills_i18n:2327:name] 原文：ウルタール・ナビ ｜ 译文：乌尔塔尔导航",
       "[crash_skills_i18n:2328:name] 原文：ウルタール・リード ｜ 译文：乌尔塔尔引领",
       "[unit_serifs_i18n:23284:serif] 原文：ウルタール待ってぇー！ ｜ 译文：乌尔塔尔，等等我！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "エドワード・アレイス",
@@ -49555,21 +49590,22 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "克劳利在现实世界中的本名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:212029:2:17] 普利策：クロウリー… / いや、エドワード・アレイス ｜ 译文：克劳利…… / 不，爱德华·阿雷斯",
       "[stories_i18n:2120021:3:62] 普利策：クロウリー / …本名エドワード・アレイス ｜ 译文：克劳利 / ……本名爱德华·阿莱斯"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "エリュ",
     "target": "艾琉",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "角色艾托瓦琉（エトワリュ）的自称昵称",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:159470:serif] 原文：果樹園はエリュが守るのよ！ ｜ 译文：果园由艾琉来守护！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "エリーゼ",
@@ -49580,11 +49616,11 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "普利策的母亲名称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2120020:4:18] 普利策：…<font color=\"red\">エリーゼ</font>という名を / 憶えているか ｜ 译文：……你还记得<font color=\"red\">艾莉泽</font> / 这个名字吗",
       "[stories_i18n:2120021:4:7] 普利策：アタシの母エリーゼも / コイツに騙された一人だ ｜ 译文：我的母亲艾莉泽， / 也是被这家伙欺骗的受害者之一"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "カジキ",
@@ -49594,12 +49630,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "麦哲伦·麦哲伦呼唤的前辈名字。作为人物称呼时音译「卡吉基」，不按字面译作旗鱼。",
-    "status": "pending",
     "contexts": [
-      "[characters_i18n:11609:name] 原文：リュウセイカジキ ｜ 译文：流星旗鱼",
-      "[characters_i18n:11610:name] 原文：ベニリュウセイカジキ ｜ 译文：绯红流星旗鱼",
       "[unit_serifs_i18n:162763:serif] 原文：カジキせんぱぁーいっ！ ｜ 译文：卡吉基前辈——！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "カナち",
@@ -49609,22 +49643,23 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "越谷仁美对已批准角色樱木加奈的亲昵称呼",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:165452:serif] 原文：カナち、サポートよろ！ ｜ 译文：小加奈，支援拜托啦！",
       "[spine_unit_serifs_i18n:1458:serif] 原文：…行くぞ、カナち ｜ 译文：……走吧，小加奈。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "クトゥグァ",
     "target": "克图格亚",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 2 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "克苏鲁神话存在 Cthugha 的日文音写，译「克图格亚」；不按字面拆译。",
     "contexts": [
       "[characters_i18n:5052:name] 原文：クトゥグァ ｜ 译文：克图格亚",
       "[characters_i18n:5053:name] 原文：クトゥグァ★6 ｜ 译文：克图格亚★6"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "クルシュ・カルステン",
@@ -49634,10 +49669,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "Re:Zero联动角色库珥修全名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:49036004:1:6] 库珥修：約束通り、 / クルシュ・カルステンは / 卿らへの助力を惜しまない。 ｜ 译文：遵照约定， / 库珥修·卡尔斯滕 / 定会对诸位鼎力相助。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "クー先生",
@@ -49649,42 +49684,45 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "医疗主题皮肤中对库胡林医生的简称",
-    "status": "pending",
     "contexts": [
       "[unit_skin_serifs_i18n:308:serif] 原文：クー先生に任せるのよ ｜ 译文：交给库医生吧。",
       "[unit_skin_serifs_i18n:314:serif] 原文：クー先生がお待ちだぜ ｜ 译文：库医生在等你呢。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "グレモリー",
     "target": "格莫瑞",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "所罗门七十二柱魔神 Gremory 的音写，译「格莫瑞」；不译「格雷莫里」。",
     "contexts": [
       "[characters_i18n:1592:name] 原文：グレモリーR6 ｜ 译文：格莫瑞R6"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ケロケロけろっぴ",
     "target": "大眼蛙",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "三丽鸥联动角色片假名异写，对齐朋友已批准平假名条目（けろけろけろっぴ -> 大眼蛙）与台服官方名",
-    "status": "pending",
     "contexts": [
       "[characters_i18n:8061:name] 原文：ケロケロけろっぴ ｜ 译文：大眼蛙",
       "[characters_i18n:8062:name] 原文：ケロケロけろっぴ ｜ 译文：大眼蛙"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "コスモ",
     "target": "科斯莫",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "角色名音写，译「科斯莫」；「銀河戦士コスモ」中作后缀，不扩写。",
     "contexts": [
       "[characters_i18n:1544:name] 原文：銀河戦士コスモ ｜ 译文：银河战士科斯莫"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "コックちゃん",
@@ -49694,23 +49732,24 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "对已批准角色考克饶夫（コッククロフト）的亲昵称呼",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:159500:serif] 原文：はぁぁコックちゃん尊い〜！ ｜ 译文：啊啊，小考克太棒了～！",
       "[unit_serifs_i18n:159503:serif] 原文：コックちゃん推しは同志 ｜ 译文：喜欢小考克的都是同志",
       "[unit_serifs_i18n:168500:serif] 原文：実質コックちゃんとデート！ ｜ 译文：这根本就是和小考克约会！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "サンディア",
     "target": "珊迪亚",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 2 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "角色名音写，译「珊迪亚」；「雷神のサンディア」中作后缀，不拆字。",
     "contexts": [
       "[characters_i18n:1539:name] 原文：雷神のサンディア ｜ 译文：雷神珊迪亚",
       "[characters_i18n:1540:name] 原文：雷神のサンディアβ ｜ 译文：雷神珊迪亚β"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "シャリー",
@@ -49721,10 +49760,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "艾辛加身边的希啾星人个体名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:54033001:2:15] （旁白）：「あれ、このデータは…？ / シャリー？ネビー？」 ｜ 译文：「咦，这份数据是……？ / 夏莉？奈比？」"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ジェイラス",
@@ -49734,32 +49773,34 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "角色J.AI.LUS系列的片假名自称读音",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:22903:serif] 原文：ジェイラスのタァーン！ ｜ 译文：轮到杰拉斯啦！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ジェリモノ",
     "target": "杰利怪",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "ALICE世界观周边怪物形象名（与ジョーモノ并列）",
-    "status": "pending",
     "contexts": [
       "[spine_unit_serifs_i18n:910:serif] 原文：「かわいい存在の皮を被ったゲテモノ達」を好きな人、周りにいなくて…あなたに会えて嬉しいわ。私はジェリモノが好きだけど、あなたは誰が好きかしら？ ｜ 译文：我身边都没人喜欢“披着可爱外皮的怪物们”……能遇到你，真开心。我喜欢杰利怪，你喜欢谁呢？",
       "[spine_unit_serifs_i18n:915:serif] 原文：ジェリモノの新作キーホルダー、一瞬で売り切れたみたい…やっぱり有休取って実店舗に買いに行くべきだったわ… ｜ 译文：杰利怪的新款钥匙扣，好像一下子就卖光了……果然还是该请带薪假，去实体店买啊……",
       "[spine_unit_serifs_i18n:916:serif] 原文：ジェリモノの受注生産クッション、可愛すぎるわ…！！しかも個数制限がないなんて正気！？そんなの…お金がある限り買っちゃうじゃないっ…！！ ｜ 译文：杰利怪的接单生产抱枕，太可爱了……！！而且居然不限购，认真的吗！？那样的话……我岂不是会有多少钱就买多少……！！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ジョーモノ",
     "target": "乔怪",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "ALICE世界观周边怪物形象名（与ジェリモノ并列）",
-    "status": "pending",
     "contexts": [
       "[spine_unit_serifs_i18n:2498:serif] 原文：[player_name]、お誕生日おめでとう♡かわモノのケーキを用意したの。ロウソクはジェリモノとジョーモノにしたわ。さ、お祝いしましょう♪ ｜ 译文：[player_name]，生日快乐♡我准备了可爱怪物主题的蛋糕，蜡烛选了杰利怪和乔怪的造型。来，一起庆祝吧♪"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ストゥルルソン",
@@ -49770,33 +49811,35 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "安全软件企业「堡垒24」创始人名称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11429001:1:13] 瓦尔基里：<font color=\"red\">ストゥルルソン</font>が施した / この封印を…！ ｜ 译文：破开<font color=\"red\">斯图鲁松</font>设下的 / 这道封印……！",
       "[stories_i18n:11429001:2:25] 瓦尔基里：そして… / 創業者である<font color=\"red\">ストゥルルソン</font>が / 封印した研究所が今… ｜ 译文：而且…… / 由创始人<font color=\"red\">斯图鲁松</font> / 封印的那座研究所如今……",
       "[stories_i18n:11429001:3:12] 瓦尔基里：弊社の創業者ストゥルルソンは / 自らウィルスを開発し / ALICEに放っていました ｜ 译文：敝公司的创始人斯图鲁松 / 暗中自行开发病毒， / 并将其投放到ALICE之中"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "スリュム",
     "target": "斯列姆",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 2 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "角色名音写，译「斯列姆」；「驕奢の神犯 スリュム」中作后缀，不扩写。",
     "contexts": [
       "[characters_i18n:1254:name] 原文：スリュム ｜ 译文：斯列姆",
       "[characters_i18n:1255:name] 原文：驕奢の神犯 スリュム ｜ 译文：骄奢的渎神者 斯列姆"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ツルの恩返し",
     "target": "仙鹤报恩",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "日本民间故事「鹤の恩返し」，此处作单位名，译「仙鹤报恩」；不译「鹤的报恩」。",
     "contexts": [
       "[characters_i18n:1543:name] 原文：ツルの恩返し ｜ 译文：仙鹤报恩"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ディオディオ",
@@ -49807,12 +49850,12 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "厄洛斯对狄俄尼索斯的叠字昵称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11430003:3:10] 厄洛斯：ディオディオそれはひどいよ… / ヘスヘスの気持ちも / 考えてやんなきゃ… ｜ 译文：狄俄狄俄，你这话太伤人啦…… / 也得体谅一下 / 赫斯赫斯的心情嘛……",
       "[stories_i18n:11430004:4:4] 厄洛斯：あらら〜 / ディオディオも / 伴走してるじゃ〜ん？ ｜ 译文：哎呀呀～ / 狄俄狄俄不也在 / 跟着陪跑嘛～？",
       "[stories_i18n:11430007:3:31] 厄洛斯：それ聞いたら / ディオディオが喜ぶね〜 ｜ 译文：要是让狄俄狄俄听到这话， / 他肯定会很开心呢～"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "トゥーさん",
@@ -49823,27 +49866,28 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "SG女仆团对管家弗图鲁姆的简称敬称",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:167642:serif] 原文：トゥーさんが睨んでます ｜ 译文：图先生正瞪着呢",
       "[spine_unit_serifs_i18n:1124:serif] 原文：トゥーさんすらもタジタジ ｜ 译文：就连图先生也招架不住。",
       "[spine_unit_serifs_i18n:1246:serif] 原文：今日は「イタズラをするとお菓子がもらえる日」と、アヴェニールに教りました。…え、違う？…なるほど。トゥーさんに試す前に教えてもらえてよかったです ｜ 译文：阿维尼尔告诉我，今天是“恶作剧就能拿到糖果的日子”。……咦，不对？……原来如此。幸好在拿图先生试验之前，您就告诉我了。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "トコタチ",
     "target": "常立",
     "related": [
-      "イザナギ"
+      "イザナギ",
+      "クニノトコタチ"
     ],
     "ambiguous_reason": "",
     "translation_note": "高天原篇登场的远古神AI名称（源自国常立尊）",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11305005:2:30] 盖亚：お見事です / …クニノトコタチ様 / タカマガハラの要塞化は？ ｜ 译文：干得漂亮 / ……国常立尊大人 / 高天原的要塞化进度如何？",
       "[stories_i18n:11305005:2:34] 盖亚：クニノトコタチ様の / お考えは尊重いたします ｜ 译文：我会尊重 / 国常立尊大人的想法",
       "[stories_i18n:11305007:1:10] 国常立尊：俺の名はクニノトコタチ / …お前達の始祖にあたるらしい ｜ 译文：我名叫国常立尊 / …似乎算是你们的始祖"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ドゥロ",
@@ -49854,10 +49898,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "伊西斯的宠物伙伴名称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:54002001:1:20] 伊西斯：あの子、昔 / 「ドゥロちゃん貸してぇ〜？」 / って私に言ってきて ｜ 译文：那孩子以前 / 跑来对我说 / 「把小杜罗借给我嘛～？」"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ナツキ・スバル",
@@ -49868,22 +49912,23 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "Re:Zero联动主角菜月昴片假名全名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:220916:1:4] 昴：俺の名前はナツキ・スバル！ / 素敵ワールドで奔走中の / 天衣無縫の無一文！ ｜ 译文：我的名字叫菜月昴！ / 是在美好世界里四处奔走的 / 天衣无缝的穷光蛋！",
       "[stories_i18n:20250331:1:2] 昴：なんだよ、忘れちまったのか？ / 俺だよ俺！ナツキ・スバル！ / 天衣無縫の無一文！ ｜ 译文：搞什么呀，把我给忘了吗？ / 是我啊是我！菜月昴！ / 天衣无缝的身无分文！",
       "[stories_i18n:49036001:1:11] 昴：俺の名前はナツキ・スバル！  / 素敵ワールドで奔走中の / 天衣無縫の無一文！ ｜ 译文：我的名字叫菜月昴！ / 是正在美妙世界里四处奔走的 / 天衣无缝的穷光蛋！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ニムダE",
     "target": "尼穆塔E",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "角色/单位名，译「尼穆塔E」；末尾拉丁 E 保留，不译作「尼穆塔E型」。",
     "contexts": [
       "[characters_i18n:11282:name] 原文：高速拡散性ニムダE ｜ 译文：高速扩散性尼穆塔E"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ヌウ",
@@ -49893,11 +49938,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "特拉洛克呼唤的雷兽伙伴名",
-    "status": "pending",
     "contexts": [
-      "[crash_skills_i18n:3343:name] 原文：呼雷針ヌウズ・バーベル ｜ 译文：唤雷针·努乌的杠铃",
       "[unit_serifs_i18n:33432:serif] 原文：呼べ！ヌウ！！ ｜ 译文：召唤吧！努乌！！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ネビー",
@@ -49908,10 +49952,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "艾辛加身边的希啾星人个体名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:54033001:2:15] （旁白）：「あれ、このデータは…？ / シャリー？ネビー？」 ｜ 译文：「咦，这份数据是……？ / 夏莉？奈比？」"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ファルサルス",
@@ -49922,39 +49966,37 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "凯撒赠予布鲁特斯的玩偶型AI及程序名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:52032001:2:16] 汉尼拔：それはまだわからないけど… / 攻撃しているプログラムの名は / 「ファルサルス」…？ ｜ 译文：这个目前还不清楚… / 发动攻击的程序名叫 / 「法萨卢斯」…？",
       "[stories_i18n:52032001:2:17] 凯撒：ファルサルス…だって？ ｜ 译文：你说…法萨卢斯？",
       "[stories_i18n:52032001:2:20] 凯撒：ファルサルスは / 僕がブルータスに贈った / ぬいぐるみ型AIの名前だ…！！ ｜ 译文：法萨卢斯， / 就是我送给布鲁特斯的 / 玩偶型AI的名字啊…！！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "フルハート",
-    "target": "满心",
+    "target": "福禄心",
     "related": [
       "比干"
     ],
     "ambiguous_reason": "",
-    "translation_note": "角色比干变身形态自称别号。比干变身自称译「满心」（フルハートちゃん译「小满心」），不套用于普通满血/爱心技能词。",
-    "status": "pending",
+    "translation_note": "角色比干变身形态自称别号。比干变身自称译「福禄心」（フルハートちゃん译「福禄心酱」），不套用于普通满血/爱心技能词。",
     "contexts": [
-      "[unit_serifs_i18n:82502:serif] 原文：フルハートのシャワーを",
-      "逃しちゃダメ ｜ 译文：别错过这场",
-      "满满的爱心雨",
-      "[spine_unit_serifs_i18n:825001:serif] 原文：財神フルハートチェーンジ〜、恭喜發財！！ ｜ 译文：财神满心变身～恭喜发财！！",
-      "[spine_unit_serifs_i18n:825003:serif] 原文：比干よりフルハートちゃんって呼んでほしいな ｜ 译文：比起比干，我更希望你叫我小满心。"
-    ]
+      "[spine_unit_serifs_i18n:825001:serif] 原文：財神フルハートチェーンジ〜、恭喜發財！！ ｜ 译文：财神福禄心变身～恭喜发财！！",
+      "[spine_unit_serifs_i18n:825003:serif] 原文：比干よりフルハートちゃんって呼んでほしいな ｜ 译文：比起比干，我更希望你叫我福禄心酱。"
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ブラウニー",
     "target": "布朗尼",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "角色名音写，译「布朗尼」；不译「布朗妮」。",
     "contexts": [
       "[characters_i18n:1350:name] 原文：ブラウニーR5 ｜ 译文：布朗尼R5"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ベル・クラネル",
@@ -49965,21 +50007,22 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "《地错》联动主角贝尔全名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:59045001:3:11] 贝尔：えっと…僕 / ベル・クラネルといいます！ ｜ 译文：那个…我叫 / 贝尔·克朗尼！",
       "[stories_i18n:59048001:2:16] 阿伊莎：それと…ベル・クラネル / あんたも前より随分 / 良い男になったじゃないか ｜ 译文：还有……贝尔·克朗尼， / 你也比以前更有 / 好男人的样子了嘛"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ポワソン",
     "target": "泊松",
+    "related": [],
     "ambiguous_reason": "",
     "translation_note": "剧情提及的学术成员名称（西莫恩·德尼·泊松）",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11371004:1:30] 道耳吞：ポワソンはAI / パスカルは気候 / 俺は色覚… ｜ 译文：泊松研究AI， / 帕斯卡研究气候， / 而我则是研究色觉…"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ミコト",
@@ -49989,12 +50032,12 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "潜入D&P社团剧情中为适合者起的假名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2120009:1:7] D&P社团成员：<font color=\"red\">ミコト</font>さんも / いらっしゃーい！ ｜ 译文：<font color=\"red\">美琴</font>也 / 欢迎来玩哦——！",
-      "[stories_i18n:2120009:1:8] （旁白）：「ミコト」とは / Usagi-chan-san命名による / サークルでの偽名だ ｜ 译文：「美琴」是 / 由UsagiChan先生取的 / 社团假名。",
+      "[stories_i18n:2120009:1:8] （旁白）：「ミコト」とは / Usagi-chan-san命名による / サークルでの偽名だ ｜ 译文：「美琴」是 / 由兔酱桑取的 / 社团假名。",
       "[stories_i18n:2120009:1:11] （旁白）：[player_name]改め / ミコトはサークルメンバーに / 挨拶を返した ｜ 译文：化名为美琴的 / [player_name]向社团成员们 / 回了声招呼。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "メイディアたん",
@@ -50004,10 +50047,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "对已批准角色梅迪亚717的亲昵称呼",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:167220:serif] 原文：め、め、メイディアたんッ！ ｜ 译文：梅、梅、梅迪亚酱！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "メイ様",
@@ -50018,21 +50061,22 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "宫岸知花推崇的魔法少女土刃芽衣敬称",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:162750:serif] 原文：待っててね、ボクのメイ様！ ｜ 译文：等着我，我的芽衣大人！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "メデューサ",
     "target": "美杜莎",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 2 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "希腊神话 Medusa 的音写，译「美杜莎」；不译「梅杜莎」。",
     "contexts": [
       "[characters_i18n:1589:name] 原文：メデューサR4 ｜ 译文：美杜莎R4",
       "[characters_i18n:1590:name] 原文：メデューサR5 ｜ 译文：美杜莎R5"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ヨルムンちゃん",
@@ -50043,10 +50087,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "巴哈姆特对耶梦加得的亲昵称呼",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2110019:1:121] 巴哈姆特：ワイバーンちゃん！ / ヨルムンちゃん！！ / 久しぶりーっ！ ｜ 译文：小双足飞龙！ / 小耶梦加得！！ / 好久不见啦——！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ライザリン・シュタウト",
@@ -50056,10 +50100,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "莱莎的炼金工房联动角色莱莎全名",
-    "status": "pending",
     "contexts": [
       "[spine_unit_serifs_i18n:131:serif] 原文：錬金術士ライザリン・シュタウトにお任せあれ ｜ 译文：就交给炼金术士莱莎琳·斯托特吧！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "リエリサ",
@@ -50070,11 +50114,11 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "萨里耶利在粉丝社群中使用的倒念化名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11349003:1:14] 玻尔：…こほん、話が逸れたわね / それでさっきまでグループ内の / 友達「リエリサ」と ｜ 译文：…咳咳，跑题了呢。 / 总之刚才我还在跟群里的朋友 / 「利耶里萨」一起",
       "[stories_i18n:11349003:1:16] 玻尔：リエリサはサリエリさんの / コスプレをしてて、すっごく / ハイレベルだったから ｜ 译文：利耶里萨出了萨里耶利先生的 / Cosplay，还原度真是 / 高得惊人，"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "リッツ",
@@ -50085,24 +50129,25 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "布莱对搭档普利策（ピューリッツァー）的昵称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:212026:1:27] 布莱：<font size=\"25\">リッツ… / 何を言ってんのこの人…</font> ｜ 译文：<font size=\"25\">利策… / 这个人到底在说什么呀…</font>",
       "[stories_i18n:212026:1:126] 武：リッツさん… / しっかりしてよ ｜ 译文：利策小姐… / 你振作一点啊",
       "[stories_i18n:212027:1:69] （旁白）：ピューリッツァーが叫ぶと / フッサールがトランクに / 飛び込んだ ｜ 译文：普利策话音刚落， / 胡塞尔便一头钻进了 / 后备箱里"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "リフレクト",
     "target": "里弗莱克特",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 3 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "角色名音写，译「里弗莱克特」；常在单位名中作后缀，不缩作「反射」。",
     "contexts": [
       "[characters_i18n:7338:name] 原文：リフレクト＆M.I.R.R.O.R. ｜ 译文：里弗莱克特＆M.I.R.R.O.R.",
       "[characters_i18n:856:name] 原文：リフレクト＆M.I.R.R.O.R. ｜ 译文：里弗莱克特＆M.I.R.R.O.R.",
       "[characters_i18n:857:name] 原文：嫉心のリフレクト＆M.I.R.R.O.R. ｜ 译文：嫉心的里弗莱克特＆M.I.R.R.O.R."
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "レイちゃん",
@@ -50113,13 +50158,13 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "双子角色伽利略＆伽利莱中对伽利莱的昵称",
-    "status": "pending",
     "contexts": [
       "[unit_skin_serifs_i18n:485:serif] 原文：レイちゃん！拾って！！ ｜ 译文：小伽利莱！接住！！",
       "[character_secret_profile_sections_i18n:205906:text] 原文：ガリレオ：レイちゃん、月、天体観測、ホットココア",
       "ガリレイ：レオちゃん、月、天体観測、ホットミルク ｜ 译文：伽利略：小伽利莱、月亮、天文观测、热可可",
       "伽利莱：小伽利略、月亮、天文观测、热牛奶"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "レイ・グランズドリィ",
@@ -50129,10 +50174,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "《魔王学院的不适任者》联动角色雷伊全名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:19024004:3:21] 阿诺斯：レイ・グランズドリィ / と言った方が正しいな ｜ 译文：雷伊·格兰兹多利， / 这么说才更为准确。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "レオちゃん",
@@ -50143,12 +50188,12 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "双子角色伽利略＆伽利莱中对伽利略的昵称",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:26533:serif] 原文：おかえりレオちゃん！ ｜ 译文：欢迎回来，小伽利略！",
       "[unit_skin_serifs_i18n:217:serif] 原文：レオちゃん似合うよぉ ｜ 译文：小伽利略，很适合你哦。",
       "[unit_skin_serifs_i18n:488:serif] 原文：レオちゃん！ナイスぅ！ ｜ 译文：小伽利略！好样的！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "レミア",
@@ -50159,10 +50204,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "《平凡职业造就世界最强》联动缪的母亲蕾蜜雅",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:19033005:1:11] 南云始：そうだな… / レミアも心配しているだろうし / 早く帰ってやらないと… ｜ 译文：是啊…… / 蕾蜜雅肯定也很担心， / 得早点回去让她安心才行……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "レヤード",
@@ -50173,45 +50218,48 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "剧情提及的前学术年长成员名称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11332003:2:45] 卡里欧斯特罗：その通り… / <font color=\"red\">レヤード</font>ほど派手にやるのは / 論外にしても、ね ｜ 译文：说得没错… / 虽说像<font color=\"red\">莱亚德</font>闹得那么高调 / 就另当别论了呢",
       "[stories_i18n:13431038:1:8] 爱丽丝：いえ…元アカデミアの / 「レヤード」と呼ぶべきかも ｜ 译文：不…或许应该称呼他为 / 前学术成员「莱亚德」才对",
       "[stories_i18n:13431038:1:11] 爱丽丝：実は…レヤードは / ママとホレリスさんに / 接触してきた ｜ 译文：其实…莱亚德之前 / 主动接触了 / 妈妈和何乐礼"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "ヴィジョン",
     "target": "幻象",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 2 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "角色名 Vision，译「幻象」；不音译作「维申」；与「メイザース」搭配时保持「马瑟斯×幻象」。",
     "contexts": [
       "[characters_i18n:17108:name] 原文：メイザース×ヴィジョン ｜ 译文：马瑟斯×幻象",
       "[characters_i18n:17109:name] 原文：顕眼境壊の現幻 メイザース×ヴィジョン ｜ 译文：显眼境坏的现幻 马瑟斯×幻象"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "三蔵",
     "target": "三藏",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "三藏法师（玄奘）的略称，译「三藏」；不扩写作「唐三藏」。",
     "contexts": [
       "[characters_i18n:8225:name] 原文：2018夏三蔵 ｜ 译文：2018夏日三藏"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "世宗",
     "target": "世宗",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 3 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "朝鲜世宗大王的略称，译「世宗」；「世宗大王」全称场景保留「大王」。",
     "contexts": [
       "[characters_i18n:7916:name] 原文：世宗大王★６ ｜ 译文：世宗大王★６",
       "[characters_i18n:9056:name] 原文：通常世宗★６ ｜ 译文：通常世宗★６",
       "[characters_i18n:9057:name] 原文：強化世宗★６ ｜ 译文：强化世宗★６"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "五路ちゃん",
@@ -50221,12 +50269,12 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "五路财神的自称与签文昵称",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:158642:serif] 原文：五路ちゃん人気大噴火！ ｜ 译文：小五路的人气大爆发！",
       "[unit_serifs_i18n:169170:serif] 原文：五路ちゃんの運をおすそわけ ｜ 译文：分你一点小五路的好运",
       "[spine_unit_serifs_i18n:874401:serif] 原文：今年の金運を確かめたい？じゃじゃ〜ん、五路ちゃんおみくじ～！結果見せて～...超激吉ィ？...引き直しましょう。リセマラというヤツ ｜ 译文：想确认今年的财运吗？锵锵～小五路签！给我看看结果～……超激吉？……重新抽吧。这就是所谓的刷初始。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "令音",
@@ -50236,31 +50284,33 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "《约会大作战》联动拉塔托斯克解析官村雨令音",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:19039002:1:19] 五河琴里：そうね、だけど本部には / 令音も神無月もいるから ｜ 译文：是啊，不过本部那边 / 有令音和神无月在"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "別西卜",
     "target": "别西卜",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "魔神 Beelzebub 的日文汉字写法，译「别西卜」；不译「贝尔泽布」。",
     "contexts": [
       "[characters_i18n:8185:name] 原文：暮光蠅王・別西卜 ｜ 译文：暮光蝇王・别西卜"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "呂洞賓",
     "target": "吕洞宾",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 2 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "道教八仙之一吕洞宾，译「吕洞宾」；汉字名，不简作「吕宾」。",
     "contexts": [
       "[characters_i18n:7802:name] 原文：呂洞賓（R4） ｜ 译文：吕洞宾（R4）",
       "[characters_i18n:8223:name] 原文：2018夏呂洞賓 ｜ 译文：2018夏日吕洞宾"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "家康きゅん",
@@ -50271,87 +50321,94 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "石田三成对德川家康的亲昵称呼",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:37600:serif] 原文：家康きゅんはわたしのペット ｜ 译文：家康亲是我的宠物",
       "[unit_serifs_i18n:154010:serif] 原文：見えてるわよぉ〜家康きゅん ｜ 译文：看见你了哦～家康亲",
       "[unit_serifs_i18n:168650:serif] 原文：至近距離の家康きゅんだわぁ ｜ 译文：家康亲就在眼前呀"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "崔瑩",
     "target": "崔莹",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 2 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "高丽武将崔莹，译「崔莹」；汉字名，不音译。",
     "contexts": [
       "[characters_i18n:7907:name] 原文：過去崔瑩 ｜ 译文：过去崔莹",
       "[characters_i18n:9087:name] 原文：過去崔瑩 ｜ 译文：过去崔莹"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "常川社長",
     "target": "常川社长",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 2 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "单位名中的角色称呼，译「常川社长」；「社長」译「社长」，不译「总经理」。",
     "contexts": [
       "[characters_i18n:8180:name] 原文：常川社長通常版 ｜ 译文：常川社长通常版",
       "[characters_i18n:8181:name] 原文：常川社長来場限定版 ｜ 译文：常川社长到场限定版"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "李鐵拐",
     "target": "李铁拐",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "八仙之一铁拐李，译「李铁拐」；汉字名，不拆字。",
     "contexts": [
       "[characters_i18n:8228:name] 原文：2018夏李鐵拐 ｜ 译文：2018夏日李铁拐"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "林巨正",
     "target": "林巨正",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 3 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "朝鲜义贼林巨正，译名与原文同形；不音译、不简写。",
     "contexts": [
       "[characters_i18n:9058:name] 原文：林巨正★６ ｜ 译文：林巨正★６",
       "[characters_i18n:9059:name] 原文：超覚醒林巨正★６ ｜ 译文：超觉醒林巨正★６",
       "[characters_i18n:9078:name] 原文：水着林巨正 ｜ 译文：泳装林巨正"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "櫻",
     "target": "樱",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "单字名「櫻」，只在单位名「閉鎖心蕾・櫻」中以「・櫻」形式出现，译「・樱」；单字不扩写、不译作「樱花」，也不与其它含「櫻」的词形混同。",
     "contexts": [
       "[characters_i18n:8186:name] 原文：閉鎖心蕾・櫻 ｜ 译文：闭锁心蕾・樱"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "漢鍾離",
     "target": "汉钟离",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 2 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "八仙之一钟离权的别称，译「汉钟离」；不译「汉钟离权」。",
     "contexts": [
       "[characters_i18n:7804:name] 原文：漢鍾離（R4） ｜ 译文：汉钟离（R4）",
       "[characters_i18n:8224:name] 原文：2018夏漢鍾離 ｜ 译文：2018夏日汉钟离"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "田禹治",
     "target": "田禹治",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "朝鲜传奇人物田禹治，译名同形；不音译。",
     "contexts": [
       "[characters_i18n:9048:name] 原文：旧正月田禹治★６ ｜ 译文：春节田禹治★６"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "神無月",
@@ -50361,10 +50418,10 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "《约会大作战》联动拉塔托斯克副司令神无月恭平",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:19039002:1:19] 五河琴里：そうね、だけど本部には / 令音も神無月もいるから ｜ 译文：是啊，不过本部那边 / 有令音和神无月在"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "秀子",
@@ -50375,32 +50432,34 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "阿市在现实世界中的本名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11424005:3:25] 织田信长：ケンカの時は / 気をつけろよ鬼柴田 / …秀子は暴れると怖いぞ ｜ 译文：吵架的时候 / 可得当心点啊鬼柴田 / …秀子闹起来可是很恐怖的哦",
       "[stories_i18n:11424005:3:26] 柴田胜家：<font size=\"45\">秀子…？</font> ｜ 译文：<font size=\"45\">秀子…？</font>",
       "[stories_i18n:11424005:3:30] 武田信玄：落ち着けよ秀子 ｜ 译文：冷静点啊秀子"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "紅蓮",
     "target": "红莲",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "角色名，译「红莲」；汉字名简体化，不译「红莲华」。",
     "contexts": [
       "[characters_i18n:9049:name] 原文：旧正月紅蓮★６ ｜ 译文：春节红莲★６"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "蘇妲己",
     "target": "苏妲己",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "封神演义中的妲己，译「苏妲己」；汉字名，不简作「妲己」。",
     "contexts": [
       "[characters_i18n:8184:name] 原文：傾世媚狐・蘇妲己 ｜ 译文：倾世媚狐・苏妲己"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "赤の王様",
@@ -50412,65 +50471,70 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "达姆与迪伊提及的将马瑟斯思考化为幻象体验的神秘存在",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:212026:1:114] 达姆与迪伊：<font size=\"60\">赤の王様だよ</font> ｜ 译文：<font size=\"60\">是红之国王哦</font>",
       "[stories_i18n:212026:1:122] 胡塞尔：赤の王様…？ / 何だ赤の王様って…？ ｜ 译文：红之国王…？ / 红之国王是什么东西…？",
       "[stories_i18n:212028:1:37] 胡塞尔：神… / 「赤の王様」か ｜ 译文：神…… / 是指「红国王」吗"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "近肖古王",
     "target": "近肖古王",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "百济国王近肖古王，译名同形；「王」保留，不简作「近肖古」。",
     "contexts": [
       "[characters_i18n:9080:name] 原文：水着近肖古王 ｜ 译文：泳装近肖古王"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "鄭夢周",
     "target": "郑梦周",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 2 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "高丽儒臣郑梦周，译「郑梦周」；汉字名，不音译。",
     "contexts": [
       "[characters_i18n:7908:name] 原文：過去鄭夢周 ｜ 译文：过去郑梦周",
       "[characters_i18n:9088:name] 原文：過去鄭夢周 ｜ 译文：过去郑梦周"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "鄭道伝",
     "target": "郑道传",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定（关联 6 处卡名/皮肤/档案字段）",
-    "status": "pending",
+    "translation_note": "郑道传，译「郑道传」；日文「伝」还原作「传」。",
     "contexts": [
       "[characters_i18n:10104:name] 原文：鄭道伝 ｜ 译文：郑道传",
       "[characters_i18n:7903:name] 原文：過去鄭道伝・通常 ｜ 译文：过去郑道传・通常",
       "[characters_i18n:7904:name] 原文：過去鄭道伝・色違い ｜ 译文：过去郑道传・异色"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "閻羅",
     "target": "阎罗",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "阎罗王略称，译「阎罗」；「閻羅王」全称场景保留「王」，不译「阎魔王」。",
     "contexts": [
       "[characters_i18n:8154:name] 原文：真・閻羅 ｜ 译文：真・阎罗"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "黄眞伊",
     "target": "黄真伊",
+    "related": [],
     "ambiguous_reason": "",
-    "translation_note": "角色核心本名固定",
-    "status": "pending",
+    "translation_note": "朝鲜艺妓黄真伊，译「黄真伊」；繁体「眞」还原作「真」。",
     "contexts": [
       "[characters_i18n:9070:name] 原文：水着黄眞伊 ｜ 译文：泳装黄真伊"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "canonical": "黒髭",
@@ -50480,9 +50544,9 @@
     ],
     "ambiguous_reason": "",
     "translation_note": "宏大贪欲之海中基德船长的竞争对手称号",
-    "status": "pending",
     "contexts": [
       "[spine_unit_serifs_i18n:1706117:serif] 原文：黒髭さんは「グランド・グリード・オーシャン」でのライバルなんです。少し荒々しい方ですが、実力は認めざるを得ませんね…まあ、負けませんけど♪ ｜ 译文：黑胡子是我在“宏大贪欲之海”中的竞争对手。虽然有点粗鲁，但不得不承认实力很强……不过，我可不会输♪"
-    ]
+    ],
+    "status": "approved"
   }
 ]

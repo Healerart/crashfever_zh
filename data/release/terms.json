@@ -962,7 +962,6 @@
     "domain": "机制",
     "ambiguous_reason": "",
     "translation_note": "Crash Panel缩写。规范译为【C珠】。",
-    "status": "approved",
     "contexts": [
       "X型にCP変換+属性パネルを全て除去+3ターン青・ハートパネルが出現しない",
       "中央を縦にCP変換+レーザー(縦)+1ターン黄属性ユニットの攻撃力2500UP",
@@ -974,7 +973,8 @@
       "ランダムで1個SCP(大)、赤・ハートを緑パネルに変換+自身にバリア10000展開",
       "ランダムで1個SCP(大)、赤・ハートを青パネルに変換+ウィルス解除+2ターン全ユニットの攻撃力2500UP",
       "毎ターン CPドロップ1"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "SCP",
@@ -2385,8 +2385,7 @@
     "target": "ALICE",
     "domain": "专名",
     "ambiguous_reason": "",
-    "translation_note": "世界观",
-    "status": "approved",
+    "translation_note": "世界观,中文曾译为艾丽丝,维持原文ALICE",
     "contexts": [
       "サウンドスケープ・オブ・ALICE",
       "ALICEの設計資料の一部",
@@ -2398,7 +2397,8 @@
       "ALICEは豊かに実りました…",
       "さようなら…ALICE",
       "壮麗独唱ソング・フォー・ALICE"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "アカデミア",
@@ -9450,7 +9450,7 @@
     "target": "卡罗游戏",
     "domain": "专名",
     "ambiguous_reason": "",
-    "translation_note": "沿用「キャロル→卡罗尔」；全称「キャロルをさがせ！～ALICE初期化ゲーム～」译「寻找卡罗尔！～ALICE初始化游戏～」。",
+    "translation_note": "沿用「キャロル→卡罗」；全称「キャロルをさがせ！～ALICE初期化ゲーム～」译「寻找卡罗！～ALICE初始化游戏～」。",
     "contexts": [
       "【Ep.1】キャロルゲーム",
       "【バトル】混迷のキャロルゲーム",
@@ -9667,7 +9667,7 @@
     "target": "卡罗女学院",
     "domain": "专名",
     "ambiguous_reason": "",
-    "translation_note": "电子虚拟学校名，沿用「キャロル→卡罗尔」。",
+    "translation_note": "电子虚拟学校名，沿用「キャロル→卡罗」。",
     "contexts": [
       "キャロル女学院の目的",
       "キャロル女学院の目的は",
@@ -9873,7 +9873,7 @@
     "target": "卡罗使徒",
     "domain": "专名",
     "ambiguous_reason": "",
-    "translation_note": "敌方群体称呼，统一译「卡罗尔使徒」。",
+    "translation_note": "敌方群体称呼，统一译「卡罗使徒」。",
     "contexts": [
       "【Ep.3】キャロルの使徒",
       "ニュートン達キャロルの使徒は",
@@ -20951,10 +20951,10 @@
   },
   {
     "src": "ALICE HERO",
-    "target": "ALICE HERO",
+    "target": "ALICE英雄",
     "domain": "专名",
     "ambiguous_reason": "",
-    "translation_note": "作品中英雄组织的正式英文名，全大写原样保留不译；与「ヒーローチーム（英雄小队）」并行使用，前者为旗帜性组织名，后者为俗称。",
+    "translation_note": "作品中的英雄组织正式名；ALICE 保留，HERO 译「英雄」。与「ヒーローチーム（英雄小队）」并行，前者为旗帜性组织名。",
     "contexts": [
       "…ようこそ「ALICE HERO」へ",
       "「ALICE HERO」に助力するそうだ",
@@ -29695,10 +29695,10 @@
   },
   {
     "src": "ALICE/Queen the Final",
-    "target": "ALICE/Queen the Final",
+    "target": "ALICE/女王·终焉",
     "domain": "专名",
     "ambiguous_reason": "",
-    "translation_note": "活动标题保留英文写法",
+    "translation_note": "活动标题；ALICE 保留，Queen the Final 译「女王·终焉」。",
     "contexts": [
       "ALICE/Queen the Final記念パック",
       "ALICE/Queen the Final記念パックのご購入ありがとうございました。"
@@ -29707,10 +29707,10 @@
   },
   {
     "src": "ALICE/LAST TRAVEL",
-    "target": "ALICE/LAST TRAVEL",
+    "target": "ALICE/最后的旅行",
     "domain": "专名",
     "ambiguous_reason": "",
-    "translation_note": "活动标题保留英文写法；「開始記念パック」按「标题＋开始纪念礼包」组合。",
+    "translation_note": "活动标题；ALICE 保留，LAST TRAVEL 译「最后的旅行」。",
     "contexts": [
       "ALICE/LAST TRAVEL開始記念パック",
       "ALICE/LAST TRAVEL開始記念パックのご購入ありがとうございました。"
@@ -29744,10 +29744,10 @@
   },
   {
     "src": "ALICE EXPO",
-    "target": "ALICE EXPO",
+    "target": "ALICE博览会",
     "domain": "专名",
     "ambiguous_reason": "",
-    "translation_note": "活动标题保留英文。",
+    "translation_note": "活动标题；ALICE 保留，EXPO 译「博览会」。",
     "contexts": [
       "ALICE EXPOユニットピースA"
     ],
@@ -31535,24 +31535,24 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE黎明期核心历史战争事件专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11300005:1:25] 何乐礼：「6時間戦争」… ｜ 译文：「6小时战争」…",
       "[stories_i18n:11305005:2:8] 盖亚：かつてのあの屈辱… / <font color=\"red\">6時間戦争</font>の報復を行う / 機会がついに巡ってきたのです ｜ 译文：洗刷昔日那份屈辱…… / 为<font color=\"red\">6小时战争</font>复仇的机会 / 终于降临了",
       "[stories_i18n:11309003:2:49] 乌拉诺斯：うむ… / その戦争のことをホレリスは / 「6時間戦争」と呼んでいた ｜ 译文：嗯… / 何乐礼将那场战争 / 称为「6小时战争」"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ALICE TALE",
-    "target": "ALICE TALE",
+    "target": "ALICE传说",
     "domain": "专名",
     "ambiguous_reason": "",
-    "translation_note": "故事追体验型游乐设施专名",
-    "status": "pending",
+    "translation_note": "故事追体验型游乐设施专名；ALICE 保留，TALE 译「传说」。",
     "contexts": [
-      "[stories_i18n:19039001:2:1] 工作人员：アトラクション施設 / 『<font color=\"red\">ALICE TALE</font>』へようこそ ｜ 译文：欢迎光临游乐设施 / 『<font color=\"red\">ALICE TALE</font>』",
-      "[stories_i18n:19039001:2:5] 工作人员：ALICE TALEでは、ゲストの / 強いイメージをもとにした ｜ 译文：在ALICE TALE中，将以 / 来宾脑海中强烈的想象为基础"
-    ]
+      "[stories_i18n:19039001:2:1] 工作人员：アトラクション施設 / 『<font color=\"red\">ALICE TALE</font>』へようこそ ｜ 译文：欢迎光临游乐设施 / 『<font color=\"red\">ALICE传说</font>』",
+      "[stories_i18n:19039001:2:5] 工作人员：ALICE TALEでは、ゲストの / 強いイメージをもとにした ｜ 译文：在ALICE传说中，将以 / 来宾脑海中强烈的想象为基础"
+    ],
+    "status": "approved"
   },
   {
     "src": "ALICEⅡ",
@@ -31560,12 +31560,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "泰利斯研发的新一代ALICE引擎核心项目专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:209042:5:16] 杰弗逊：<font color=\"red\">ALICEⅡ</font>… ｜ 译文：<font color=\"red\">ALICEⅡ</font>……",
       "[stories_i18n:209044:2:4] 杰弗逊：しかしALICEⅡと / 女王の思考プロテクト解除… / この二つさえ揃えば… ｜ 译文：但只要完成ALICEⅡ， / 再解除女王的思考保护… / 只要凑齐这两个条件…",
       "[stories_i18n:209044:2:62] 杰弗逊：私がALICEⅡを / 完成させるまでに / 解除できなければ… ｜ 译文：要是在我完成 / ALICEⅡ之前 / 还解不开的话…"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ALICEスペシャルフェスティバル",
@@ -31573,14 +31573,14 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE官方运营特别庆典专名",
-    "status": "pending",
     "contexts": [
       "[spine_unit_serifs_i18n:1009:serif] 原文：ALICEスペシャルフェスティバルは、ユーザーの皆さんはもちろん、私達運営も楽しめるようなイベントにしよう！ということで、衣装にもこだわってみたんです♪ ｜ 译文：我们想把ALICE特别庆典办成不仅玩家，就连我们运营人员也能尽情享受的活动！所以，在服装上也花了不少心思♪",
       "[spine_unit_serifs_i18n:1633706:serif] 原文：ALICEスペシャルフェスティバル、楽しかったわね！",
       "貸し衣装も可愛いし♪",
       "こういうのは雰囲気から楽しまないと損よ、損♪ ｜ 译文：ALICE特别庆典真好玩！",
       "租来的服装也很可爱♪"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ALICEバンケットホール",
@@ -31588,10 +31588,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE大型复合宴会设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11370001:1:6] 贝利亚：多種多様な宴会場が / 多数内包された大型複合施設… / <font color=\"red\">ALICEバンケットホール</font>！ ｜ 译文：内部设有众多各式宴会场地的 / 大型复合设施…… / <font color=\"red\">ALICE宴会厅</font>！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ALICE名神大社",
@@ -31599,11 +31599,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "新年参拜剧情核心大型神社专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11427002:1:1] （旁白）：ALICE名神大社前 ｜ 译文：ALICE名神大社前",
       "[stories_i18n:11427002:2:4] 爱丽丝：流石はALICE名神大社…！ / 参拝者の数もすごいね ｜ 译文：不愧是ALICE名神大社……！ / 参拜客的数量也相当惊人呢"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ALICE臨時政府",
@@ -31611,12 +31611,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "杰弗逊总统在ALICE设立的统治机构专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:209012:2:1] （旁白）：ALICE臨時政府 / 総指揮官執務室 ｜ 译文：ALICE临时政府 / 总指挥官办公室",
       "[stories_i18n:209014:3:1] （旁白）：ALICE臨時政府 / 総指揮官執務室 ｜ 译文：ALICE临时政府 / 总指挥官办公室",
       "[stories_i18n:209021:1:68] 狄更斯：そしてそれを行っているのは / 先日発表された / …ALICE臨時政府だ ｜ 译文：而幕后操纵这一切的 / 正是前些天宣布成立的 / …ALICE临时政府"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "AST",
@@ -31624,12 +31624,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《约会大作战》联动陆上自卫队对精灵部队简称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:200713:1:25] Aya White：7月21日火曜日から始まる / <font color=\"red\">ALICE/LAST TRAVEL / the FINALキャンペーン</font>の ｜ 译文：将为大家带来7月21日周二开启的 / <font color=\"red\">ALICE/LAST TRAVEL / the FINAL纪念活动</font>",
       "[stories_i18n:200713:1:28] 百花缭乱：長く続いてきた / ALICE/LAST TRAVELも / ついに最終回ということで！ ｜ 译文：连载了这么久的 / ALICE/LAST TRAVEL / 终于也要迎来最终回了！",
       "[stories_i18n:200713:1:48] 昭秀P：そしてそして！ / <font color=\"red\">ALICE/LAST TRAVEL / the FINAL</font>！ ｜ 译文：接下来还有重头戏！ / <font color=\"red\">ALICE/LAST TRAVEL / the FINAL</font>！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ASV",
@@ -31637,12 +31637,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "反分裂病毒（Anti-Split Virus）缩写",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2110010:4:5] 丰臣秀吉：アンチ・スプリット・ウィルス / …略して「<font color=\"red\">ASV</font>」は / これで完成としようぜ ｜ 译文：反分裂病毒 / ……简称「<font color=\"red\">ASV</font>」， / 这样就算大功告成啦",
       "[stories_i18n:2110010:4:6] （旁白）：クラッカー達の技術の粋を / 集めた分裂停止ウィルス / 「ASV」が完成したようだ ｜ 译文：凝聚了骇客们技术精髓的 / 分裂停止病毒 / 「ASV」似乎已经完成了",
       "[stories_i18n:2110010:4:23] 真田幸村：彼の地に舞い戻り / 片っ端からASVを感染させる / …それしかない！！ ｜ 译文：重返那片土地， / 挨个给它们感染上ASV / ……只有这个办法了！！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "A国",
@@ -31650,12 +31650,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "现实世界中杰弗逊担任总统的超级大国代称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:209001:1:8] 多米诺：ええ、A国が用意した / 特殊アカウントです / …かなり強化されています ｜ 译文：是的，这是A国准备的 / 特殊账号…… / 经过了相当程度的强化。",
       "[stories_i18n:209001:1:14] 狄更斯：我々がこれまで内偵で / 得ていた情報通りA国主導の / ものと見て間違いないか？ ｜ 译文：但正如我们此前暗中调查 / 所得的情报那样，是由A国 / 一手主导的没错吧？",
       "[stories_i18n:209001:1:22] 多米诺：ワタシはあくまでA国の職員 / なのでまだ全容を / 把握できていませんが… ｜ 译文：我毕竟只是A国的职员， / 目前还无法掌握 / 全部内情……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "CP無効化耐性",
@@ -31663,12 +31663,12 @@
     "domain": "机制",
     "ambiguous_reason": "",
     "translation_note": "不受敌方「C珠无效」状态影响的被动抗性术语",
-    "status": "pending",
     "contexts": [
       "[abilities_i18n:15759:name] 原文：特定ユニット 特定ダメージUP･CP無効化耐性 ｜ 译文：特定角色 特定伤害提升・C珠无效耐性",
       "[abilities_i18n:15967:name] 原文：CP無効化耐性・マルチチェイン ｜ 译文：C珠无效耐性・连锁",
       "[abilities_i18n:16137:name] 原文：CP無効化耐性･爆風軽減無効･ﾀｯﾌﾟ数UP ｜ 译文：C珠无效耐性・爆风削弱无效・点按次数提升"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "Code･of･Da･Vinci",
@@ -31676,12 +31676,12 @@
     "domain": "机制",
     "ambiguous_reason": "",
     "translation_note": "达芬奇专属改写敌方行动回合的特殊机制名",
-    "status": "pending",
     "contexts": [
       "[unit_skills_i18n:2590:comment] 原文：「Code･of･Da･Vinci(敵全体の次の行動ターンを3に書き換える)」+青をCP(大)に変換+緑を自身CPでドロップ、自身にインサイト ｜ 译文：「达芬奇密码（全体敌人下次行动回合变更为3）」+将蓝转换为C珠（大）+以自身C珠掉落绿珠，赋予自身嘲讽",
       "[unit_skills_i18n:2591:comment] 原文：「Code･of･Da･Vinci(敵全体の次の行動ターンを3に書き換える)」+青をCP(大)に変換+緑を自身CPでドロップ、自身にインサイト ｜ 译文：「达芬奇密码（全体敌人下次行动回合变更为3）」+将蓝转换为C珠（大）+以自身C珠掉落绿珠，赋予自身嘲讽",
       "[unit_skills_i18n:3830:comment] 原文：「Code･of･Da･Vinci(敵全体の次の行動ターンを3に書き換える)」+青をCP(大)に変換+緑を自身CPでドロップ、自身にインサイト ｜ 译文：「达芬奇密码（全体敌人下次行动回合变更为3）」+将蓝转换为C珠（大）+以自身C珠掉落绿珠，赋予自身嘲讽"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "DEM社",
@@ -31689,12 +31689,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《约会大作战》联动军工魔术企业专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:19039002:1:41] 本条二亚：みんなのために / あのDEM社の魔術師とも / 戦ってくれたって聞いた時は ｜ 译文：听说你还为了大家 / 跟那个DEM社的魔术师 / 战斗过的时候",
       "[stories_i18n:49034001:1:7] 五河琴里：それであなたたちDEM社が / 何か企んでるってこともね！ ｜ 译文：自然也猜到了你们DEM社 / 肯定又在暗中打什么歪主意！",
       "[stories_i18n:49034001:1:23] 五河琴里：DEM社の新技術かしら / やっかいね… ｜ 译文：难道是DEM社的新技术吗？ / 真棘手啊……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "E.G.G.プロジェクト",
@@ -31702,12 +31702,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "卵形态AI（米拉库儿）培育计划专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11388004:2:8] 帕斯卡：[player_name]！ / E.G.G.プロジェクトは / 大成功だよっ！ ｜ 译文：[player_name]！ / E.G.G.计划 / 大获成功哦！",
       "[stories_i18n:11388004:2:29] 米兰科维奇：<font size=\"25\">とりあえずE.G.G.プロジェクトは / 進捗ヨシ！ってことにして / 経過観察を続けるしか…</font> ｜ 译文：<font size=\"25\">眼下也只能先汇报说 / E.G.G.计划进展顺利！ / 然后继续观察后续情况了…</font>",
       "[stories_i18n:11388004:4:8] 帕斯卡：[player_name]！ / E.G.G.プロジェクトは / 大成功だよっ！ ｜ 译文：[player_name]！ / E.G.G.计划 / 大获成功哦！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "E7",
@@ -31715,12 +31715,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE/Evolution篇由盖亚率领的进化AI组织简称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:201030:1:4] 达尔文：しかしガイア…E7だったか / アカデミアロックダウンなんて / よく考えるよなァ… ｜ 译文：不过盖亚……或者说E7， / 居然搞出学术封锁这种事， / 还真亏他们想得出来啊……",
       "[stories_i18n:201127:1:3] 达尔文：さて…E7もいよいよ / 残り三人になったわけだが ｜ 译文：话说……E7如今终于也 / 只剩下三个人了，",
       "[stories_i18n:201218:1:2] 达尔文：E7も残るはガイアだけだ… / ここまで来るのに / いろいろあったけど… ｜ 译文：E7也只剩下盖亚一个了…… / 虽然一路走到这里 / 经历了许多波折……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "EvS SGL",
@@ -31728,12 +31728,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "基于奇点石开发的强化装备系统专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11430013:3:30] 达尔文：EvS SGLの性能テストを / させてもらうとしよう…！ ｜ 译文：就拿它来测试一下 / EvS SGL的性能吧……！",
       "[stories_i18n:11432001:1:4] 达芬奇：しかし君とノーベルが開発した / EvS SGLの真価は / 十分に実感することができた ｜ 译文：不过，你和诺贝尔开发的 / EvS SGL所具备的真正价值， / 我已经充分体会到了。",
       "[stories_i18n:11432001:1:8] 爱因斯坦：私もまだ完全にEvS SGLに / 慣れたわけじゃないわ… / やっぱり負荷が大きいもの ｜ 译文：我也还没有完全习惯 / EvS SGL呢…… / 毕竟负荷确实很大嘛。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "G.G.L.",
@@ -31741,12 +31741,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "畅享游戏等级（GRATIFY GAMES LEVEL）缩写",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11381001:2:16] 诺亚：「G.G.L.(グラティファイ / 　ゲームズレベル)」を / 基準としています！ ｜ 译文：「G.G.L.(畅享 / 　游戏等级)」 / 作为评判标准的！",
       "[stories_i18n:11381001:2:17] 司马迁：G.G.L.は施設内に存在する / ゲームのスコアや / 勝利数によって変動するわ ｜ 译文：G.G.L.会根据设施内 / 各项游戏的得分 / 以及获胜场数而变动",
       "[stories_i18n:11381001:2:18] 司马迁：G.G.L.が9999に到達した / ゲーマーには<font color=\"red\">ゲームマスター</font> / としての権利が付与され ｜ 译文：G.G.L.达到9999的玩家， / 将会被赋予身为<font color=\"red\">游戏大师</font>的 / 专属权利，"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ISHIN STUDIO",
@@ -31754,11 +31754,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "品川区域内的音乐排练与录音室专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11426003:1:2] （旁白）：シナガワエリア / ISHIN STUDIO / Aルーム ｜ 译文：品川区域 / ISHIN STUDIO / A室",
       "[stories_i18n:11426003:1:31] （旁白）：ISHIN STUDIO / Bルーム ｜ 译文：ISHIN STUDIO / B室"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "K.I.N.G.",
@@ -31766,12 +31766,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "必须直感神经关门（Key Intuition Neural Gateway）缩写",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:212030:2:33] 莫比乌斯：<font size=\"55\">…K.I.N.G.</font> ｜ 译文：<font size=\"55\">……K.I.N.G.</font>",
       "[stories_i18n:11430009:1:12] 图灵：赤の王… / つまりK.I.N.G.の異常の影響と / 見ておそらく間違いないわね ｜ 译文：多半可以确定是赤之王…… / 也就是K.I.N.G.的异常 / 所造成的影响呢",
       "[stories_i18n:11430009:1:37] 达芬奇：このコトシロヌシに / K.I.N.G.システムのデバッグを / 依頼していたのだが… ｜ 译文：我之前委托这位事代主 / 对K.I.N.G.系统 / 进行调试，不过……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "KEN→GO!",
@@ -31779,12 +31779,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "剑豪角色曾游玩的线上剑术游戏专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11381003:2:4] 佐佐木小次郎：かつて『KEN→GO!』で / 得た経験、そしてより一層 / 磨き上げた剣技を活かし ｜ 译文：我要活用昔日在《KEN→GO!》中 / 积累的经验，以及磨炼得 / 愈发精湛的剑技，",
       "[stories_i18n:54017001:1:19] 佐佐木小次郎：塚原卜伝は / 僕達『KEN→GO!』プレイヤー / の中では有名だった人物だ ｜ 译文：冢原卜传 / 在我们《KEN→GO!》玩家之中 / 可是相当有名的人物",
       "[stories_i18n:54017001:1:25] 泽庵宗彭：『KEN→GO!』には / ログイン実績によって / 与えられる称号があった ｜ 译文：《KEN→GO!》里 / 有一种根据登录成就 / 授予的称号"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "LG20協定",
@@ -31792,11 +31792,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "三大怪盗义贼之间缔结的互助协定专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:54014001:2:53] 怪盗二十面相：<font color=\"red\">LG20協定</font>により / 五右衛門さんに / 助太刀いたします…では失礼 ｜ 译文：依照<font color=\"red\">LG20协定</font>， / 在下特来助五右卫门先生 / 一臂之力……那么失陪了",
       "[stories_i18n:54014003:1:22] 亚森罗宾：<font size=\"25\">ゴエさん… / こういう方から盗むのは / LG20協定の理念に反しますよ</font> ｜ 译文：<font size=\"25\">五右先生…… / 偷取这种人的东西， / 可是有违LG20协定的理念哦</font>"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "MS力",
@@ -31804,12 +31804,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《魔法少女伊莉雅》联动魔法少女力简称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:19026001:2:28] 红宝石：はいは〜い！お任せくださいっ / …「<font color=\"red\">MS力(魔法少女力)</font>」の / 暴走を確認しました！ ｜ 译文：好嘞好嘞～！包在我身上！ / ……已确认「<font color=\"red\">MS力(魔法少女力)</font>」 / 处于暴走状态！",
       "[stories_i18n:19026001:2:31] 蓝宝石：…… / …MS力の消失を確認 / 対象、睡眠状態に移行しました ｜ 译文：…… / ……已确认MS力消失。 / 目标已进入睡眠状态。",
       "[stories_i18n:19026001:3:16] 蓝宝石：対象からMS力(魔法少女力)を / 吸収することで / 元に戻すことができます ｜ 译文：只要从目标身上吸收 / MS力(魔法少女力)， / 就能让她们恢复原状。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "Otzman",
@@ -31817,12 +31817,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "管理罗德岛等众多社区的大型服务器专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11266061:1:2] （旁白）：大型サーバー / 「Otzman」内にある / コミュニティ ｜ 译文：大型服务器 / 「Otzman」内部的 / 社区",
       "[stories_i18n:11266061:1:6] （旁白）：どうやら目下の標的は / 「Otzman」の / 管理者のようだ。 ｜ 译文：看来他眼下的目标， / 正是「Otzman」的 / 管理员。",
       "[stories_i18n:11266063:1:2] （旁白）：データ復旧を開始した / 大型サーバーOtzman ｜ 译文：大型服务器Otzman / 已正式启动数据恢复工作。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "Rosen-Bridge計画",
@@ -31830,12 +31830,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "罗森接替爱因斯坦推进的时间转移计划专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11286006:1:5] 罗森：「<font color=\"red\">Rosen-Bridge計画</font>」 / については進展の無い日々が / 続いている ｜ 译文：关于「<font color=\"red\">Rosen-Bridge计划</font>」 / 依然持续着毫无进展的 / 每一天",
       "[stories_i18n:11295009:1:19] 爱因斯坦：「Rosen-Bridge計画」…か ｜ 译文：「Rosen-Bridge计划」……吗",
       "[stories_i18n:11295009:1:75] 爱因斯坦：あなたはこのまま一人で / 「Rosen-Bridge計画」の / 研究を進める…そしてある日 ｜ 译文：但你会就这样独自一人继续推进 / 「Rosen-Bridge计划」的研究…… / 直到某一天，"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "SRC",
@@ -31843,12 +31843,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "次级重启代码（Secondary Reboot Code）缩写",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11300001:1:93] 亨佩尔：そうか…それじゃ / 残るはS7権限に紐付いた / SRCだけか…回収しないとね ｜ 译文：是吗……那么剩下的 / 就只有绑定S7权限的 / SRC了吗……必须回收才行呢",
       "[stories_i18n:11313006:2:5] 莫比乌斯：E7のデータを解析した結果 / SRCの無効化にも成功しました ｜ 译文：通过解析E7的数据 / 我们也成功使SRC失效了",
       "[stories_i18n:14117001:1:32] 莫比乌斯：私達S7が一本ずつ持つ<font color=\"blue\">SRC</font>… / セカンダリ・リブート・コード / には発動条件があり ｜ 译文：我们S7每人持有一把的<font color=\"blue\">SRC</font>… / 即次级重启代码 / 是设有启动条件的"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "WFカンパニー",
@@ -31856,12 +31856,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "控制ALICE供水及水电开发的瀑布公司简称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:54012001:1:14] 胜海舟：「ウォーターフォール・ / 　カンパニー」 / …通称<font color=\"red\">WFカンパニー</font>です ｜ 译文：它名叫 / 「瀑布公司」， / …通称<font color=\"red\">WF公司</font>",
       "[stories_i18n:54012001:1:17] 胜海舟：そのWFカンパニーを / ペリー殿が買収しようと / しているのですが ｜ 译文：培理阁下正打算 / 收购这家WF公司， / 然而…",
       "[stories_i18n:54012001:1:22] 胜海舟：…今回に限って言えば / WFカンパニーの<font color=\"red\">イエサダ社長</font> / も問題なんですがね… ｜ 译文：…不过单就这次而言， / WF公司的<font color=\"red\">家定社长</font> / 本身也有问题就是了…"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "eR団",
@@ -31869,24 +31869,24 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "欧姆率领的团队专名",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:167150:serif] 原文：eR団！今日も元気に出発！ ｜ 译文：eR团！今天也精神满满地出发！",
       "[unit_serifs_i18n:167100:serif] 原文：eR団！今日も元気に出発！ ｜ 译文：eR团！今天也精神满满地出发！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ちょこぱ",
-    "target": "巧可帕",
+    "target": "巧克帕",
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "诺亚偶像皮肤所属团体/活动简称",
-    "status": "pending",
     "contexts": [
-      "[unit_skills_i18n:15367:name] 原文：ちょこぱのふわふわリーダー！ ｜ 译文：巧可帕的软绵绵队长！",
-      "[unit_skills_i18n:15369:name] 原文：ちょこぱのぴかぴかスター！ ｜ 译文：巧克力派对的闪亮之星！",
-      "[unit_skills_i18n:15370:name] 原文：ちょこぱのぎらぎらロックスター！ ｜ 译文：巧可帕的耀眼摇滚明星！"
-    ]
+      "[unit_skills_i18n:15367:name] 原文：ちょこぱのふわふわリーダー！ ｜ 译文：巧克帕的软绵绵队长！",
+      "[unit_skills_i18n:15369:name] 原文：ちょこぱのぴかぴかスター！ ｜ 译文：巧克帕的闪亮之星！",
+      "[unit_skills_i18n:15370:name] 原文：ちょこぱのぎらぎらロックスター！ ｜ 译文：巧克帕的耀眼摇滚明星！"
+    ],
+    "status": "approved"
   },
   {
     "src": "アアルの間",
@@ -31894,10 +31894,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "赫利奥波利斯内三兄妹私下议事的包厢专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:54002001:1:1] （旁白）：ヘリオポリス内 / とある個室 / 通称「アアルの間」 ｜ 译文：赫利奥波利斯内 / 某间包厢 / 通称「阿鲁之间」"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "アカデミア脱退誓約",
@@ -31905,11 +31905,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "放弃学术属性者须抹除研究并保密身份的规则誓约",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11332003:2:5] （旁白）：「アカデミア脱退誓約の　 / 復唱を求める」　　　 ｜ 译文：「请复述退出学术的 / 誓约内容」",
       "[stories_i18n:13431038:1:23] 爱丽丝：<font color=\"red\">「アカデミア脱退誓約」</font> / っていうルールが / あるらしいわ ｜ 译文：据说有一条名为 / <font color=\"red\">「学术脱离誓约」</font> / 的规则呢"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "アガサ11の恋文",
@@ -31917,12 +31917,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "推理作家阿加莎失踪前留下的11篇暗号文章专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11433001:1:13] 草薙：Agatha Eleven Loveletters… / 「<font color=\"blue\">アガサ11の恋文</font>」って / 呼ばれてます ｜ 译文：Agatha Eleven Loveletters…… / 大家都称之为 / 「<font color=\"blue\">阿加莎的11封情书</font>」",
       "[stories_i18n:11433001:2:32] 江户川乱步：彼女は失踪した / …「アガサ11の恋文」を / ピクリスに残して ｜ 译文：她还是失踪了 / ……只在皮克里斯上留下了 / 「阿加莎的11封情书」",
       "[stories_i18n:11433001:2:37] 江户川乱步：彼女はミステリー作家だ… / 「アガサ11の恋文」は / やはり暗号だと私は考えている ｜ 译文：她可是一位推理作家…… / 我认为「阿加莎的11封情书」 / 终究还是某种暗号"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "アストリーズ・カンパニー",
@@ -31930,12 +31930,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "负责运营ALICE万圣节活动的企业专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:57340001:1:17] 歌德：今年のハロウィンイベントを / 運営している会社 / …<font color=\"red\">アストリーズ・カンパニー</font> ｜ 译文：负责运营今年 / 万圣节活动的公司 / …<font color=\"red\">阿斯特里公司</font>",
       "[stories_i18n:57343001:1:15] 歌德：これは…<font color=\"red\">クラウンA</font>だわ / …アストリーズ・カンパニーの / マスコットAIよ ｜ 译文：那是…<font color=\"red\">小丑A</font>呢 / …是阿斯特里公司的 / 吉祥物AI哦",
       "[stories_i18n:57343001:4:4] 歌德：アストリーズ・カンパニーの / 社長のご子息… / アルル・アストリー君ね ｜ 译文：阿斯特里公司的 / 社长公子… / 阿露露·阿斯特里对吧"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "アメール・ラパン",
@@ -31943,12 +31943,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "欧佩菈担任社长的竞争甜点企业专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11320001:1:46] 欧佩菈：私は<font color=\"red\">オペラ</font>… / 株式会社アメール・ラパンの / 社長兼 ｜ 译文：我是<font color=\"red\">欧佩菈</font>… / 苦味兔股份有限公司的 / 社长，兼",
       "[stories_i18n:11320001:1:49] 傅科：アメール・ラパン… / スウィートマスケットの / ライバル会社…？ ｜ 译文：苦味兔… / 甜蜜火枪的 / 竞争对手公司…？",
       "[stories_i18n:11320001:2:1] （旁白）：株式会社アメール・ラパン / 多目的ホール ｜ 译文：苦味兔股份有限公司 / 多功能厅"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "アリクラ",
@@ -31956,10 +31956,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE内的沙盒建造游戏（ALICE Craft）简称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11326001:1:35] 璐毕卡：建築ってあれでしょ？ / あまり詳しくないけど / 「<font color=\"red\">アリクラ</font>」みたいな… ｜ 译文：建筑就是那个对吧？ / 虽然我不太懂， / 但就像「<font color=\"red\">爱丽丝工坊</font>」那样……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "アリスト",
@@ -31967,11 +31967,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "阿尔贝蒂创立的SNS平台（「皮克里斯」前身）专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11305003:2:20] 莫比乌斯：… / …アカデミアリストを展開 / 対象、全アカデミア属性保有者 ｜ 译文：…… / ……展开学术名录 / 对象：全体学术属性持有者",
       "[stories_i18n:11326001:1:9] 璐毕卡：「ピクリス」の前身である / 創作SNS「アリスト」を / 創設した文化の立役者！ ｜ 译文：她可是创立了「皮克里斯」的前身—— / 创作社交平台「阿利斯特」的 / 文化功臣！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "アリフェス",
@@ -31979,14 +31979,14 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE作品创作者庆典活动简称",
-    "status": "pending",
     "contexts": [
       "[spine_unit_serifs_i18n:344:serif] 原文：わたしがアリフェスのようなイベントを主催するのは、生み出された作品をより多くの人が認知する機会を作りたいからなの。素晴らしい作品が人知れず陰ってしまう…それはとても悲しいことでしょう？ ｜ 译文：我举办ALICE祭这样的活动，是想创造机会，让更多人认识那些诞生的作品。优秀的作品不为人知，逐渐黯淡……那不是很让人难过吗？",
       "[spine_unit_serifs_i18n:2041:serif] 原文：アリフェス、最高だったな…！",
       "オーディン…イザナギ…ゼウス…！！",
       "くぅ〜〜ッ…まだ鮮明に思い出せるぜッ…！！ ｜ 译文：ALICE祭真是太棒了……！",
       "奥丁……伊邪那岐……宙斯……！！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "アルベルティ・サイファ",
@@ -31994,12 +31994,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "用于密封冷冻库的ALICE最高等级密码专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11363001:1:66] 卡伦：あれは / <font color=\"red\">アルベルティ・サイファ</font>という / 超高度暗号が元になっている ｜ 译文：那是基于名为 / <font color=\"red\">阿尔贝蒂密码</font>的 / 超高等级密码构建而成的",
       "[stories_i18n:11363001:1:68] 莫比乌斯：ええ、それは間違いありません / …ALICE史上最高度の暗号 / アルベルティ・サイファです ｜ 译文：嗯，毫无疑问 / ……那是ALICE史上最高等级的密码， / 阿尔贝蒂密码",
       "[stories_i18n:11363002:2:6] 福克斯：ドミノ、ハッカーチームに / アルベルティ・サイファを / 共有して試算させてください ｜ 译文：多米诺，请将阿尔贝蒂密码 / 共享给黑客团队， / 让他们试算一下所需时间"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "アンチ・スプリット・ウィルス",
@@ -32007,10 +32007,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "阻止破坏AI继续分裂的专用病毒全称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2110010:4:5] 丰臣秀吉：アンチ・スプリット・ウィルス / …略して「<font color=\"red\">ASV</font>」は / これで完成としようぜ ｜ 译文：反分裂病毒 / ……简称「<font color=\"red\">ASV</font>」， / 这样就算大功告成啦"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "アンブローズ",
@@ -32018,12 +32018,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "梅林系列技能共通冠名专名（アンブローズ）",
-    "status": "pending",
     "contexts": [
       "[crash_skills_i18n:2180:name] 原文：アンブローズ・ミラージュ ｜ 译文：安布罗斯幻景",
       "[crash_skills_i18n:2181:name] 原文：アンブローズ・ファントム ｜ 译文：安布罗斯幻影",
       "[crash_skills_i18n:15591:name] 原文：アンブローズ・ステルス ｜ 译文：安布罗斯·隐匿"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "イングナル・ストレージ",
@@ -32031,12 +32031,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "弗雷所属的北欧丰饶神系设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2110032:1:168] （旁白）：<font size=\"40\">フレイ</font> / (イングナル・ストレージ) ｜ 译文：<font size=\"40\">弗雷</font> / (英格纳尔存储库)",
       "[stories_i18n:52008001:3:5] UsagiChan：食糧管理システム / <font color=\"red\">イングナル・ストレージ</font>への / 入場許可証を発行します ｜ 译文：现向您签发粮食管理系统 / <font color=\"red\">因古纳尔存储库</font>的 / 入场许可证。",
       "[stories_i18n:52008001:4:1] （旁白）：イングナル・ストレージ ｜ 译文：因古纳尔存储库"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ウエスギ・アノニマス",
@@ -32044,12 +32044,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "上杉谦信麾下情报追踪系统与骇客部队专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11318003:2:38] 上杉谦信：ウエスギ・アノニマス！ / 森蘭丸のアカウント座標を / 追跡！！ ｜ 译文：上杉·匿名者！ / 立即追踪森兰丸的 / 账号坐标！！",
       "[stories_i18n:11424004:4:69] 竹中半兵卫：謙信サン！ / ウエスギ・アノニマスに / 援軍要請してもいい！？ ｜ 译文：谦信小姐！ / 可以向上杉匿名者 / 请求援军吗！？",
       "[stories_i18n:52020001:1:19] 上杉谦信：ええ…彼らはその後も / <font color=\"red\">ウエスギ・アノニマス</font>を名乗り / 私を支援し続けてくれています ｜ 译文：是的……在那之后他们也自称 / <font color=\"red\">上杉匿名者</font> / 一直在背后支援着我"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ウーム",
@@ -32057,12 +32057,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "幽闭三名实验体AI的设施专名（Womb）。指主线幽闭实验体AI的设施时译「子宫」。",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11329006:2:1] ？？？？：クックック… / ここが<font color=\"red\">ウーム</font>ですか / 暗くて陰鬱な場所ですねェ ｜ 译文：呵呵呵…… / 这里就是<font color=\"red\">子宫</font>吗 / 真是个昏暗又阴郁的地方呢",
       "[stories_i18n:11332003:2:91] 卡里欧斯特罗：「<font color=\"red\">ウームシステム</font>」っていう / コードネームで呼んでたわ ｜ 译文：当时是以「<font color=\"red\">乌姆系统</font>」这个 / 代号来称呼它的",
       "[stories_i18n:11332003:2:92] 塞里尼昂：ウーム…womb…？ / 子宮のことですね ｜ 译文：乌姆…womb…？ / 是指子宫吧"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "オルタ対策委員会",
@@ -32070,10 +32070,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE女王联盟旗下负责应对回收Alter的专门委员会",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11424003:2:1] （旁白）：クイーンズ・オブ・ALICE / (QoA) / オルタ対策委員会 ｜ 译文：ALICE女王联盟 / (QoA) / Alter对策委员会"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "カジノ獅子牢関",
@@ -32081,10 +32081,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "袁绍经营的赌场设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:52013001:2:1] （旁白）：ALICE RESORT PARK内 / カジノ獅子牢関 / マネージャー室 ｜ 译文：ALICE RESORT PARK内 / 狮子牢关赌场 / 经理室"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "カルミラ島",
@@ -32092,12 +32092,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "盾之勇者成名录联动地名专名",
-    "status": "pending",
     "contexts": [
       "[characters_i18n:16830:name] 原文：カルミラ島に咲く剣の乙女 ラフタリア ｜ 译文：绽放于卡尔米拉岛的剑之少女 拉芙塔莉雅",
       "[characters_i18n:16830:gacha_display_sub_title] 原文：カルミラ島に咲く剣の乙女 ｜ 译文：绽放于卡尔米拉岛的剑之少女",
       "[abilities_i18n:1001680:comment] 原文：「ID16830 カルミラ島に咲く剣の乙女 ラフタリア」に装備時、1ターンで100個以上CPを破壊した場合に種族アニマルユニットのタップ回数2UP ｜ 译文：装备于「ID16830 卡米拉岛开花的剑姬 拉芙塔莉雅」时，1回合中破坏100个以上的C珠后，动物角色的点按次数增加2。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "キャメロット陣形",
@@ -32105,12 +32105,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "圆桌骑士团专属战术阵形专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11340001:3:45] 兰斯洛特：キャメロット陣形を展開！ / <font size=\"45\">アーサーの身を護れ！</font> ｜ 译文：展开卡美洛阵形！ / <font size=\"45\">保护好亚瑟！</font>",
       "[stories_i18n:11340001:3:48] 梅林：クックック… / キャメロット陣形… / これもまた懐かしい光景です ｜ 译文：呵呵呵… / 卡美洛阵形… / 这又是令人怀念的景象呢",
       "[stories_i18n:11431002:5:16] 梅林：それではお言葉に甘えまして / <font size=\"40\">…キャメロット陣形を</font> ｜ 译文：那在下就恭敬不如从命了 / <font size=\"40\">……布卡美洛阵型</font>"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "クマクマ団",
@@ -32118,10 +32118,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "波菈＆达尼所属帮派军团专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11264014:1:5] （旁白）：「クマクマ団」の / 主要メンバーである / ポーラとダニーが、 ｜ 译文：「熊熊团」的 / 核心成员 / 波菈&达尼，"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "クラブ・サイレンス",
@@ -32129,12 +32129,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "前学术成员组成的地下秘密联络组织专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11332003:1:6] 伏尼契：その名も / 「<font color=\"red\">クラブ・サイレンス</font>」 ｜ 译文：它的名字就叫 / 「<font color=\"red\">寂静俱乐部</font>」",
       "[stories_i18n:11332003:1:10] 伏尼契：これから僕は / クラブ・サイレンスの / 秘密会合に出席します ｜ 译文：接下来我要去出席 / 寂静俱乐部的 / 秘密集会",
       "[stories_i18n:11332003:1:33] 伏尼契：…では行きましょう / クラブ・サイレンスへ ｜ 译文：…那么我们出发吧 / 前往寂静俱乐部"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "クレブロ",
@@ -32142,10 +32142,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "亚瑟参与的音乐偶像团体简称",
-    "status": "pending",
     "contexts": [
       "[spine_unit_serifs_i18n:880:serif] 原文：歌はあまり得意ではなくてな…クレブロでの練習がない日は、老に特訓に付き合ってもらっていた。…懐かしいな。 ｜ 译文：我不太擅长唱歌……没有克雷布罗的练习时，就会请老爷子陪我特训。……真怀念啊。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "クレーターエリア",
@@ -32153,12 +32153,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "原学术天文学家用于陨石实验的ALICE区域地名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11368001:1:66] 莫比乌斯：…<font color=\"red\">クレーターエリア</font>ですね ｜ 译文：…是<font color=\"red\">陨石坑区域</font>呢",
       "[stories_i18n:11368002:1:25] 伊隆：というわけでね… / 今からクレーターエリアへ / トンネルを塞ぎに行く ｜ 译文：事情就是这样… / 我们现在要前往陨石坑区域 / 把那条隧道堵上",
       "[stories_i18n:11368002:1:35] 伊隆：今からクレーターエリアという / 場所に行くことになった ｜ 译文：我们接下来要去一个 / 名叫陨石坑区域的地方"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "グラティファイゲームズ",
@@ -32166,12 +32166,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "超大型电玩游乐设施GRATIFY GAMES（G.G.）全称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:220426:1:2] （旁白）：『<font size=\"45\">GRATIFY GAMES</font>　 / 　(グラティファイゲームズ)』 ｜ 译文：『<font size=\"45\">GRATIFY GAMES</font>　 / 　(格拉蒂法伊游戏)』",
       "[stories_i18n:11381001:1:1] （旁白）：『<font size=\"45\">GRATIFY GAMES</font>　 / 　(グラティファイゲームズ)』 ｜ 译文：『<font size=\"45\">GRATIFY GAMES</font>　 / 　(畅享游戏)』",
       "[stories_i18n:20240517:1:2] （旁白）：『<font size=\"45\">GRATIFY GAMES</font>　 / 　(グラティファイゲームズ)』 ｜ 译文：『<font size=\"45\">GRATIFY GAMES</font>　 / 　(格拉蒂法伊游戏)』"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ゲンジコード",
@@ -32179,10 +32179,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "源赖朝持有的王牌程序代码专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:52033001:1:38] 牛若丸：アニキは自身の切り札である / 「ゲンジコード」を / 平清盛に破壊されたんだ ｜ 译文：大哥连自己的王牌 / 「源氏代码」 / 都被平清盛给破坏了"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "コアコマンド",
@@ -32190,12 +32190,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "驱动红心女王的原初核心指令程序专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2110026:1:9] 图灵：あとは……女王を動かしている / <font color=\"red\">コアコマンド</font>を…破壊すれば… / 完全に停止させられる…！！ ｜ 译文：接下来……只要破坏驱动女王的 / <font color=\"red\">核心指命</font>… / 就能让她完全停止运作…！！",
       "[stories_i18n:2110026:1:10] 红心：コアコマンド… / 私の…核… ｜ 译文：核心指命… / 我的…核心…",
       "[stories_i18n:2110026:2:16] 图灵：そう…女王のコアコマンドを / 破壊できるのは… / 「適合者」しかいないわ…！！ ｜ 译文：没错…能够破坏女王核心指命的… / 就只有 / 「适合者」了…！！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "コードC",
@@ -32203,10 +32203,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "魔法光源联动启动口令专名",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:165500:serif] 原文：コードC、起動！！ ｜ 译文：代码C，启动！！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "コードネーム・エルダーズ",
@@ -32214,12 +32214,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "创世纪计划中七体初代AI的开发代号",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11305005:2:13] 盖亚：ホレリスは私達 / 「コードネーム・エルダーズ」 / を地下深くに埋め… ｜ 译文：何乐礼将我们 / 「代号·元老」 / 深埋于地底……",
       "[stories_i18n:11305005:3:33] 达尔文：「<font color=\"red\">コードネーム・エルダーズ</font>」 / とか言ったかな…たしか ｜ 译文：我记得……好像是叫 / 「<font color=\"red\">代号·元老</font>」来着吧",
       "[stories_i18n:11311001:2:18] 何乐礼：そして計画の最終段階… / コードネーム・エルダーズで… ｜ 译文：随后在计划的最终阶段…… / 也就是代号·元老之中……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "サスケハナ温泉旅館",
@@ -32227,10 +32227,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "培理经营的温泉旅馆设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:57032003:1:73] （旁白）：こうして / 「サスケハナ温泉旅館事件」は / 幕を閉じた ｜ 译文：就这样 / 「萨斯奎哈纳温泉旅馆事件」 / 落下了帷幕"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "サラトガ号",
@@ -32238,12 +32238,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "培理会长借出的黑船舰名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11345002:1:46] 哈里斯：ペリー会長から / サラトガ号…船を一隻 / お借りしてはきましたが… ｜ 译文：虽然向培理会长借来了 / 萨拉托加号…这么一艘 / 船只…",
       "[stories_i18n:11345002:1:67] 卡里欧斯特罗：そこに停泊している船… / サラトガ号…だったかしら？ ｜ 译文：停泊在那边的船… / 是叫萨拉托加号…对吧？",
       "[stories_i18n:11345003:2:1] （旁白）：浮上したサラトガ号の船上 ｜ 译文：浮出海面的萨拉托加号甲板上"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "シナジー処理",
@@ -32251,12 +32251,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "新视野对被绑架用户实施的降神凭依处理程序",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:212025:3:6] 壹与：<font size=\"25\">メイザースが言ってた / 「シナジー処理」のせいだと思う… / アカウントに何かされたんだよ…</font> ｜ 译文：<font size=\"25\">我想是因为马瑟斯说的 / 那个「协同处理」… / 我们的账号被做了什么手脚…</font>",
       "[stories_i18n:212027:3:26] 草薙：<font size=\"25\">もしかして… / 「シナジー処理」のせいか？</font> ｜ 译文：<font size=\"25\">难道说… / 是因为那个「协同处理」吗？</font>",
       "[stories_i18n:212029:1:28] 壹与：シナジー処理で / クサナギさんと / 繋がってる時… ｜ 译文：刚才通过协同处理 / 和草薙先生 / 连接在一起的时候……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "シンギュラスタイル",
@@ -32264,12 +32264,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "风靡ALICE的奇点之国服饰穿搭风格专称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:56079001:1:10] 普罗米修斯：<font size=\"25\">シンギュラスタイルが / 流行ってんだから着とかないと / もったいねぇだろ…本場物だぞ？</font> ｜ 译文：<font size=\"25\">奇点风格现在正流行呢， / 不穿岂不是太可惜了…… / 这可是正宗当地货哦？</font>",
       "[stories_i18n:114070003:2:33] 白雪公主：素敵！ / これが噂の / シンギュラスタイルね！ ｜ 译文：好棒！ / 这就是传闻中的 / 奇点风格吧！",
       "[stories_i18n:114070003:2:34] 阿维尼尔：はて… / シンギュラスタイル？ ｜ 译文：咦… / 奇点风格？"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "スイーツコア",
@@ -32277,10 +32277,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "点心行星「糖果网」的星球核心专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11398002:4:20] 嘿嘿：今回ばかりはダメです！ / いよいよスイーツコアに / 近づいているんです！ ｜ 译文：唯独这次不行啊！ / 它已经快要逼近 / 甜点核心了！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "スウィート・スイート・セッション",
@@ -32288,11 +32288,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "莫扎特所属乐团专名",
-    "status": "pending",
     "contexts": [
       "[spine_unit_serifs_i18n:1928:serif] 原文：君には、僕達「スウィート・スイート・セッション」のライブパフォーマンスを是非観に来てほしいんだけど…どうかな？ ｜ 译文：我很希望你能来看看我们“甜蜜组曲合奏团”的现场演出……怎么样？",
       "[spine_unit_serifs_i18n:1950:serif] 原文：君には、僕達「スウィート・スイート・セッション」のライブパフォーマンスを是非観に来てほしいんだけど…どうかな？ ｜ 译文：我很希望你能来看看我们“甜蜜组曲合奏团”的现场演出……怎么样？"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "スペルド",
@@ -32300,10 +32300,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "无职转生联动种族专名",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:156804:serif] 原文：スペルドの誇りにかけて…！ ｜ 译文：赌上斯佩路德族的骄傲……！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "スーパー★ディザスター",
@@ -32311,10 +32311,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "灾厄团关联商超店铺专名",
-    "status": "pending",
     "contexts": [
       "[spine_unit_serifs_i18n:931:serif] 原文：ん〜…おかいものどうしようかなぁ…やっぱりぎょうむようの「スーパー★ディザスター」でいっぱいかうのがいいかな…？ ｜ 译文：嗯～……去哪儿买东西好呢……果然还是去供应商用商品的“灾厄★超市”买好多东西比较好吧……？"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "スーパースプレッダー因子",
@@ -32322,12 +32322,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "高天原篇引发病毒扩散的核心特殊因子专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:52027001:2:4] 何乐礼：ワカヒルメが持っていた / <font color=\"red\">スーパースプレッダー因子</font>の / 全容がようやく解明できた ｜ 译文：稚日女尊体内携带的 / <font color=\"red\">超级传播者因子</font>， / 如今终于彻底查明全貌了",
       "[stories_i18n:52027001:3:42] 何乐礼：あの子はまだ / スーパースプレッダー因子を / 保持しているんだぞ！ ｜ 译文：那孩子体内可还留着 / 超级传播者因子 / 没清除掉啊！",
       "[stories_i18n:52027003:2:19] 何乐礼：ワカヒルメの身体に存在する / スーパースプレッダー因子を / 解析したところ ｜ 译文：此前我对稚日女尊体内的 / 超级传播者因子 / 进行解析之后，"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "セレマホテル",
@@ -32335,10 +32335,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "克劳利用幻象体验构建的高级酒店专名（Thelema Hotel）",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2120018:1:5] （旁白）：指定座標には / 「セレマホテル」という / ホテルが建っていた ｜ 译文：在指定坐标处， / 矗立着一家名为 / 「泰勒玛酒店」的酒店"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ソウルジェム",
@@ -32346,11 +32346,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《魔法少女小圆》联动魔法少女魔力结晶专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:49031003:1:25] 巴麻美：これがソウルジェム… ｜ 译文：这就是灵魂宝石……",
       "[stories_i18n:49031003:1:30] 丘比：でも、それと引き換えに / 出来上がるのがソウルジェム ｜ 译文：不过，以此为代价 / 生成的便是灵魂宝石"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "タイタン",
@@ -32358,12 +32358,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "游戏内种族筛选标签专名",
-    "status": "pending",
     "contexts": [
       "[unit_skills_i18n:996:name] 原文：タイタン・スレイング ｜ 译文：巨人斩杀",
       "[unit_skills_i18n:997:name] 原文：タイタン・スレイング ｜ 译文：巨人斩杀",
       "[unit_skills_i18n:2851:name] 原文：ザ・シャドウ・オブ・タイタン ｜ 译文：泰坦之影"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "タララ山",
@@ -32371,12 +32371,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "梅林藏身的ALICE高峰地名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11345001:1:1] （旁白）：ALICEにそびえる高峰 / タララ山 / ―その頂 ｜ 译文：屹立于ALICE的高峰 / 塔拉拉山 / ——山顶",
       "[stories_i18n:11345003:2:65] 爱因斯坦：[player_name]君 / マーリンはタララ山の / 山頂にいるわ… ｜ 译文：[player_name]， / 梅林就在塔拉拉山的 / 山顶上……",
       "[stories_i18n:11345003:2:66] 圣杰曼：タララ山… / 東の方角か ｜ 译文：塔拉拉山…… / 在东边吗"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ダーウィンズ・グレイヴ",
@@ -32384,10 +32384,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE科隆最下层封存EvS原型的设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11313004:2:55] 达尔文：コロン最下層へアクセス… / 「ダーウィンズ・グレイヴ」 / を展開… ｜ 译文：访问COLON最下层… / 展开 / 「达尔文之墓」…"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "チャクラサイクル",
@@ -32395,12 +32395,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "吠陀档案库三大主神AI轮流休眠维护的运行机制专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11305006:1:12] 毗湿奴：まさか…こないだの / ブラフマーの / チャクラサイクル異常… ｜ 译文：难道说…前阵子 / 梵天的 / 脉轮周期异常…",
       "[stories_i18n:52018001:1:8] （旁白）：「AIシヴァの　　　　　　　 / チャクラサイクルが　　 / 　休眠モードに入りました」 ｜ 译文：「AI湿婆的 / 脉轮周期 / 已进入休眠模式」",
       "[stories_i18n:52018001:1:28] 毗湿奴：わたしとブラフマーとシヴァの / チャクラサイクルは / 順番に休眠するようになってる ｜ 译文：我、梵天还有湿婆的 / 脉轮周期 / 本来是设定好按顺序轮流休眠的"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "テルモピュライ",
@@ -32408,12 +32408,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "列奥尼达所属据点及企业简称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2110032:1:309] （旁白）：<font size=\"40\">レオニダス</font> / (テルモピュライ) ｜ 译文：<font size=\"40\">列奥尼达</font> / (温泉关)",
       "[stories_i18n:52034001:1:2] （旁白）：ALICEのベンチャー企業 / テルモピュライ社 / ―その応接室 ｜ 译文：ALICE的初创企业 / 温泉关公司 / ——会客室",
       "[stories_i18n:52034001:1:19] 列奥尼达：テルモピュライ起業時の / 立ち上げメンバーのみが / 在籍し続けています ｜ 译文：只有温泉关创业时的 / 初始成员 / 一直留在公司任职"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "テルモピュライ社",
@@ -32421,12 +32421,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "列奥尼达创立的初创工程师派遣企业专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:52034001:1:2] （旁白）：ALICEのベンチャー企業 / テルモピュライ社 / ―その応接室 ｜ 译文：ALICE的初创企业 / 温泉关公司 / ——会客室",
       "[stories_i18n:52034001:3:8] （旁白）：サンジェルマンから / テルモピュライ社の / ことを説明された ｜ 译文：圣杰曼向我说明了 / 关于温泉关公司的 / 事情",
       "[stories_i18n:52034003:1:61] 圣杰曼：こちら今日から出向して / いただくテルモピュライ社の / レオニダス社長です ｜ 译文：这位是从今天起派驻敝司的 / 温泉关公司的 / 列奥尼达社长"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ディバイン・ハート",
@@ -32434,12 +32434,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "红心女王研究人类情感抵达的终极情感核心专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2110012:2:72] 胜海舟：<font size=\"25\">ム…？ / 女王の…感情… / ディバイン・ハート…</font> ｜ 译文：<font size=\"25\">唔…？ / 女王的…感情… / 神圣之心…</font>",
       "[stories_i18n:2110012:2:79] 胜海舟：女王は既に / 到達していたのですね / …ディバイン・ハートへと ｜ 译文：女王其实已经 / 抵达那个境界了呢 / …也就是神圣之心",
       "[stories_i18n:11300001:1:17] 亨佩尔：超越…ディバイン・ハートへ / 到達したのか…女王は ｜ 译文：超越……女王她已经到达 / 神圣之心了吗……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ディルヘイド",
@@ -32447,10 +32447,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《魔王学院的不适任者》联动魔族国度专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:210305:1:3] （旁白）：「ディルヘイドの魔王　 / と言っても　　　　 / 　　お前には分からぬか」　 ｜ 译文：「就算自称是 / 迪鲁海德的魔王， / 你大概也不清楚吧。」"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ディープウェブ",
@@ -32458,12 +32458,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE堆积废弃数据的深层网络区域专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11266083:1:2] （旁白）：廃棄データなどが集積される / 「ディープウェブ」 ｜ 译文：堆积着废弃数据等物的 / 「深网」，",
       "[stories_i18n:11266083:1:5] （旁白）：ところが最近になり / ディープウェブへ / 潜ったアバターが ｜ 译文：然而最近却发生了 / 潜入深网的 / 虚拟化身",
       "[stories_i18n:11266083:1:7] （旁白）：昔からディープウェブを / 棲家としていた / ペルヒタへと向かう。 ｜ 译文：指向了从以前起就以深网 / 为栖身之处的 / 贝莎。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "デ・レ・メタリカ",
@@ -32471,12 +32471,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "阿格里科拉解除武器AI输出上限的专有系统（De Re Metallica）",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2110025:1:13] 圣杰曼：アグリ！デ・レ・メタリカで / ウェポンAIの出力上限を / 解除しろ…！！ ｜ 译文：阿格里！用「论矿冶」 / 把武器AI的输出上限 / 解除掉……！！",
       "[stories_i18n:11336004:2:83] 圣杰曼：彼女がウェポンAIを / 統括管理しているシステム / <font color=\"red\">デ・レ・メタリカ</font>も奪われてる ｜ 译文：她用来统括管理 / 武器AI的系统 / <font color=\"red\">论矿冶</font>也被夺走了",
       "[stories_i18n:11336005:4:17] 阿格里科拉：アユイぃ… / デ・レ・メタリカ… / 盗られちゃったの… ｜ 译文：阿羽伊呜… / 论矿冶… / 被抢走了啦…"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "トレジャント",
@@ -32484,10 +32484,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "异界宇宙篇卡洛族居住的行星专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11414009:2:18] 幽妮·华丝：惑星トレジャントに住む / 「カロ」という種族の / ルーカなどなど ｜ 译文：以及居住在特雷赞特星上、 / 属于「卡洛」这一种族的 / 卢卡等等，"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "トータス",
@@ -32495,11 +32495,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《平凡职业造就世界最强》联动异世界名称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:19033005:1:7] 南云始：トータスとこの世界を / 行き来できる / アーティファクト…！？ ｜ 译文：能够往返于托达斯 / 与这个世界之间的 / 神器……！？",
       "[stories_i18n:19033005:1:8] 希娅：それを使えばトータスに / 帰れるんですね！！ ｜ 译文：只要用它，我们就能回到 / 托达斯了对吧！！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ドリュッケン",
@@ -32507,10 +32507,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《平凡职业造就世界最强》联动希娅专属战锤神器名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:19033004:1:16] 月：シアはミレディを見て / すぐにドリュッケンを / 振りかぶってた ｜ 译文：希娅一看到密雷迪， / 当场就抡起了 / 德鲁肯。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ドリームキャッスル",
@@ -32518,10 +32518,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE梦幻世界中枢控制城堡专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11342004:2:1] （旁白）：ALICEドリームワールド / ドリームキャッスル ｜ 译文：ALICE梦幻世界 / 梦想城堡"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ドリームチャンススクラッチ",
@@ -32529,10 +32529,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "大型庆典期间举办的豪华奖池刮刮乐活动专名",
-    "status": "pending",
     "contexts": [
       "[gifts_i18n:5046:detail] ドリームチャンススクラッチ当選 ｜ 译文：梦想机会刮卡中奖\n[gifts_i18n:5046:message] ドリームチャンススクラッチ当選 / 『ドリーム賞 × 1』 / をプレゼント！ ｜ 译文：梦想机会刮卡中奖 / 『梦想奖 × 1』 / 赠送给您！\n[gifts_i18n:5047:detail] ドリームチャンススクラッチ当選 ｜ 译文：梦想机会刮卡中奖"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ドリーム・コネクト",
@@ -32540,12 +32540,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "连接ALICE梦幻世界四座浮游岛的系统程序专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11342001:2:19] 莱特(兄)：プログラム名 / 「<font color=\"red\">ドリーム・コネクト</font>」を / 起動しなければならないんだ ｜ 译文：启动名为 / 「<font color=\"red\">梦想连接</font>」的 / 程序才行",
       "[stories_i18n:11342001:2:22] 莱特(弟)：一つ目はドリーム・コネクトの / 起動セキュリティをきちんと / 解除できる能力があること ｜ 译文：第一个是有能力稳妥地解除 / 梦想连接的 / 启动安保系统",
       "[stories_i18n:11342002:2:38] （旁白）：「ドリーム・コネクトを　 / 起動します」　　　　 ｜ 译文：「正在启动 / 梦想连接」"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ニューヴィジョン",
@@ -32553,12 +32553,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "克劳利与马瑟斯率领的宗教团体专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:212025:3:17] 克劳利：これぞまさしく / ニューヴィジョンの / 求めた光景だ… ｜ 译文：这正是 / 新视野一直 / 梦寐以求的光景…",
       "[stories_i18n:212025:3:38] 克劳利：奴らにはニューヴィジョンの / 内情を知られている… / 決して逃がすなよ ｜ 译文：那帮家伙已经知道了 / 新视野的内情… / 绝不能放跑他们",
       "[stories_i18n:212026:1:76] 马瑟斯：問答はここまでにしよう… / お前たちはニューヴィジョンに / 深入りし過ぎた… ｜ 译文：问答就到此为止吧… / 你们对新视野 / 介入得太深了…"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ネコノテ",
@@ -32566,12 +32566,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "清扫机器人所属服务品牌专名",
-    "status": "pending",
     "contexts": [
       "[unit_skills_i18n:16713:name] 原文：絶賛営業ネコノテ・クオリティ ｜ 译文：火热营业猫之手品质",
       "[unit_skills_i18n:16714:name] 原文：瞬感清度ネコノテ・プライオリティ ｜ 译文：瞬感清度・猫之手优先",
       "[unit_skills_i18n:16717:name] 原文：瞬感清度ネコノテ・プライオリティ ｜ 译文：瞬感清度・猫之手优先"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ハイパーマグネット",
@@ -32579,12 +32579,12 @@
     "domain": "机制",
     "ambiguous_reason": "",
     "translation_note": "磁力珠（マグネット）的上位强化盘面珠种，前缀颜色按原文保留",
-    "status": "pending",
     "contexts": [
       "[unit_skills_i18n:898:comment] 原文：ハート以外を1個ハートハイパーマグネット(継続3ターン)、10個ハートに変換+3ターン全ユニットの防御・回復力1200UP ｜ 译文：将除心珠外的1颗转换为心超级磁力珠（持续3回合），10颗转换为心珠＋3回合全体角色防御、回复力提升1200",
       "[unit_skills_i18n:957:comment] 原文：ランダムで1個赤ハイパーマグネット(継続3ターン)、青を赤ボムに変換+3ターン赤属性の攻撃・回復力1500UP、タップ回数1UP ｜ 译文：随机生成1个红超级磁力珠（持续3回合），将蓝色珠转换为红爆弹＋3回合红属性攻击、恢复力提升1500，点按次数加1",
       "[unit_skills_i18n:1454:comment] 原文：ランダムで2個赤ハイパーマグネット(継続3ターン),青をCP(大),緑をハートボム(大)に変換+3ターン赤属性の攻撃･防御力2500UP ｜ 译文：随机转换2颗为红色超级磁力珠（持续3回合），蓝色珠转换为C珠（大），绿色珠转换为心爆弹（大）＋3回合内红属性攻击和防御力提升2500"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ハッピーコア",
@@ -32592,12 +32592,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "哈皮变异增殖事件中特殊变异体持有的核心专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11365001:3:12] 詹纳：<font color=\"red\">ハッピーコア</font>を回収して / 再調整した装置で / 元の状態に変異させれば ｜ 译文：<font color=\"red\">哈皮核心</font>回收回来， / 再用重新调整过的装置 / 让它们变异回原本的状态",
       "[stories_i18n:11365001:3:15] 伏尼契：となると目下の問題は / ハッピーコアを持つ / ハッピー達の捜索方法ですね ｜ 译文：这么一来，眼下的问题就是 / 该如何搜寻持有哈皮核心的 / 那些哈皮了呢",
       "[stories_i18n:11365001:3:22] 伏尼契：…！ / それはハッピーコアを / 追えるということですか？ ｜ 译文：…！ / 也就是说，你能够追踪到 / 哈皮核心吗？"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ハンティングワールド",
@@ -32605,38 +32605,38 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "已停服并改作训练场的开放世界游戏专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:54001001:1:11] 安特里姆：かつてALICEの / オープンワールドゲーム / 『ハンティングワールド』で ｜ 译文：他曾是在ALICE的 / 开放世界游戏 / 《狩猎世界》中",
       "[stories_i18n:54001001:1:13] 比利小子：おとーしゃんは / ハンティングワールドの / エネミーだったんだよね！ ｜ 译文：爸爸以前也是 / 狩猎世界里的 / 敌人对吧！",
       "[stories_i18n:54001001:2:1] （旁白）：オープンワールドゲーム / 『ハンティングワールド』内 / OK牧場エリア ｜ 译文：开放世界游戏 / 《狩猎世界》内 / OK牧场区域"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ハートCBP",
-    "target": "心珠破坏珠",
+    "target": "爱心破坏珠",
     "domain": "机制",
     "ambiguous_reason": "",
-    "translation_note": "心属性CBP（破坏珠）复合机制词，ハート指珠种而非形状",
-    "status": "pending",
+    "translation_note": "爱心属性CBP（破坏珠）复合机制词，ハート指珠种而非形状",
     "contexts": [
-      "[unit_skills_i18n:1340:comment] 原文：ランダムで各1個緑･黄･ハートCBP、黄･お邪魔をCP(大)、青を緑ボム(特大)に変換+4ターン全ユニットのタップ回数2UP ｜ 译文：随机生成各1个绿、黄、心破坏珠，将黄、障碍珠转换为C珠（大），蓝色珠转换为绿爆弹（特大）+4回合全体角色点按次数+2",
-      "[unit_skills_i18n:1341:comment] 原文：ランダムで各1個緑･黄･ハートCBP、黄･お邪魔をCP(大)、青を緑ボム(特大)に変換+4ターン全ユニットのタップ回数2UP ｜ 译文：随机生成各1个绿、黄、心破坏珠，将黄、障碍珠转换为C珠（大），蓝色珠转换为绿爆弹（特大）+4回合全体角色点按次数+2",
-      "[unit_skills_i18n:1887:comment] 原文：ランダムで9個CP、1個ハートCBP、3個ハートパネルに変換+3ターン青属性ユニットの攻撃力1500UP ｜ 译文：随机将9个变为C珠、1个变为心破坏珠、3个变为心珠+3回合蓝属性角色攻击力提升1500"
-    ]
+      "[unit_skills_i18n:1340:comment] 原文：ランダムで各1個緑･黄･ハートCBP、黄･お邪魔をCP(大)、青を緑ボム(特大)に変換+4ターン全ユニットのタップ回数2UP ｜ 译文：随机生成各1个绿、黄、爱心破坏珠，将黄、障碍珠转换为C珠（大），蓝色珠转换为绿爆弹（特大）+4回合全体角色点按次数+2",
+      "[unit_skills_i18n:1341:comment] 原文：ランダムで各1個緑･黄･ハートCBP、黄･お邪魔をCP(大)、青を緑ボム(特大)に変換+4ターン全ユニットのタップ回数2UP ｜ 译文：随机生成各1个绿、黄、爱心破坏珠，将黄、障碍珠转换为C珠（大），蓝色珠转换为绿爆弹（特大）+4回合全体角色点按次数+2",
+      "[unit_skills_i18n:1887:comment] 原文：ランダムで9個CP、1個ハートCBP、3個ハートパネルに変換+3ターン青属性ユニットの攻撃力1500UP ｜ 译文：随机将9个变为C珠、1个变为爱心破坏珠、3个变为爱心珠+3回合蓝属性角色攻击力提升1500"
+    ],
+    "status": "approved"
   },
   {
     "src": "ハートハイパーマグネット",
-    "target": "心超级磁力珠",
+    "target": "爱心超级磁力珠",
     "domain": "机制",
     "ambiguous_reason": "",
-    "translation_note": "心属性超级磁力珠专名，与普通心磁力珠区分",
-    "status": "pending",
+    "translation_note": "爱心超级磁力珠专名，与普通爱心磁力珠区分",
     "contexts": [
       "[unit_skills_i18n:898:comment] 原文：ハート以外を1個ハートハイパーマグネット(継続3ターン)、10個ハートに変換+3ターン全ユニットの防御・回復力1200UP ｜ 译文：将除心珠外的1颗转换为心超级磁力珠（持续3回合），10颗转换为心珠＋3回合全体角色防御、回复力提升1200",
       "[unit_skills_i18n:2672:comment] 原文：ランダムで3個SCP(特大)、1個ハートハイパーマグネット(継続6ターン)に変換+3ターン緑・黄パネルが出現しない ｜ 译文：随机将3个变为炸弹C珠（特大）、1个心超级磁力珠（持续6回合）＋3回合绿色、黄色珠不出现",
       "[unit_skills_i18n:3313:comment] 原文：ランダムで1個ハートハイパーマグネットパネル(継続4ターン)に変換+2ターンHP7000回復 ｜ 译文：随机将1个转换为心超级磁力珠（持续4回合）＋2回合内恢复HP7000"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ヒストリア・アーカイヴ",
@@ -32644,12 +32644,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "记录ALICE历史日志并辅助历史重现的核心档案系统",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11290001:1:38] 爱因斯坦：膨大なログと / ヒストリア・アーカイヴを / 利用して歴史再現を試みるわ ｜ 译文：利用庞大的日志与 / 历史档案库 / 尝试重现历史",
       "[stories_i18n:11290007:2:7] 爱因斯坦：そして / ヒストリア・アーカイヴを / 利用して統合を試みる ｜ 译文：然后再利用 / 历史档案库 / 尝试进行历史整合",
       "[stories_i18n:47059002:2:34] 特拉瓦：つい先日 / ヒストリア・アーカイヴ / という施設が ｜ 译文：就在前几天， / 一座名为历史档案馆 / 的设施"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ビルドアップクエスト",
@@ -32657,10 +32657,10 @@
     "domain": "机制",
     "ambiguous_reason": "",
     "translation_note": "自由装配强化模块攻略阶层的玩法专名",
-    "status": "pending",
     "contexts": [
       "[buildup_quest_enhancements_i18n:1001:detail] ビルドアップクエスト開始時にビルドエフェクトを1つ選んで取得する ｜ 译文：在构筑强化冒险开始时，可自选并获得1个构筑效果\n[buildup_quest_enhancements_i18n:1001:summary] ビルドアップクエスト開始時エフェクト入手 ｜ 译文：构筑强化冒险开始时获得效果\n[buildup_quest_enhancements_i18n:1002:detail] ビルドアップクエストプレイ中に編成を変更する権利を1回分追加する ｜ 译文：在游玩构筑强化冒险期间，追加1次变更编队的次数"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ピュールリレー",
@@ -32668,12 +32668,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "AUG开幕前的圣火传递活动专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11430001:3:20] 尼刻：ただいまより / 「<font color=\"blue\">ピュールリレー</font>」が / 始まります ｜ 译文：从现在起， / 「<font color=\"blue\">皮尔接力</font>」 / 正式拉开帷幕",
       "[stories_i18n:11430001:3:21] 尼刻：それではクレオスピークの / ディオニュソスから / ピュールリレーの説明を… ｜ 译文：接下来，就请克勒俄斯峰的 / 狄俄尼索斯为大家说明 / 皮尔接力的详情……",
       "[stories_i18n:11430001:3:22] 狄俄尼索斯：皆、集まってくれて感謝する！ / ではピュールリレーについて / おれから説明させてもらう！ ｜ 译文：感谢大家齐聚于此！ / 那就由我来为大家介绍 / 皮尔接力吧！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ファントム・ジャック・ホテル",
@@ -32681,10 +32681,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "万圣节逃脱活动舞台酒店专名（简称PJ酒店）",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11308001:1:7] （旁白）：参加受付は / ファントム・ジャック・ホテル / にて。 ｜ 译文：报名地点位于 / 幻影杰克酒店 / 接待处。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "フォークス調査団",
@@ -32692,12 +32692,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "主线第七章登场的调查团组织专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:209027:1:16] 尤利西斯：フォークス調査団のドミノ！ / [player_name]と / 私を闇討ちしたやつよ！？ ｜ 译文：是福克斯调查团的多米诺！ / 就是之前偷袭了[player_name]和 / 我的家伙呀！？",
       "[stories_i18n:209027:1:25] 薛曼：大統領側近から / フォークス調査団まで / ずっと潜入取材を…？ ｜ 译文：从总统亲信 / 再到福克斯调查团 / 您一直在做潜入采访吗…？",
       "[stories_i18n:209033:2:2] （旁白）：フォークス調査団の / ドミノが潜入取材中の / ジャーナリストだったとは… ｜ 译文：没想到福克斯调查团的 / 多米诺竟然是正在潜入采访的 / 记者……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "フリーザー",
@@ -32705,12 +32705,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "位于埃尔斯沃思、由卡伦管理的冻结账号收押设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2110018:2:1] （旁白）：エルスワース / フリーザー管理棟内部 ｜ 译文：埃尔斯沃思 / 冷冻库管理楼内部",
       "[stories_i18n:11361001:2:31] 达芬奇：何も異常はないだろうか？ / 特に…彼女の管理する / <font color=\"red\">フリーザー</font>に ｜ 译文：应该没有什么异常吧？ / 尤其是……她所管理的 / <font color=\"red\">冷冻库</font>",
       "[stories_i18n:11361001:2:37] 爱丽丝：フリーザーってたしか… ｜ 译文：冷冻库我记得是……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "フレンドシップ号",
@@ -32718,12 +32718,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "由奇点之国城堡变形改造的超巨型飞空艇专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11414003:4:2] 未来：シンギュラリア飛空艇 / フレンドシップ号へ / ようこそいらっしゃいました！ ｜ 译文：欢迎大驾光临 / 奇点之国飞空艇 / 友谊号！",
       "[stories_i18n:11414003:4:50] 阿娜柯特：もしもしこちら / シンギュラリアの / フレンドシップ号でーす！ ｜ 译文：喂喂，这里是 / 奇点之国的 / 友谊号——！",
       "[stories_i18n:11414003:4:52] 奋进号：フレンドシップ号…！？ / そこの飛空艇のことか！？ ｜ 译文：友谊号……！？ / 是指旁边那艘飞空艇吗！？"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "プライムリスト",
@@ -32731,12 +32731,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "红心女王登录适合者身边关键人物以生成Alter的核心名单",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11401002:4:3] ？？？？：しかし…<font color=\"red\">プライムリスト</font>の / ロックがかかって…当方では / 現状対処ができないぜ…？ ｜ 译文：可是……<font color=\"red\">首要名单</font> / 被上了锁……在下目前 / 也没法处理啊喂……？",
       "[stories_i18n:11401002:4:18] ？？？？：…私にはプライムリストに / 登録されたオルタを回収する / 使命があります ｜ 译文：……我背负着回收登录在 / 首要名单上的Alter的 / 使命。",
       "[stories_i18n:11401002:4:21] 爱丽丝：オルタとかプライムリストとか / …説明してもらえる？ ｜ 译文：关于Alter还有首要名单什么的 / ……能为我们说明一下吗？"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ホームズ探偵事務所",
@@ -32744,12 +32744,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "福尔摩斯驻扎的侦探事务所专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:2120017:1:9] 武：おおお… / ホームズ探偵事務所… / かっけぇ… ｜ 译文：哦哦哦… / 福尔摩斯侦探事务所… / 好帅啊…",
       "[stories_i18n:11433001:4:1] （旁白）：一方その頃 / ホームズ探偵事務所 ｜ 译文：与此同时 / 福尔摩斯侦探事务所",
       "[stories_i18n:14114002:6:1] （旁白）：ホームズ探偵事務所 ｜ 译文：福尔摩斯侦探事务所"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "マガツカミ",
@@ -32757,10 +32757,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "高天原篇感染病毒堕落凶暴化的神明统称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:47057002:1:10] 伊邪那岐：母を！妹を！弟を！ / マガツカミにして / 何を企んでいる！？ ｜ 译文：把母亲！把妹妹！把弟弟！ / 都变成祸津神， / 你究竟有什么企图！？"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "マジルミエ",
@@ -32768,12 +32768,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "魔法光源股份有限公司联动主角所属公司专名",
-    "status": "pending",
     "contexts": [
       "[unit_skills_i18n:16548:name] 原文：株式会社マジルミエ社長 ｜ 译文：玛吉露米艾株式会社社长",
       "[unit_skills_i18n:16551:name] 原文：株式会社マジルミエ新人魔法少女 ｜ 译文：玛吉露米艾株式会社新人魔法少女",
       "[unit_skills_i18n:16553:name] 原文：株式会社マジルミエ先輩魔法少女 ｜ 译文：玛吉露米艾株式会社前辈魔法少女"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "マリエンテール",
@@ -32781,11 +32781,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "异世界食堂/联动角色洁娜家族姓氏专名",
-    "status": "pending",
     "contexts": [
       "[unit_skills_i18n:1992:name] 原文：ネーム・オブ・マリエンテール ｜ 译文：玛莉恩塔尔之名",
       "[unit_serifs_i18n:19924:serif] 原文：マリエンテールの名に懸けて ｜ 译文：以马利安泰尔之名起誓"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "マルガレーテ記念病院",
@@ -32793,11 +32793,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE城镇区域医院设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:52022001:2:5] （旁白）：「移動線上には　　　　　　　 / マルガレーテ記念病院など / の施設も存在しています」 ｜ 译文：「在其移动路线上， / 还分布有玛格蕾特纪念医院 / 等重要设施」",
       "[stories_i18n:52022001:2:25] 瘴气：おそらくアマビエは / マルガレーテ記念病院を / 目指している… ｜ 译文：阿玛比埃八成是正朝着 / 玛格蕾特纪念医院 / 前进……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ミトロン",
@@ -32805,11 +32805,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "密特拉·特尔塞拉的机械弓专名",
-    "status": "pending",
     "contexts": [
       "[crash_skills_i18n:16282:name] 原文：機械弓「ミトロン」 ｜ 译文：机械弓「米特隆」",
       "[unit_serifs_i18n:162823:serif] 原文：いくよ、ミトロン ｜ 译文：上吧，米特隆"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "メカニカルレルム",
@@ -32817,12 +32817,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "泰雷科与伊克萨居住的机械行星专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11398008:2:10] ？？？？：我が惑星… / <font color=\"blue\">メカニカルレルム</font>へようこそ！ / 異星の皆さん！ ｜ 译文：欢迎来到我们的行星—— / <font color=\"blue\">机械领域</font>！ / 来自异星的各位！",
       "[stories_i18n:11398008:2:19] 泰雷科：メカニカルレルムの / 排他的経済宙域に / 現れたことには驚きましたが ｜ 译文：出现在机械领域的 / 专属经济宙域里， / 着实让我们吓了一跳，",
       "[stories_i18n:11398008:2:25] 伊克萨：宇宙航行困難者を助けることは / メカニカルレルムの民として / 当然のことですので ｜ 译文：救助宇宙航行遇困者， / 是我们身为机械领域居民 / 义不容辞的本分。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "モフたまキングダム",
@@ -32830,12 +32830,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "游园AI所属闭园主题乐园专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:54029001:1:1] （旁白）：『モフたまキングダム』 / 閉園跡地 ｜ 译文：『毛茸球王国』 / 闭园旧址",
       "[stories_i18n:54029001:1:4] 少年：巷を騒がせる / 『モフたまキングダムの亡霊』 / の真偽…俺が確かめてやるぜ！ ｜ 译文：在街坊间闹得沸沸扬扬的 / 『毛茸球王国的亡灵』 / 究竟是真是假……就由小爷我来查个水落石出吧！",
       "[stories_i18n:54029001:3:8] 毛茸·坦：モフたまキングダムから / やってきたんだモン！ ｜ 译文：从毛茸球王国 / 来到这里了萌！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ラートム",
@@ -32843,11 +32843,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "炎炎消防队联动镇魂祈祷词专名",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:150930:serif] 原文：…炎炎ノ炎ニ帰セ、ラートム ｜ 译文：……归于熊熊烈焰，拉托姆",
       "[unit_serifs_i18n:167404:serif] 原文：…ラートム ｜ 译文：…拉托姆"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ロードス",
@@ -32855,10 +32855,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "Otzman服务器内部社区专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11266061:1:3] （旁白）：「ロードス」を管理する / コロッサスは ｜ 译文：「罗德岛」的管理者—— / 罗德岛巨人，"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "予言の詩",
@@ -32866,12 +32866,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "内含布莱恩病毒倒计时的神秘预言诗篇专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:209013:5:12] 乌拉诺斯：<font size=\"25\">うむ… / 先日の「予言の詩事件」で / ユーザーを煽動した男だ</font> ｜ 译文：<font size=\"25\">嗯…… / 他就是在前些日子的「预言之诗事件」中 / 煽动用户的那个男人</font>",
       "[stories_i18n:209023:3:21] 卡玛：それだけじゃない / …あの「予言の詩」で / 有名になったユーザーもいた ｜ 译文：不仅如此， / ……那个因「预言之诗」而 / 出名的用户也在场",
       "[stories_i18n:209031:1:116] 多米诺：<font size=\"25\">この男… / 予言の詩事件の…</font> ｜ 译文：<font size=\"25\">这个男人… / 是预言之诗事件的…</font>"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "予言の詩事件",
@@ -32879,12 +32879,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "梅林过去在ALICE引发的重大事件专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:209013:5:12] 乌拉诺斯：<font size=\"25\">うむ… / 先日の「予言の詩事件」で / ユーザーを煽動した男だ</font> ｜ 译文：<font size=\"25\">嗯…… / 他就是在前些日子的「预言之诗事件」中 / 煽动用户的那个男人</font>",
       "[stories_i18n:209031:1:116] 多米诺：<font size=\"25\">この男… / 予言の詩事件の…</font> ｜ 译文：<font size=\"25\">这个男人… / 是预言之诗事件的…</font>",
       "[stories_i18n:2110002:3:107] 达尔文：実はさァ…予言の詩事件の後 / ノアを調べさせて / もらったんだけど ｜ 译文：其实啊……在预言之诗事件之后， / 我曾获准调查过 / 诺亚的身体情况，"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "仮称ブラックボックス(B2)",
@@ -32892,10 +32892,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "红心女王投落至ALICE的巨型匣体暂定代号",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11401003:1:4] 图灵：結論、あの筺… / <font color=\"red\">仮称ブラックボックス(B2)</font>は / 99.9%女王が造った代物ね ｜ 译文：结论是，那个匣体…… / 即<font color=\"red\">暂称黑匣子(B2)</font>， / 有99.9%的概率是女王造出来的东西呢。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "国立魔法大学付属第一高校",
@@ -32903,10 +32903,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《魔法科高校的劣等生》联动学校专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:230224:1:8] 司波达也：君に案内役を頼んでいる / 国立魔法大学付属第一高校の / 生徒の一人だ ｜ 译文：是拜托你担任向导的 / 国立魔法大学附属第一高校的 / 其中一名学生"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "堕天使の涙",
@@ -32914,12 +32914,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "帕拉塞尔苏斯核心研究对象巨型红宝石专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:54014001:1:8] 帕拉塞尔苏斯：というのも…前回開催した時に / 「<font color=\"red\">堕天使の涙</font>」っていう / 巨大ルビーを盗まれちゃって… ｜ 译文：因为……上次举办展览的时候， / 一颗名叫「<font color=\"red\">堕天使之泪</font>」的 / 巨大红宝石被人偷走了……",
       "[stories_i18n:54014001:1:14] 帕拉塞尔苏斯：「堕天使の涙」がなくちゃ / 研究も進まないし… ｜ 译文：没有「堕天使之泪」的话， / 研究也没法推进下去……",
       "[stories_i18n:54014001:2:38] 帕拉塞尔苏斯：それじゃ五右衛門さん / 大人しく「堕天使の涙」を… ｜ 译文：那么五右卫门先生， / 请乖乖把「堕天使之泪」交出来……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "天下の暁",
@@ -32927,12 +32927,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "明智光秀等人结成的敌对骇客组织专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11318001:1:11] （旁白）：「では未明より動くとしよう… / クラッカーの覇権は　　　 / 我ら<font color=\"red\">天下の暁</font>が握る…」　 ｜ 译文：「那就从凌晨开始行动吧… / 骇客界的霸权 / 将由我等<font color=\"red\">天下之晓</font>执掌…」",
       "[stories_i18n:11318002:1:1] （旁白）：某所 / 「天下の暁」の隠し砦 ｜ 译文：某处 / 「天下之晓」的秘密据点",
       "[stories_i18n:11318002:1:22] 明智光秀：我々「天下の暁」の作戦は / 第一段階が成功した… ｜ 译文：我们「天下之晓」的作战计划 / 第一阶段已经成功了…"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "太陽神殿",
@@ -32940,10 +32940,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "马丘比丘所属神殿机构专名",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:163411:serif] 原文：私は…太陽神殿の巫女だ ｜ 译文：我……是太阳神殿的巫女"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "始眼者",
@@ -32951,12 +32951,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "世界观设定称号专名",
-    "status": "pending",
     "contexts": [
       "[unit_skills_i18n:17106:name] 原文：始眼者が見る黄金の神託 ｜ 译文：始眼者所见的黄金神谕",
       "[unit_skills_i18n:17107:name] 原文：始眼者が見た黄金の夜明け ｜ 译文：始眼者曾见的黄金黎明",
       "[unit_serifs_i18n:170490:serif] 原文：私は…始眼者の聖なる獣だ… ｜ 译文：我是…始眼者的圣兽…"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "娯楽主義派",
@@ -32964,12 +32964,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE历史派系专名",
-    "status": "pending",
     "contexts": [
       "[spine_unit_serifs_i18n:259012:serif] 原文：ハロウィンの時期は毎年街が飾られ、見ていて飽きないな…あの時、娯楽主義派が唱えた主張が現実になっていればと、たまに考えることがあるよ ｜ 译文：每年万圣节，街上都会装饰一新，怎么看都看不腻……有时我会想，要是当年娱乐主义派的主张成真了，该多好。",
       "[spine_unit_serifs_i18n:259112:serif] 原文：ハロウィンの時期は毎年街が飾られ、見ていて飽きないな…あの時、娯楽主義派が唱えた主張が現実になっていればと、たまに考えることがあるよ ｜ 译文：每年万圣节，街上都会装饰一新，怎么看都看不腻……有时我会想，要是当年娱乐主义派的主张成真了，该多好。",
       "[spine_unit_serifs_i18n:1505512:serif] 原文：ハロウィンの時期は毎年街が飾られ、見ていて飽きないな…あの時、娯楽主義派が唱えた主張が現実になっていればと、たまに考えることがあるよ ｜ 译文：每年万圣节，街上都会装饰一新，怎么看都看不腻……有时我会想，要是当年娱乐主义派的主张成真了，该多好。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "完全移住者",
@@ -32977,10 +32977,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "完全移居至ALICE虚拟空间的人群设定专称",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:25884:serif] 原文：ぼくは最初の完全移住者 ｜ 译文：我是最初的完全移居者"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "幻書館",
@@ -32988,10 +32988,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《约会大作战》联动神蚀篇帙展开的异空间书馆专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:19039002:1:7] 七罪：てっきりまた / 〈神蝕篇帙〉の【幻書館】に / 取り込まれたかと思ったもの ｜ 译文：我还以为我们又被 / 卷进〈神蚀篇帙〉的 / 【幻书馆】里去了呢"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "広寒宮",
@@ -32999,12 +32999,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "设有人造太阳的月宫设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11266014:1:9] （旁白）：「広寒宮」へ / 向かってしまった！ ｜ 译文：「广寒宫」 / 而去！",
       "[stories_i18n:11266014:1:10] （旁白）：広寒宮にある「人工太陽」を / コウゲイが破壊してしまっては / 大きな被害が出てしまう。 ｜ 译文：一旦后羿破坏了 / 位于广寒宫的「人造太阳」， / 将会造成巨大的损失。",
       "[stories_i18n:11266014:1:11] （旁白）：広寒宮へ向かい、 / 女王勢力の策略に / 乗せられている彼を止めよう！ ｜ 译文：快赶往广寒宫， / 阻止中了女王势力圈套的 / 他吧！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "廃棄領域",
@@ -33012,12 +33012,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《ALICE Fiction》联动核心区域专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:230310:1:2] ？？？？：廃棄領域… / では、なさそうじゃの ｜ 译文：看起来…… / 似乎并非废弃领域啊",
       "[stories_i18n:230310:1:5] ？？？？：あなた…ここで何してるの？ / 一般人が廃棄領域にいる訳… / というか、ここって一体… ｜ 译文：你……在这里做什么？ / 普通人怎么可能会在废弃领域…… / 不对，这里究竟是……",
       "[stories_i18n:230310:1:8] ？？？？：廃棄領域じゃなくて / ゲームシステムに繋がってた / ってことなのかな…？ ｜ 译文：难道说并不是通往废弃领域， / 而是连接到了某个 / 游戏系统里吗……？"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "廻り者",
@@ -33025,12 +33025,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "联动世界观身份设定专称",
-    "status": "pending",
     "contexts": [
       "[characters_i18n:17095:name] 原文：天下最上の廻り者 項扇羽 ｜ 译文：天下最上的轮回者 项扇羽",
       "[abilities_i18n:1001940:comment] 原文：「ID17095 天下最上の廻り者 項扇羽」に装備時、1タップで46個以上パネルを繋げた場合に全ユニットが敵に与える全てのダメージ15%UP ｜ 译文：由「ID17095 天下最强的轮回者 项扇羽」装备时，1次点按中连接46个以上色珠时，全体角色对敌人造成的所有伤害提升15%",
       "[unit_serifs_i18n:170980:serif] 原文：廻り者として会おうな ｜ 译文：以轮回者的身份再会吧"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "必須直感神経関門",
@@ -33038,12 +33038,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "构成ALICE完全潜行根基的神经接口系统全称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:212030:2:30] 莫比乌斯：え…ええ… / 「<font color=\"red\">必須直感神経関門</font>」 / …ですよね ｜ 译文：嗯……记得…… / 是叫「<font color=\"red\">必须直感神经关门</font>」 / ……对吧",
-      "[stories_i18n:11430009:1:13] 莫比乌斯：<font color=\"red\">K</font>ey <font color=\"red\">I</font>ntuition  / <font color=\"red\">N</font>eural <font color=\"red\">G</font>ateway… / 必須直感神経関門のことですね ｜ 译文：<font color=\"red\">K</font>ey <font color=\"red\">I</font>ntuition  / <font color=\"red\">N</font>eural <font color=\"red\">G</font>ateway…… / 也就是必须直觉神经关门吧",
+      "[stories_i18n:11430009:1:13] 莫比乌斯：<font color=\"red\">K</font>ey <font color=\"red\">I</font>ntuition  / <font color=\"red\">N</font>eural <font color=\"red\">G</font>ateway… / 必須直感神経関門のことですね ｜ 译文：<font color=\"red\">K</font>ey <font color=\"red\">I</font>ntuition  / <font color=\"red\">N</font>eural <font color=\"red\">G</font>ateway…",
       "[stories_i18n:11432002:1:28] 达芬奇：知っている者もいるだろうが / そのインターフェイスを / 「必須直感神経関門」という ｜ 译文：在座或许也有人知道， / 那个交互接口被称为 / 「必须直感神经关门」"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "志津目村",
@@ -33051,12 +33051,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "夏祭怪谈舞台村庄及同名怪谈典籍专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11298001:1:2] （旁白）：ここ「志津目村」では / 一年に一度、夏の時期に / 村に祀られている神様 ｜ 译文：在这座「志津目村」里， / 每年一度的夏日时节， / 都会为村里供奉的神明",
       "[stories_i18n:11298005:2:10] （旁白）：今日は「志津目村」の夏祭り / パスツールに誘われて / 一緒に回っている── ｜ 译文：今天是「志津目村」的夏祭， / 受巴斯德邀请， / 正和她一起逛着祭典——",
       "[stories_i18n:11299001:2:16] 巴斯德：「<font color=\"red\">志津目村</font>」 ｜ 译文：「<font color=\"red\">志津目村</font>」"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "明智探偵事務所",
@@ -33064,10 +33064,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "明智小五郎在ALICE开办的侦探事务所专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:54021003:3:14] 福尔摩斯：これは / 明智探偵事務所の / 相談料金表で間違いないね…？ ｜ 译文：这张纸 / 确实是明智侦探事务所的 / 咨询价目表没错吧……？"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "明月館",
@@ -33075,11 +33075,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "提供歌舞器乐演出的高级娱乐设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11266039:1:2] （旁白）：VIPユーザーに / 支持を得ている / 高級娯楽施設「明月館」。 ｜ 译文：深得VIP用户 / 青睐与支持的 / 高级娱乐设施「明月馆」。",
       "[stories_i18n:11266039:1:8] （旁白）：しかし明月館と違い ｜ 译文：然而与明月馆不同的是，"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "株式会社スウィートマスケット",
@@ -33087,12 +33087,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "加多担任社长的ALICE甜点企业全称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11278001:1:1] （旁白）：株式会社スウィートマスケット / 社長室 ｜ 译文：甜蜜火枪株式会社 / 社长室",
       "[stories_i18n:11278001:1:90] 加多：わたくしはあくまでも / 株式会社スウィートマスケット / 社長という立場です ｜ 译文：我终归只是站在 / 甜蜜火枪株式会社 / 社长这一立场上",
       "[stories_i18n:11278002:1:7] （旁白）：株式会社スウィートマスケット / …ガトーの会社が / バレンタイン商戦に勝つため ｜ 译文：甜蜜火枪株式会社…… / 也就是加多的公司， / 为了赢下情人节商战，"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "治安維持警察隊スペイド",
@@ -33100,12 +33100,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "临时政府麾下维持ALICE治安的警察部队全称",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:209003:1:57] ？？？？：治安維持警察隊スペイド所属 / <font color=\"red\">J.A.C.K.ザ・ストッパー</font> / No.29187による職務命令 ｜ 译文：隶属治安维持警察队黑桃 / <font color=\"red\">J.A.C.K. 坚兵</font> / No.29187下达职务命令",
       "[stories_i18n:209006:1:87] J.A.C.K. 坚兵：治安維持警察隊スペイド所属 / J.A.C.K.ザ・ストッパー / No.7139による職務命令 ｜ 译文：治安维持警察队黑桃所属 / J.A.C.K. 坚兵 / No.7139下达职务命令",
       "[stories_i18n:209006:2:11] J.A.C.K. 开膛手：治安維持警察隊スペイド所属 / <font color=\"red\">J.A.C.K.ザ・リッパー</font> / No.5001小隊 ｜ 译文：治安维持警察队黑桃所属 / <font color=\"red\">J.A.C.K. 开膛手</font> / No.5001小队"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "漢気宝木",
@@ -33113,12 +33113,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "男子汉祭典优胜信物专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11373001:2:23] 赛特：手にした者に幸運を与え / 願いを成就させると / 言われている「<font color=\"red\">漢気宝木</font>」！ ｜ 译文：据说能赐予得主幸运、 / 令心愿成真的 / 「<font color=\"red\">气魄宝木</font>」吧！",
       "[stories_i18n:11373001:2:25] 西乡隆盛：<font size=\"45\">ワ、ワ、ワイも / お、漢気宝木を…！？</font> ｜ 译文：<font size=\"45\">你、你、你也想要 / 气、气魄宝木吗……！？</font>",
       "[stories_i18n:11373005:1:22] 西乡隆盛：ワイに勝って…オ、オイは… / い、いい、一番の漢になって / 漢気宝木を、手に入れる… ｜ 译文：赢过你之后……我、我要…… / 成、成成、成为头号男子汉， / 把气魄宝木拿到手……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "災厄の波",
@@ -33126,10 +33126,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《盾之勇者成名录》联动次元灾厄现象专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:59022002:2:5] 岩谷尚文：どうやら / この世界の「災厄の波」を / 全て退けたみたいだな ｜ 译文：看来是把 / 这个世界的「灾厄之浪潮」 / 全都击退了啊"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "猫ちゃんフーズ株式会社",
@@ -33137,10 +33137,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "加多担任社长的食品企业专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11386002:1:5] 猫尾妮亚：…えっ！？あれってもしかして / 猫ちゃんフーズ株式会社の / 社長さんじゃない…！？ ｜ 译文：……咦！？那边那位莫非是 / 猫咪食品公司的 / 社长吗……！？"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "真人",
@@ -33148,11 +33148,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "巴希安世界观觉醒身份专称。指巴希安设定身份及道教称号时保留「真人」。",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:170390:serif] 原文：これが……真人の炎だ！ ｜ 译文：这就是……真人的火焰！",
       "[character_secret_profile_sections_i18n:826112:text] 原文：南華大仙の記憶を継承しなかったソウシは、自分が南華大仙の分裂体であることに悩みを抱いた。もう一人の個体「南華真人」と融合して元の南華大仙に戻るのが正しいのか、今の自分のままでいるのが自然なのか、答えを求めている。 ｜ 译文：庄子没有继承南华大仙的记忆，因此为自己只是南华大仙分裂体一事感到苦恼。究竟应该与另一个个体“南华真人”融合，恢复为原本的南华大仙，还是保持现在的自己才顺应自然？其仍在寻找答案。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "神蝕篇帙",
@@ -33160,10 +33160,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《约会大作战》联动反转体魔王专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:19039002:1:7] 七罪：てっきりまた / 〈神蝕篇帙〉の【幻書館】に / 取り込まれたかと思ったもの ｜ 译文：我还以为我们又被 / 卷进〈神蚀篇帙〉的 / 【幻书馆】里去了呢"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "秘密結社ディザスターズ",
@@ -33171,25 +33171,27 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "灾害类衍生反派团体专名",
-    "status": "pending",
     "contexts": [
       "[spine_unit_serifs_i18n:894:serif] 原文：秘密結社ディザスターズは！ALICE征服を！諦めねェ！！ ｜ 译文：秘密结社灾厄团！绝不会放弃！征服ALICE！！",
       "[spine_unit_serifs_i18n:895:serif] 原文：秘密結社ディザスターズは！ハロウィンも全力で取り組むぜ！ということで[player_name]！トリック・オア・トリート！！ ｜ 译文：秘密结社灾厄团！在万圣节也要全力以赴！所以，[player_name]！不给糖就捣蛋！！",
       "[spine_unit_serifs_i18n:906:serif] 原文：あら、[player_name]。調子はどうかしら？今日も秘密結社ディザスターズとして、しっかり働きましょうね♡ ｜ 译文：哎呀，[player_name]。最近怎么样？今天也要作为秘密结社灾厄团的一员，好好工作哦♡"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "種族C",
-    "target": "C种族",
+    "target": "混沌种族",
     "domain": "机制",
     "ambiguous_reason": "",
-    "translation_note": "源数据库chaotic种族的日文显示名，保留C种族以免与适合者混淆",
-    "status": "pending",
+    "translation_note": "源为 chaotic（混沌）种族的日文显示名「種族C」，译「混沌种族」；常以「2種族C」等带数量形式出现，注意与「種族 + CP（C珠）」区分。",
     "contexts": [
-      "[abilities_i18n:1322:name] 原文：パネブレ50 2種族Cスキル威力UP ｜ 译文：色珠破坏50 2种族C技能威力提升",
-      "[abilities_i18n:1775:name] 原文：4ターン毎 2種族CP生成大短縮 ｜ 译文：每4回合 2种族C珠生成大缩短",
-      "[abilities_i18n:2947:name] 原文：3種族CP生成大短縮 ｜ 译文：3种族C珠生成大缩短"
-    ]
+      "[abilities_i18n:1322:name] 原文：パネブレ50 2種族Cスキル威力UP ｜ 译文：色珠破坏50 2混沌种族技能威力提升",
+      "自身の攻撃対象が種族Cまたはデーモンの場合、全ての攻撃のダメージ40%UP",
+      "最終フロア 2種族CスキルダメージUP",
+      "対種族C ダメージUP",
+      "自身の攻撃対象が種族Cの場合、全ての攻撃のダメージ100%UP"
+    ],
+    "status": "approved"
   },
   {
     "src": "竜宮城",
@@ -33197,12 +33199,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "浦岛与乙姬驻留的据点设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:14114002:5:1] （旁白）：竜宮城 ｜ 译文：龙宫城",
       "[stories_i18n:52029003:1:9] 浦岛：それじゃ姫様よ… / これで竜宮城ハック / 完了だぜ…！！ ｜ 译文：那么公主大人…… / 这样一来龙宫城骇入 / 就大功告成啦……！！",
       "[stories_i18n:52029003:1:21] 浦岛：お前こそ竜宮城のセキュリティ / いじくってるだろ！ / 硬すぎるんだよ！ ｜ 译文：倒是你，肯定偷改了 / 龙宫城的安防系统吧！ / 防御也太硬了啊！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "蛇の道",
@@ -33210,10 +33212,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "御子御管理的锻炼设施专名",
-    "status": "pending",
     "contexts": [
       "[spine_unit_serifs_i18n:1772:serif] 原文：ミコミは鍛錬施設「蛇の道」を管理してるだけあって、状況把握が本当に上手なんだよね。あの観察眼、どうやったら身に付くんだろ… ｜ 译文：御子御不愧是管理修炼设施“蛇之道”的，真的很擅长掌握状况。到底怎样才能练出那种观察力呢……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "解析機関",
@@ -33221,10 +33223,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "巴贝奇与洛夫莱斯历史/设定核心计算机专名（Analytical Engine）",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:166132:serif] 原文：解析機関の本領発揮よ！ ｜ 译文：让你见识分析机的真本事！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "認知境界",
@@ -33232,12 +33234,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "启示录四骑士跨越降临ALICE的世界观边界概念",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11430006:1:7] ？？？？：予…想通り… / 認知境界を…超えた…か ｜ 译文：正如……所料…… / 已经超越了……认知边界……吗",
       "[stories_i18n:11430010:1:43] 启示录：再び…認知境界へ至った… / 実験の機… ｜ 译文：再次……抵达了认知边界…… / 实验的契机……",
       "[stories_i18n:11430013:3:16] 启示录：三度…認知境界へ至った… / 実験を…再開する… ｜ 译文：三度……抵达认知边界…… / 重新开始……实验……"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "赤の王",
@@ -33245,12 +33247,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "幻象篇核心概念，指代K.I.N.G.及马瑟斯误信之神",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:212026:1:114] 达姆与迪伊：<font size=\"60\">赤の王様だよ</font> ｜ 译文：<font size=\"60\">是红之国王哦</font>",
       "[stories_i18n:212026:1:122] 胡塞尔：赤の王様…？ / 何だ赤の王様って…？ ｜ 译文：红之国王…？ / 红之国王是什么东西…？",
       "[stories_i18n:212028:1:37] 胡塞尔：神… / 「赤の王様」か ｜ 译文：神…… / 是指「红国王」吗"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "赤壁シーランド",
@@ -33258,12 +33260,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "ALICE夏季水上游乐园设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11265058:1:2] （旁白）：この夏新設された水上遊園地 / 「赤壁シーランド」 ｜ 译文：今年夏天新建成的水上游乐园 / 「赤壁海洋乐园」。",
       "[stories_i18n:11265060:1:3] （旁白）：「赤壁シーランド」が / 早くも大盛況だ ｜ 译文：「赤壁海洋乐园」 / 这么快便已盛况空前。",
       "[stories_i18n:11265060:1:7] （旁白）：赤壁シーランドの明日は / どうなる…！？ ｜ 译文：赤壁海洋乐园的明天 / 究竟会变成什么样……！？"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "超高校級",
@@ -33271,12 +33273,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "弹丸论破联动核心才能头衔专称",
-    "status": "pending",
     "contexts": [
       "[characters_i18n:11571:name] 原文：超高校級の“幸運” 苗木誠 ｜ 译文：超高校级的“幸运” 苗木诚",
       "[characters_i18n:11572:name] 原文：超高校級の“プログラマー” 不二咲千尋 ｜ 译文：超高校级的“程序员” 不二咲千寻",
       "[characters_i18n:11573:name] 原文：超高校級の“殺人鬼” ジェノサイダー翔 ｜ 译文：超高校级的“杀人魔” 灭族者翔"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "近衛騎士団",
@@ -33284,10 +33286,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "Re:Zero联动王都近卫骑士团专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:59036003:1:10] 由里乌斯：近衛騎士団所属 / ユリウス・ユークリウスが / 君たちの助けになろう ｜ 译文：近卫骑士团所属， / 由里乌斯·尤克历乌斯， / 定当助各位一臂之力。"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "造形魔法",
@@ -33295,10 +33297,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "妖精的尾巴联动魔法体系专名",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:195023:serif] 原文：オレはウルの造形魔法を信じる ｜ 译文：我相信乌鲁的造型魔法"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "錬成の間",
@@ -33306,12 +33308,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "奇点之国宫殿内的神圣修行场专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11414010:1:31] 米斯卡尔：「錬成の間」を改装したんだ！ / メイカ様も今そこで / トレーニングしている ｜ 译文：我们把「炼成之间」翻新了一番！ / 梅卡大人现在也正在那里 / 进行训练",
       "[stories_i18n:11414010:1:33] 尤利西斯：錬成の間って…？ ｜ 译文：炼成之间是……？",
       "[stories_i18n:11414010:2:1] （旁白）：シンギュラリア宮殿 / 錬成の間 ｜ 译文：奇点之国宫殿 / 炼成之间"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "鏡の神殿",
@@ -33319,12 +33321,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "马瑟斯在幻象体验中创造的幽闭神殿专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:212025:2:24] 马瑟斯：<font size=\"40\">ようこそ… / 私の「鏡の神殿」へ</font> ｜ 译文：<font size=\"40\">欢迎来到… / 我的「镜之神殿」</font>",
       "[stories_i18n:212025:3:36] 马瑟斯：問題ない… / 彼らは「鏡の神殿」に / 幽閉されている ｜ 译文：没有问题… / 他们已经被幽禁在 / 「镜之神殿」里了",
       "[stories_i18n:212026:1:1] （旁白）：鏡の神殿 ｜ 译文：镜之神殿"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "阿房宮",
@@ -33332,10 +33334,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "QIN势力大本营设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11265068:1:8] （旁白）：機密文書を奪還するため、 / QINの本拠地 / 「阿房宮」に向かえ！ ｜ 译文：为了夺回机密文件， / 立即前往QIN的大本营 / 「阿房宫」吧！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "雷峰塔",
@@ -33343,11 +33345,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "法海收押虚拟化身的塔型设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11266041:1:10] （旁白）：「雷峰塔」へと / 連れていかれるという。 ｜ 译文：都会被带往 / 「雷峰塔」之中。",
       "[stories_i18n:11266041:1:11] （旁白）：連れていかれたアバターを / 元の関係に戻すために / 雷峰塔へ向かおう！ ｜ 译文：为了让被带走的虚拟化身 / 恢复原本的关系， / 立即前往雷峰塔吧！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "魔想陣",
@@ -33355,10 +33357,10 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "少女♡魔女系列核心力量体系专名",
-    "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:159271:serif] 原文：魔想陣展開します…！ ｜ 译文：展开魔想阵……！"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "黒船艦隊",
@@ -33366,12 +33368,12 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "提督培理率领的大舰队专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:11345004:1:29] （旁白）：振り返ると / BFS財団の黒船艦隊が / 近づいてきているのが見えた ｜ 译文：回头望去， / 只见BFS财团的黑船舰队 / 正朝这边驶来",
       "[stories_i18n:11345004:1:36] （旁白）：黒船艦隊には / 見知った顔が / 大勢乗り込んでいる ｜ 译文：黑船舰队上 / 搭载着许多 / 熟悉的面孔",
       "[stories_i18n:54012001:1:9] 胜海舟：あれ、BFS財団 / …ペリー殿の黒船艦隊ですよ / 見事なものですね ｜ 译文：那是BFS财团 / …培理阁下的黑船舰队哦， / 真是壮观呢"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "龍刻の砂時計",
@@ -33379,11 +33381,11 @@
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "《盾之勇者成名录》联动连接浪潮的核心沙漏设施专名",
-    "status": "pending",
     "contexts": [
       "[stories_i18n:49030001:2:8] 岩谷尚文：あの砂時計は… / メルロマルクにある / 龍刻の砂時計か！？ ｜ 译文：那座沙漏是…… / 梅洛马格里的 / 龙刻沙漏吗！？",
       "[stories_i18n:59022002:2:2] 莫比乌斯：先ほど「龍刻の砂時計」が / 突然消えたと / 報告がありました♪ ｜ 译文：刚才收到报告说， / 「龙刻沙漏」已经 / 突然消失了♪"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "緑大ペイント(CP)",
@@ -33391,21 +33393,21 @@
     "domain": "机制",
     "ambiguous_reason": "",
     "translation_note": "特殊染色珠种：可对周围色珠染色（括号内对应C珠生成）。",
-    "status": "pending",
     "contexts": [
       "緑大ペイント(CP)"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "ハート大ペイント(ハート)",
-    "target": "心珠大染色珠（心珠）",
+    "target": "爱心大染色珠（爱心）",
     "domain": "机制",
     "ambiguous_reason": "",
     "translation_note": "特殊染色珠种：可对周围色珠染色为心珠。",
-    "status": "pending",
     "contexts": [
       "ハート大ペイント(ハート)"
-    ]
+    ],
+    "status": "approved"
   },
   {
     "src": "グリーンチャージパネルV",
@@ -33413,9 +33415,9 @@
     "domain": "机制",
     "ambiguous_reason": "",
     "translation_note": "V型绿色充能珠。",
-    "status": "pending",
     "contexts": [
       "グリーンチャージパネルV"
-    ]
+    ],
+    "status": "approved"
   }
 ]
