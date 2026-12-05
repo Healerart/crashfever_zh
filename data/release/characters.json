@@ -49446,8 +49446,8 @@
     "related": [
       "ASH:3-013"
     ],
-    "ambiguous_reason": "指ASH:3-013通称时译「阿什」；灰烬双关技能名或其它同名角色按具体语境区分。",
-    "translation_note": "角色ASH:3-013的通称读音",
+    "ambiguous_reason": "",
+    "translation_note": "角色ASH:3-013的通称读音。指ASH:3-013通称时译「阿什」；灰烬双关技能名或其它同名角色按具体语境区分。",
     "status": "pending",
     "contexts": [
       "[crash_skills_i18n:616:name] 原文：アッシュボレアス ｜ 译文：灰烬北风",
@@ -49592,8 +49592,8 @@
     "related": [
       "マゼラン・マゼラン"
     ],
-    "ambiguous_reason": "作为人物称呼时音译「卡吉基」，不按字面译作旗鱼。",
-    "translation_note": "麦哲伦·麦哲伦呼唤的前辈名字",
+    "ambiguous_reason": "",
+    "translation_note": "麦哲伦·麦哲伦呼唤的前辈名字。作为人物称呼时音译「卡吉基」，不按字面译作旗鱼。",
     "status": "pending",
     "contexts": [
       "[characters_i18n:11609:name] 原文：リュウセイカジキ ｜ 译文：流星旗鱼",
@@ -49935,8 +49935,8 @@
     "related": [
       "比干"
     ],
-    "ambiguous_reason": "比干变身自称译「满心」（フルハートちゃん译「小满心」），不套用于普通满血/爱心技能词。",
-    "translation_note": "角色比干变身形态自称别号",
+    "ambiguous_reason": "",
+    "translation_note": "角色比干变身形态自称别号。比干变身自称译「满心」（フルハートちゃん译「小满心」），不套用于普通满血/爱心技能词。",
     "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:82502:serif] 原文：フルハートのシャワーを",

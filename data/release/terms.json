@@ -32055,8 +32055,8 @@
     "src": "ウーム",
     "target": "子宫",
     "domain": "专名",
-    "ambiguous_reason": "指主线幽闭实验体AI的设施时译「子宫」。",
-    "translation_note": "幽闭三名实验体AI的设施专名（Womb）",
+    "ambiguous_reason": "",
+    "translation_note": "幽闭三名实验体AI的设施专名（Womb）。指主线幽闭实验体AI的设施时译「子宫」。",
     "status": "pending",
     "contexts": [
       "[stories_i18n:11329006:2:1] ？？？？：クックック… / ここが<font color=\"red\">ウーム</font>ですか / 暗くて陰鬱な場所ですねェ ｜ 译文：呵呵呵…… / 这里就是<font color=\"red\">子宫</font>吗 / 真是个昏暗又阴郁的地方呢",
@@ -33146,8 +33146,8 @@
     "src": "真人",
     "target": "真人",
     "domain": "专名",
-    "ambiguous_reason": "指巴希安设定身份及道教称号时保留「真人」。",
-    "translation_note": "巴希安世界观觉醒身份专称",
+    "ambiguous_reason": "",
+    "translation_note": "巴希安世界观觉醒身份专称。指巴希安设定身份及道教称号时保留「真人」。",
     "status": "pending",
     "contexts": [
       "[unit_serifs_i18n:170390:serif] 原文：これが……真人の炎だ！ ｜ 译文：这就是……真人的火焰！",
