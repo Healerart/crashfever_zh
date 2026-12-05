@@ -1,11 +1,11 @@
 {
   "version": "1.5.0",
-  "updated_at": "2026-12-04T01:13:00+08:00",
-  "character_count": 3025,
-  "term_count": 1943,
+  "updated_at": "2026-12-04T21:02:05+08:00",
+  "character_count": 3119,
+  "term_count": 2096,
   "notes": "并入：新增角色 0、术语 0；跳过 9 条",
-  "last_operation": "术语删除：SCPﾄﾞﾛｯﾌﾟ",
-  "mechanism_count": 842,
-  "proper_noun_count": 1101,
-  "related_count": 527
+  "last_operation": "待审增补：新增待确认角色 94 条、术语 153 条（机制 10 / 专名 143）",
+  "mechanism_count": 852,
+  "proper_noun_count": 1244,
+  "related_count": 578
 }
