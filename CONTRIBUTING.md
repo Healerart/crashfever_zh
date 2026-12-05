@@ -19,7 +19,34 @@ git commit -m "说明"
 git push -u origin healerart/xxx
 ```
 
-然后在 GitHub 开 PR → 合并 → 分支自动删除。
+然后在 GitHub 开 PR → **本地审核** → 合并 → 分支自动删除。
+
+## 合并流程：先拉本地审核，再合并
+
+**任何 PR 都不允许"开完就合"**，包括 Admin 自己的。固定顺序：
+
+1. 推送分支、开 PR；
+2. **把 PR 分支拉到本地**，让维护者按真实文件审阅（不是只看 diff 页面）；
+3. 维护者确认可以合并，才执行合并；
+4. 合并后同步 `main`，删掉本地分支。
+
+```bash
+# 2. 拉到本地
+git fetch origin
+git switch -c review/pr-11 origin/healerart/schema-ambiguous-regex
+# ...在编辑器里看实际文件、必要时本地跑一遍...
+git switch main
+
+# 3. 审阅通过后再合并（GitHub 页面点 Merge，或用 API）
+```
+
+为什么必须落到本地看：
+
+- diff 页面看不到上下文，容易被截断的 hunk 骗过去；
+- 词库类改动（`data/release/*.json`）要在落盘后的真实 JSON 里查条目，diff 视图读不出来；
+- 提交前应在本地跑一遍 `uv run pytest -q`，确认改动没破坏已有用例。
+
+> 2026-12-05 的教训：PR #9、#10 是维护者本人审完直接合并的，没有留出人工审核环节，被指出后才补上这条流程。
 
 ## 约定
 
