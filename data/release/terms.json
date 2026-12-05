@@ -9447,7 +9447,7 @@
   },
   {
     "src": "キャロルゲーム",
-    "target": "卡罗尔游戏",
+    "target": "卡罗游戏",
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "沿用「キャロル→卡罗尔」；全称「キャロルをさがせ！～ALICE初期化ゲーム～」译「寻找卡罗尔！～ALICE初始化游戏～」。",
@@ -9664,7 +9664,7 @@
   },
   {
     "src": "キャロル女学院",
-    "target": "卡罗尔女学院",
+    "target": "卡罗女学院",
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "电子虚拟学校名，沿用「キャロル→卡罗尔」。",
@@ -9755,10 +9755,10 @@
   },
   {
     "src": "キャロルID",
-    "target": "卡罗尔ID",
+    "target": "卡罗ID",
     "domain": "机制",
     "ambiguous_reason": "",
-    "translation_note": "「三人ともキャロルIDを持ち」译「三人均持有卡罗尔ID」，ID 保留英文大写。",
+    "translation_note": "「三人ともキャロルIDを持ち」译「三人均持有卡罗ID」，ID 保留英文大写。",
     "contexts": [
       "三人ともキャロルIDを持ち、同じAIのアノマロカリスたちの意識に干渉できる。"
     ],
@@ -9870,7 +9870,7 @@
   },
   {
     "src": "キャロルの使徒",
-    "target": "卡罗尔使徒",
+    "target": "卡罗使徒",
     "domain": "专名",
     "ambiguous_reason": "",
     "translation_note": "敌方群体称呼，统一译「卡罗尔使徒」。",
